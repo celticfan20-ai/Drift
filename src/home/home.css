@@ -1,0 +1,7 @@
+.home { position: fixed; inset: 0; overflow-y: auto; padding: calc(env(safe-area-inset-top) + 24px) 20px 40px; background: #050505; color: rgba(255,246,232,.92); font-family: -apple-system, system-ui, sans-serif; }
+.home-title { font-size: 12px; letter-spacing: .5em; text-transform: uppercase; color: rgba(255,240,220,.55); margin-bottom: 24px; }
+.home-card { display: flex; flex-direction: column; gap: 4px; width: 100%; text-align: left; padding: 18px; margin-bottom: 12px; border: 1px solid rgba(255,235,210,.14); border-radius: 14px; background: rgba(255,255,255,.03); color: inherit; font: inherit; }
+.home-card.soon { opacity: .45; }
+.home-card.drift { margin-top: 24px; }
+.home-name { font-size: 20px; font-weight: 300; }
+.home-line { font-size: 13px; color: rgba(255,240,220,.55); }

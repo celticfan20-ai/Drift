@@ -54,3 +54,13 @@ doesn't wash out a frame.
 - Not tested on a real phone GPU: the deck shader now has more noise lookups than before
   (adaptive pixel ratio should compensate, but check frame rate on device).
 - Sound is untested by ear (written blind; no audio device here).
+
+## 2026-12-03 — Modes restructure (partial; Mars imagery blocked)
+Done: Drift moved to `src/modes/drift/` (unchanged look; small ‹ Home button added), tiny path
+router (`src/lib/router.js`), routes `/`, `/view/:placeId`, `/drift` (debug URLs still work),
+`vercel.json` SPA rewrite, text-only Home, `PanoramaViewer.js` (cylindrical map, edge-colour
+fill above/below, drag/pinch/tilt, eased), `src/lib/mars.js` (Mars24 local time, Earth–Mars
+distance; checked against the 2003 and 2025 oppositions), `src/data/places/mars.js` skeleton.
+Blocked: NASA hosts are not reachable from the build container, and Wikimedia Commons
+(public-domain copies, e.g. "Mastcam-Z's First 360-Degree Panorama", NASA/JPL-Caltech/ASU/MSSS)
+began returning HTTP 429. No panoramas shipped yet; View mode is a placeholder.
