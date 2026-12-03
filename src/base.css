@@ -1,0 +1,2 @@
+/* Shared base for every screen. Mode-specific styles live beside each mode. */
+.boot { position: fixed; inset: 0; background: #000; }

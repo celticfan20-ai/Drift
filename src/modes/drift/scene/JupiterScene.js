@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { vertexShader, fragmentShader } from './jupiterShader.js'
-import { STATIONS, SUN_DEG_PER_SEC, SUN_START_DEG } from '../data/jupiter.js'
+import { STATIONS, SUN_DEG_PER_SEC, SUN_START_DEG } from '../jupiter.js'
 
 const DEG = Math.PI / 180
 const LAYER_ALTS = [42, 22, 12, 4.2, 2, -20, -50]

@@ -80,3 +80,21 @@ doesn't wash out a frame.
 - **Weak spots:** Voyager figures are estimates from third-party relays of JPL data plus NASA's one-light-day point; the
   Moon disc is drawn for northern-hemisphere orientation; the tonight list uses civil-twilight dark (Sun below −6°)
   and the device time zone, not the observer's; location is asked once on open.
+
+## 2026-12-03 — Modes restructure (partial; Mars imagery blocked)
+Done: Drift moved to `src/modes/drift/` (unchanged look; small ‹ Home button added), tiny path
+router (`src/lib/router.js`), routes `/`, `/view/:placeId`, `/drift` (debug URLs still work),
+`vercel.json` SPA rewrite, text-only Home, `PanoramaViewer.js` (cylindrical map, edge-colour
+fill above/below, drag/pinch/tilt, eased), `src/lib/mars.js` (Mars24 local time, Earth–Mars
+distance; checked against the 2003 and 2025 oppositions), `src/data/places/mars.js` skeleton.
+Blocked: NASA hosts are not reachable from the build container, and Wikimedia Commons
+(public-domain copies, e.g. "Mastcam-Z's First 360-Degree Panorama", NASA/JPL-Caltech/ASU/MSSS)
+began returning HTTP 429. No panoramas shipped yet; View mode is a placeholder.
+
+### Home + routing merged (Right Now wired in)
+- Merged the router/Home restructure (`claude/bold-planck-59r4aa`) into main; the app now starts at Home (`/`).
+  Routes: `/` Home, `/drift` Jupiter, `/view/:id` View mode, `/now` Right Now.
+- Right Now: new Home card + `src/modes/now/NowMode.jsx` (route wrapper with a Home button). The temporary ✦ top-bar
+  button/overlay from the earlier wiring was dropped with the old App.jsx.
+- Fixed Home cards overflowing the right edge (`box-sizing`).
+- View mode computes Mars time in `src/lib/mars.js`; it could switch to `src/lib/astro` later (left alone).
