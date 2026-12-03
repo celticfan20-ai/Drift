@@ -1,6 +1,8 @@
 import * as THREE from 'three'
 import { vertexShader, fragmentShader } from './jupiterShader.js'
 import { STATIONS, SUN_DEG_PER_SEC, SUN_START_DEG } from '../jupiter.js'
+import { sunAtSite } from '../../../lib/astro/site.js'
+import { now as astroNow } from '../../../lib/astro/clock.js'
 
 const DEG = Math.PI / 180
 const LAYER_ALTS = [42, 22, 12, 4.2, 2, -20, -50]
@@ -52,7 +54,12 @@ export class JupiterScene {
     this.descentT = 1
 
     // clock
-    this.sunDeg = debug.sunDeg ?? SUN_START_DEG
+    // The sun is REAL: its angle over a fixed spot at the Great Red Spot's latitude
+    // (see SITES.jupiter) comes from Jupiter's IAU rotation, re-synced every 30 s and
+    // advanced smoothly in between. ?sun=<deg> still overrides it for testing.
+    this.fixedSun = debug.sunDeg !== undefined
+    this.sunDeg = debug.sunDeg ?? this._realSunDeg()
+    this._syncAt = performance.now()
     this.time = debug.time ?? 0
     this.noFlash = !!debug.noFlash
     this.nextStorm = this.noFlash ? 1e9 : 3 + Math.random() * 4
@@ -76,6 +83,17 @@ export class JupiterScene {
     this._unbindInput()
     window.removeEventListener('deviceorientation', this._onOrient)
     this.renderer.dispose()
+  }
+
+  // Convert the engine's sun position into this scene's sunDeg: the sun's angle in
+  // the east-west vertical plane (0 = west horizon, 90 = overhead, 180 = east horizon).
+  // Jupiter's axial tilt is only 3°, so the Sun runs nearly straight across and one
+  // arc angle is enough. It stays continuous through local noon.
+  _realSunDeg() {
+    const s = sunAtSite('jupiter', astroNow())
+    const alt = s.alt * DEG
+    const west = -Math.cos(alt) * Math.sin(s.az * DEG)
+    return Math.atan2(Math.sin(alt), west) / DEG
   }
 
   _resize() {
@@ -241,7 +259,12 @@ export class JupiterScene {
     u.uInCloud.value = la0(inCloud)
 
     // the sun really moves: Jupiter turns once every ~9h56m
-    this.sunDeg -= SUN_DEG_PER_SEC * dt
+    if (!this.fixedSun && performance.now() - this._syncAt > 30000) {
+      this.sunDeg = this._realSunDeg()
+      this._syncAt = performance.now()
+    } else {
+      this.sunDeg -= SUN_DEG_PER_SEC * dt
+    }
     const r = this.sunDeg * DEG
     u.uSunDir.value.set(Math.cos(r), Math.sin(r), 0.16).normalize()
 

@@ -184,6 +184,9 @@ export default function DriftMode() {
               <Stat label="Wind" value={`≈${Math.round(atm.windMph / 10) * 10} mph`} />
               <Stat label="Gravity" value="2.5× Earth" />
               <Stat label="Sun" value={sun.label} />
+              <div className="stat-sub" style={{ maxWidth: 250, lineHeight: 1.4, marginTop: 6 }}>
+                LIVE sun angle for a fixed spot at the Great Red Spot’s latitude (about 22°S), from Jupiter’s IAU spin. The clouds drift relative to the planet’s spin, so you float over a place, not a particular cloud. Pressure, temperature and wind are typical estimates, not live readings.
+              </div>
             </div>
           )}
 

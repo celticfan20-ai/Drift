@@ -218,3 +218,11 @@ export function sunWords(alt, az) {
   if (alt > -0.5) return `Sun on the ${compassAdj(az)} horizon`
   return `Sun ${a}° below the horizon`
 }
+
+/** 13.5 → "1:30 PM" (this world's 24-"hour" clock, 12-hour style). */
+export function formatSolar12(hours) {
+  const total = Math.floor(mod(hours, 24) * 60 + 1e-6)
+  const h = Math.floor(total / 60) % 24
+  const m = total % 60
+  return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`
+}

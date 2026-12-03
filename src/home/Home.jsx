@@ -1,34 +1,88 @@
+import { useEffect, useState } from 'react'
 import { navigate } from '../lib/router.js'
-import { MARS_PLACES } from '../data/places/mars.js'
+import { sunAtSite, marsLocalTime, distanceFromEarth, now } from '../lib/astro/index.js'
 import './home.css'
 
-// Placeholder list until the NASA imagery is in: text-only cards.
-const SOON = ['Moon', 'Jupiter', 'Saturn', 'Venus', 'Titan']
+// Home: windows into other worlds. Every "live" line is computed now from real
+// ephemerides (src/lib/astro). Clocks show local MEAN solar time (the mission
+// convention, same as Right Now); Day/Night comes from the real Sun position. Photo cards for Mars wait for NASA panoramas.
+function useTick(ms) {
+  const [t, setT] = useState(() => now())
+  useEffect(() => {
+    const id = setInterval(() => setT(now()), ms)
+    return () => clearInterval(id)
+  }, [ms])
+  return t
+}
+
+const million = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
+
+function Card({ onClick, image, tone, kicker, title, line, soon, tag }) {
+  const Tag = onClick ? 'button' : 'div'
+  return (
+    <Tag className={`h-card ${soon ? 'soon' : ''} ${tone || ''}`} onClick={onClick}>
+      {image && <img className="h-img" src={image} alt="" loading="lazy" />}
+      <div className="h-shade" />
+      <div className="h-text">
+        {kicker && <div className="h-kicker">{kicker}</div>}
+        <div className="h-title">{title}</div>
+        <div className="h-line">{line}</div>
+      </div>
+      {tag && <div className="h-tag">{tag}</div>}
+    </Tag>
+  )
+}
 
 export default function Home() {
+  const t = useTick(15000)
+  const jez = sunAtSite('jezero', t)
+  const gal = sunAtSite('gale', t)
+  const jup = sunAtSite('jupiter', t)
+  const earthKm = distanceFromEarth('mars', t).km
+
   return (
     <div className="home">
-      <div className="home-title">Drift</div>
-      {Object.values(MARS_PLACES).map((p) => (
-        <button key={p.id} className="home-card" onClick={() => navigate(`/view/${p.id}`)}>
-          <span className="home-name">{p.name}</span>
-          <span className="home-line">{p.line}</span>
-        </button>
+      <header className="h-head">
+        <div className="h-brand">Drift</div>
+        <div className="h-sub">Windows into other worlds, in real time.</div>
+      </header>
+
+      <Card
+        onClick={() => navigate('/drift')}
+        image="/home/jupiter.webp"
+        kicker="Drift · wind down"
+        title="Float in Jupiter’s clouds"
+        line={`Over the Great Red Spot’s latitude · ${jup.state}`}
+      />
+      <Card
+        onClick={() => navigate('/view/jezero')}
+        tone="mars"
+        kicker="View · Mars"
+        title="Jezero Crater"
+        line={`${marsLocalTime('jezero', t).text12} · ${jez.state}`}
+        tag="Perseverance"
+      />
+      <Card
+        onClick={() => navigate('/view/gale')}
+        tone="mars2"
+        kicker="View · Mars"
+        title="Gale Crater"
+        line={`${marsLocalTime('gale', t).text12} · ${gal.state}`}
+        tag="Curiosity"
+      />
+      <Card
+        onClick={() => navigate('/now')}
+        tone="now"
+        kicker="Right now"
+        title="What’s happening up there"
+        line={`Mars clock ${marsLocalTime('jezero', t).text12} · Mars is ${million.format(Math.round(earthKm / 1e6))} million km away`}
+      />
+
+      <div className="h-soon-label">Coming soon</div>
+      {['Moon', 'Venus', 'Titan', 'Saturn'].map((n) => (
+        <Card key={n} soon title={n} line="Coming soon" />
       ))}
-      {SOON.map((n) => (
-        <div key={n} className="home-card soon">
-          <span className="home-name">{n}</span>
-          <span className="home-line">Coming soon</span>
-        </div>
-      ))}
-      <button className="home-card" onClick={() => navigate('/now')}>
-        <span className="home-name">Right now</span>
-        <span className="home-line">What’s happening in space this moment</span>
-      </button>
-      <button className="home-card drift" onClick={() => navigate('/drift')}>
-        <span className="home-name">Drift</span>
-        <span className="home-line">Float in Jupiter’s clouds</span>
-      </button>
+      <div className="h-foot">Times are computed live from NASA/JPL-style ephemerides. Photos: NASA/JPL.</div>
     </div>
   )
 }
