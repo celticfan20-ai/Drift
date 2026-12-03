@@ -3,7 +3,7 @@ import { vertexShader, fragmentShader } from './jupiterShader.js'
 import { STATIONS, SUN_DEG_PER_SEC, SUN_START_DEG } from '../data/jupiter.js'
 
 const DEG = Math.PI / 180
-const LAYER_ALTS = [42, 22, 12, 2, -20, -50]
+const LAYER_ALTS = [42, 22, 12, 4.2, 2, -20, -50]
 const STORM = { yaw: 38 * DEG, dist: 150, alt: -50 }
 
 // Owns the WebGL canvas, camera look, descent, sun clock and lightning.
@@ -54,7 +54,8 @@ export class JupiterScene {
     // clock
     this.sunDeg = debug.sunDeg ?? SUN_START_DEG
     this.time = debug.time ?? 0
-    this.nextStorm = 3 + Math.random() * 4
+    this.noFlash = !!debug.noFlash
+    this.nextStorm = this.noFlash ? 1e9 : 3 + Math.random() * 4
     this.flashQueue = []
 
     // perf
@@ -236,7 +237,7 @@ export class JupiterScene {
     const bob = Math.sin(this.time * 0.05) * 0.35
     u.uCamAlt.value = this.alt + bob
     let inCloud = 0
-    for (const la of LAYER_ALTS) inCloud = Math.max(inCloud, Math.exp(-Math.abs(this.alt + bob - la) / 1.6))
+    for (const la of LAYER_ALTS) inCloud = Math.max(inCloud, Math.exp(-Math.abs(this.alt + bob - la) / 1.2))
     u.uInCloud.value = la0(inCloud)
 
     // the sun really moves: Jupiter turns once every ~9h56m
@@ -257,7 +258,8 @@ export class JupiterScene {
       // a burst: 1-4 flickers close together in one cell
       const cx = Math.cos(STORM.yaw) * STORM.dist + (Math.random() - 0.5) * 70
       const cz = Math.sin(STORM.yaw) * STORM.dist + (Math.random() - 0.5) * 70
-      const n = 1 + Math.floor(Math.random() * 4)
+      const deep = clamp((10 - this.alt) / 45, 0, 1) // 0 up high, 1 at the water clouds
+      const n = 1 + Math.floor(Math.random() * (4 + deep * 3))
       let at = 0
       for (let i = 0; i < n; i++) {
         at += 0.05 + Math.random() * 0.25
@@ -266,7 +268,7 @@ export class JupiterScene {
       const strength = this.flashQueue.reduce((m, f) => Math.max(m, f.k), 0)
       const dist = Math.hypot(cx, cz, STORM.alt - this.alt)
       this.onFlash?.({ strength, dist })
-      this.nextStorm = 4 + Math.random() * 11
+      this.nextStorm = (4 + Math.random() * 11) * (1 - 0.7 * deep)
     }
     let flash = u.uFlash.value * Math.exp(-dt * 9)
     for (const f of this.flashQueue) f.at -= dt

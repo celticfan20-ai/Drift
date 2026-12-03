@@ -8,6 +8,7 @@ const params = new URLSearchParams(window.location.search)
 const debug = {
   station: params.has('station') ? Number(params.get('station')) : undefined,
   sunDeg: params.has('sun') ? Number(params.get('sun')) : undefined,
+  noFlash: params.has('noflash'),
 }
 const AUTOSTART = params.has('autostart')
 const HOTSPOT_IDS = ['sun', 'storm', 'grs', 'below', 'above']
