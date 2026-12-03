@@ -1,0 +1,245 @@
+import { useEffect, useRef, useState, useCallback } from 'react'
+import { JupiterScene } from './scene/JupiterScene.js'
+import { Ambience } from './audio/ambience.js'
+import { STATIONS, HOTSPOTS, atmosphereAt, sunStatus } from './data/jupiter.js'
+import './App.css'
+
+const params = new URLSearchParams(window.location.search)
+const debug = {
+  station: params.has('station') ? Number(params.get('station')) : undefined,
+  sunDeg: params.has('sun') ? Number(params.get('sun')) : undefined,
+}
+const AUTOSTART = params.has('autostart')
+const HOTSPOT_IDS = ['sun', 'storm', 'grs', 'below', 'above']
+
+export default function App() {
+  const canvasRef = useRef(null)
+  const sceneRef = useRef(null)
+  const audioRef = useRef(new Ambience())
+  const spotRefs = useRef({})
+  const hideTimer = useRef(null)
+
+  const [started, setStarted] = useState(AUTOSTART)
+  const [uiVisible, setUiVisible] = useState(true)
+  const [curious, setCurious] = useState(params.has('learn'))
+  const [soundOn, setSoundOn] = useState(false)
+  const [tiltOn, setTiltOn] = useState(false)
+  const [state, setState] = useState(null)
+  const [card, setCard] = useState(null)
+  const [caption, setCaption] = useState(null)
+
+  // scene lifecycle
+  useEffect(() => {
+    const s = new JupiterScene(canvasRef.current, {
+      debug,
+      onFlash: (f) => audioRef.current.thunder(f),
+    })
+    sceneRef.current = s
+    const iv = setInterval(() => setState(s.getState()), 400)
+    return () => {
+      clearInterval(iv)
+      s.dispose()
+    }
+  }, [])
+
+  // hotspot positions follow the view every frame, without re-rendering React
+  useEffect(() => {
+    if (!curious) return
+    let raf
+    const tick = () => {
+      raf = requestAnimationFrame(tick)
+      const s = sceneRef.current
+      if (!s) return
+      const dirs = s.hotspotDirs()
+      for (const id of HOTSPOT_IDS) {
+        const el = spotRefs.current[id]
+        if (!el) continue
+        const p = dirs[id] ? s.project(dirs[id]) : null
+        if (p) {
+          el.style.transform = `translate(${p.x}px, ${p.y}px)`
+          el.style.opacity = '1'
+          el.style.pointerEvents = 'auto'
+        } else {
+          el.style.opacity = '0'
+          el.style.pointerEvents = 'none'
+        }
+      }
+    }
+    tick()
+    return () => cancelAnimationFrame(raf)
+  }, [curious])
+
+  // controls fade away when you stop touching
+  const poke = useCallback(() => {
+    setUiVisible(true)
+    clearTimeout(hideTimer.current)
+    hideTimer.current = setTimeout(() => setUiVisible(false), 5000)
+  }, [])
+  useEffect(() => {
+    if (!started) return
+    poke()
+    window.addEventListener('pointerdown', poke)
+    return () => window.removeEventListener('pointerdown', poke)
+  }, [started, poke])
+
+  // station caption on arrival
+  const stationIndex = state?.stationIndex ?? 0
+  const moving = state?.moving ?? false
+  useEffect(() => {
+    if (!started || moving) return
+    setCaption(STATIONS[stationIndex])
+    const t = setTimeout(() => setCaption(null), 9000)
+    return () => clearTimeout(t)
+  }, [stationIndex, moving, started])
+
+  useEffect(() => {
+    audioRef.current.setDepth(stationIndex / (STATIONS.length - 1))
+  }, [stationIndex])
+
+  const begin = () => {
+    setStarted(true)
+    audioRef.current.start()
+    setSoundOn(true)
+  }
+
+  const toggleSound = () => {
+    const a = audioRef.current
+    if (soundOn) a.mute()
+    else a.ctx ? a.resume() : a.start()
+    setSoundOn(!soundOn)
+  }
+
+  const toggleTilt = async () => {
+    const s = sceneRef.current
+    if (tiltOn) {
+      s.disableTilt()
+      setTiltOn(false)
+    } else {
+      setTiltOn(await s.enableTilt())
+    }
+  }
+
+  const go = (dir) => {
+    setCard(null)
+    setCaption(null)
+    sceneRef.current.goToStation(stationIndex + dir)
+  }
+
+  const openSpot = (id) => {
+    const station = STATIONS[stationIndex].id
+    const h = HOTSPOTS[id]
+    setCard(h.title ? h : h[station])
+  }
+
+  const atm = state ? atmosphereAt(state.alt) : null
+  const sun = state ? sunStatus(state.sunDeg) : null
+  const station = STATIONS[stationIndex]
+
+  return (
+    <div className="app">
+      <canvas ref={canvasRef} className="scene" />
+
+      {!started && (
+        <div className="intro" onClick={begin}>
+          <div className="intro-inner">
+            <div className="brand">DRIFT</div>
+            <h1>Jupiter</h1>
+            <p>Float in the clouds of the largest planet.</p>
+            <div className="begin">Tap to begin · headphones on</div>
+          </div>
+        </div>
+      )}
+
+      {started && (
+        <>
+          <div className={`top ${uiVisible || curious ? 'show' : ''}`}>
+            <div className="place">
+              <div className="place-world">Jupiter</div>
+              <div className="place-station">{moving ? 'Drifting…' : station.name}</div>
+            </div>
+            <div className="buttons">
+              <button className={curious ? 'on' : ''} onClick={() => { setCurious(!curious); setCard(null) }} aria-label="Curious mode">
+                <span className="glyph">i</span>
+              </button>
+              <button className={soundOn ? 'on' : ''} onClick={toggleSound} aria-label="Sound">
+                {soundOn ? '♪' : '–'}
+              </button>
+              <button className={tiltOn ? 'on' : ''} onClick={toggleTilt} aria-label="Tilt to look">
+                ⟲
+              </button>
+            </div>
+          </div>
+
+          {curious && atm && (
+            <div className="readout">
+              <Stat label="Altitude" value={`${state.alt >= 0 ? '+' : '−'}${Math.abs(state.alt).toFixed(0)} km`} />
+              <Stat label="Pressure" value={`${atm.pressureBar.toFixed(atm.pressureBar < 1 ? 2 : 1)} bar`} />
+              <Stat label="Temp" value={`${Math.round(atm.tempF)}°F`} sub={`${Math.round(atm.tempC)}°C`} />
+              <Stat label="Wind" value={`≈${Math.round(atm.windMph / 10) * 10} mph`} />
+              <Stat label="Gravity" value="2.5× Earth" />
+              <Stat label="Sun" value={sun.label} />
+            </div>
+          )}
+
+          {curious &&
+            HOTSPOT_IDS.map((id) => {
+              const h = HOTSPOTS[id]
+              const title = h.title || h[station.id]?.title
+              return (
+                <button
+                  key={id}
+                  ref={(el) => (spotRefs.current[id] = el)}
+                  className="spot"
+                  onClick={(e) => { e.stopPropagation(); openSpot(id) }}
+                >
+                  <span className="spot-dot" />
+                  <span className="spot-label">{title}</span>
+                </button>
+              )
+            })}
+
+          {caption && !card && (
+            <div className="caption" key={caption.id}>
+              <div className="caption-title">{caption.name}</div>
+              <div className="caption-body">{caption.caption}</div>
+            </div>
+          )}
+
+          {card && (
+            <div className="card" onClick={() => setCard(null)}>
+              <div className="card-title">{card.title}</div>
+              <div className="card-body">{card.body}</div>
+              <div className="card-close">Tap to close</div>
+            </div>
+          )}
+
+          <div className={`depth ${uiVisible ? 'show' : ''}`}>
+            <button disabled={stationIndex === 0 || moving} onClick={() => go(-1)} aria-label="Rise">
+              ↑
+            </button>
+            <div className="depth-track">
+              {STATIONS.map((s, i) => (
+                <span key={s.id} className={`depth-dot ${i === stationIndex ? 'cur' : ''}`} />
+              ))}
+            </div>
+            <button disabled={stationIndex === STATIONS.length - 1 || moving} onClick={() => go(1)} aria-label="Descend">
+              ↓
+            </button>
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
+
+function Stat({ label, value, sub }) {
+  return (
+    <div className="stat">
+      <div className="stat-label">{label}</div>
+      <div className="stat-value">
+        {value}
+        {sub && <span className="stat-sub"> {sub}</span>}
+      </div>
+    </div>
+  )
+}
