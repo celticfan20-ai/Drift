@@ -54,3 +54,29 @@ doesn't wash out a frame.
 - Not tested on a real phone GPU: the deck shader now has more noise lookups than before
   (adaptive pixel ratio should compensate, but check frame rate on device).
 - Sound is untested by ear (written blind; no audio device here).
+
+## Right Now mode (branch `now-mode`)
+- **Library** `src/lib/astro/` (astronomy-engine, all local, no API keys). Reusable by other modes:
+  `distanceFromEarth`, `lightTime`, `moonPhase`, `marsLocalTime` / `marsSol` (Jezero, Gale), `whatsUpTonight`,
+  `voyagerDistance`, `getObserverLocation` (falls back to Long Island, NY). 18 vitest tests (`npm test`).
+- **Screen** `src/modes/now/NowScreen.jsx` (single component, no routing): Mars clock (ticks each second) and sol
+  counts for Perseverance/Curiosity, Moon phase disc, Jupiter distance + light time, Voyager 1 (and 2) distance,
+  tonight's planets with a small sky-direction map. Every card has a tap-to-expand "Why?". Distances refresh each minute.
+- **Wiring:** main had no Home/routing yet, so I added a small ✦ button to the Jupiter top bar (opens `NowScreen` in an
+  overlay, lazy-loaded; "Jupiter" button closes it). `?now` opens it directly. When the Home/routing work lands, replace
+  the overlay with a `/now` route and a Home entry; `NowScreen` itself needs no change.
+- **How the numbers were checked** (tests in `src/lib/astro/astro.test.js`):
+  - Mars time: Curiosity touchdown = 15:03 LMST at 2012-08-06 05:17:57 UTC (NASA PDS MSL catalog); Perseverance
+    touchdown = 15:53 LMST (NASA press kit, 3:53 p.m.). Sol 0 = landing sol, sols turn over at local mean midnight.
+    Sol milestones match NASA: Perseverance sol 1000 began 12 Dec 2023 and sol 1500 = 9 May 2025; Curiosity sol 1000 =
+    30/31 May 2015, sol 3980 = 17 Oct 2023 (NASA), sol 4000 = 6 Nov 2023, sol 5000 = 30 Aug 2026.
+  - Voyager: NASA says Voyager 1 hit one light-day (25.902 billion km) on 2026-11-18 10:16:07 UTC; the model reproduces
+    that, plus JPL Horizons figures (relayed by third-party sites) for both probes. Good to about 0.1 %; always shown as ≈.
+    Directions were fitted to those distances (Ophiuchus / Pavo, as NASA describes).
+  - Moon: next full moon 24 Dec 2026 01:28 UTC. Jupiter at the Jan 2026 opposition ≈ 4.2 AU.
+  - JPL Horizons itself was unreachable from this sandbox, so no live Horizons comparison for today's planet distances;
+    astronomy-engine's planet positions are accurate to a fraction of an arcminute.
+- **Note for View mode:** if it computes Mars time itself, it could switch to `marsLocalTime` from `src/lib/astro` later.
+- **Weak spots:** Voyager figures are estimates from third-party relays of JPL data plus NASA's one-light-day point; the
+  Moon disc is drawn for northern-hemisphere orientation; the tonight list uses civil-twilight dark (Sun below −6°)
+  and the device time zone, not the observer's; location is asked once on open.

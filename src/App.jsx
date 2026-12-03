@@ -1,8 +1,11 @@
-import { useEffect, useRef, useState, useCallback } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, useCallback } from 'react'
 import { JupiterScene } from './scene/JupiterScene.js'
 import { Ambience } from './audio/ambience.js'
 import { STATIONS, HOTSPOTS, atmosphereAt, sunStatus } from './data/jupiter.js'
 import './App.css'
+
+// Right Now mode (own chunk so the Jupiter scene loads as fast as before)
+const NowScreen = lazy(() => import('./modes/now/NowScreen.jsx'))
 
 const params = new URLSearchParams(window.location.search)
 const debug = {
@@ -28,6 +31,7 @@ export default function App() {
   const [state, setState] = useState(null)
   const [card, setCard] = useState(null)
   const [caption, setCaption] = useState(null)
+  const [showNow, setShowNow] = useState(params.has('now'))
 
   // scene lifecycle
   useEffect(() => {
@@ -162,6 +166,9 @@ export default function App() {
               <button className={curious ? 'on' : ''} onClick={() => { setCurious(!curious); setCard(null) }} aria-label="Curious mode">
                 <span className="glyph">i</span>
               </button>
+              <button onClick={() => setShowNow(true)} aria-label="Right now in space">
+                <span className="glyph">✦</span>
+              </button>
               <button className={soundOn ? 'on' : ''} onClick={toggleSound} aria-label="Sound">
                 {soundOn ? '♪' : '–'}
               </button>
@@ -228,6 +235,16 @@ export default function App() {
             </button>
           </div>
         </>
+      )}
+      {showNow && (
+        <div className="now-overlay">
+          <Suspense fallback={null}>
+            <NowScreen />
+          </Suspense>
+          <button className="now-close" onClick={() => setShowNow(false)} aria-label="Back to Jupiter">
+            Jupiter
+          </button>
+        </div>
       )}
     </div>
   )
