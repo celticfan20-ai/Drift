@@ -126,6 +126,7 @@ float bandProfile(float a) {
 }
 
 // Returns coverage (alpha) and fills base color + a relief term.
+vec3 gEmit; // light a layer gives off itself (glowing rifts in the deep clouds)
 float gFpx; // pixel footprint across the view direction, km
 float layerSample(int id, vec2 p, float fp, out vec3 base, out float relief) {
   float t = uTime;
@@ -180,20 +181,18 @@ float layerSample(int id, vec2 p, float fp, out vec3 base, out float relief) {
     float band = mix(bandProfile(p.y * 0.012 + w1.y * 1.5 + 2.0), bandProfile(lat), fine);
     float zone = smoothstep(-0.05, 0.2, band);
     // streaks along the wind, plus fine swirl texture
-    vec2 q = vec2(p.x + edge * w2.x * 40.0, p.y) * vec2(0.08, 0.16);
+    vec2 q = vec2(p.x + edge * w2.x * 40.0, p.y) * vec2(0.09, 0.13);
     float o = octFor(0.16, fp);
     float streak = fbm(vec3(q, t * 0.006), o);
     float streak2 = fbm(vec3(q + vec2(sh.x, sh.y * 0.2) * 0.45, t * 0.006), max(o - 1.0, 0.5));
     float puff = fbm(vec3(p * 0.04, 3.0 + t * 0.01), octFor(0.04, fp));
-    // up close the tops get lumpy
+    // crisp, roundish cloud tops: resolved wherever a pixel is small enough, at any height
     float near = smoothstep(32.0, 7.0, abs(uCamAlt - 2.0));
-    float lump = 0.0;
-    float lump2 = 0.0;
-    if (near > 0.01) {
-      lump = fbm(vec3(p * 0.45, 5.0 + t * 0.01), octFor(0.45, fp));
-      lump2 = fbm(vec3(p * 0.45 + sh * 0.4, 5.0 + t * 0.01), max(octFor(0.45, fp) - 1.0, 0.5));
-    }
-    relief = clamp((streak - streak2) * 3.5 + (puff - 0.5) * 0.6 + near * (lump - lump2) * 7.0, -1.0, 1.0);
+    float lo = octFor(0.5, fp);
+    float lump = fbm(vec3(p * 0.5, 5.0 + t * 0.01), lo);
+    float lump2 = fbm(vec3(p * 0.5 + sh * 0.35, 5.0 + t * 0.01), max(lo - 1.0, 0.5));
+    float crisp = smoothstep(1.2, 0.25, fp * 0.5); // 1 when features are several pixels wide
+    relief = clamp((streak - streak2) * 2.0 + (puff - 0.5) * 0.6 + (lump - lump2) * 3.2 * mix(crisp, 1.0, near), -1.0, 1.0);
     vec3 cream = vec3(1.0, 0.93, 0.8);
     vec3 ochre = vec3(0.86, 0.56, 0.32);
     vec3 rust = vec3(0.55, 0.24, 0.12);
@@ -201,7 +200,7 @@ float layerSample(int id, vec2 p, float fp, out vec3 base, out float relief) {
     beltCol = mix(beltCol, vec3(0.38, 0.17, 0.09), edge * smoothstep(0.55, 0.9, puff) * 0.7); // dark barges
     vec3 zoneCol = mix(vec3(0.95, 0.82, 0.66), cream, smoothstep(0.3, 0.7, streak) * 0.7);
     base = mix(beltCol, zoneCol, zone);
-    base *= 0.9 + 0.25 * (puff - 0.3);
+    base *= 0.9 + 0.25 * (puff - 0.3) + 0.12 * (lump - 0.5) * crisp;
     if (uCamAlt < 2.0) base = mix(vec3(0.62, 0.42, 0.3), base, 0.4); // seen from below: dull, evenly lit underside
     // Great Red Spot, beyond the southern horizon (drifts with the deck)
     vec2 g = (p - vec2(0.0, -8800.0)) / vec2(8000.0, 5400.0);
@@ -225,16 +224,20 @@ float layerSample(int id, vec2 p, float fp, out vec3 base, out float relief) {
     base = mix(vec3(0.42, 0.24, 0.13), vec3(0.78, 0.55, 0.34), smoothstep(0.2, 0.8, n));
     return 0.62 + 0.36 * smoothstep(0.25, 0.7, n);
   }
-  // water clouds: towering, dark, ridged billows lit from within
+  // water clouds: towering, dark, ridged billows with glowing rifts between them
   float o = octFor(0.07, fp);
   float n = fbm(vec3(p * 0.07, t * 0.012), o);
   float n2 = fbm(vec3(p * 0.07 + sh * 0.5, t * 0.012), max(o - 1.0, 0.5));
   float big = fbm(vec3(p * 0.012, 40.0 + t * 0.004), octFor(0.012, fp));
   float tower = smoothstep(0.35, 0.75, big);
   float ridge = 1.0 - abs(2.0 * fbm(vec3(p * 0.18, 9.0), octFor(0.18, fp)) - 1.0);
-  relief = clamp((n - n2) * 5.0 + (ridge - 0.5) * 0.8 * tower, -1.0, 1.0);
-  base = mix(vec3(0.16, 0.12, 0.1), vec3(0.62, 0.5, 0.42), smoothstep(0.35, 0.85, n * (0.6 + 0.6 * tower)));
-  base *= 0.55 + 0.7 * tower;
+  float billow = 1.0 - abs(2.0 * fbm(vec3(p * 0.3 + 3.0, t * 0.01), octFor(0.3, fp)) - 1.0);
+  relief = clamp((n - n2) * 7.0 + (ridge - 0.5) * 1.2 * tower + (billow - 0.5) * 0.8, -1.0, 1.0);
+  float body = smoothstep(0.3, 0.8, n * (0.55 + 0.7 * tower) + 0.25 * billow);
+  base = mix(vec3(0.07, 0.05, 0.045), vec3(0.78, 0.62, 0.5), body);
+  base *= 0.45 + 0.9 * tower;
+  float rift = smoothstep(0.5, 0.28, n) * (1.0 - tower * 0.6);
+  gEmit = vec3(0.3, 0.125, 0.04) * rift * smoothstep(-5.0, -40.0, uCamAlt);
   return 1.0;
 }
 
@@ -252,6 +255,7 @@ vec3 shadeHit(int id, float alt, vec3 ro, vec3 rd, float t, float fp, bool fromA
   vec3 base;
   float relief;
   gFpx = fp * max(abs(rd.y), 0.04);
+  gEmit = vec3(0.0);
   alpha = layerSample(id, p, fp, base, relief);
   float d = dayFactor();
   vec3 sc = sunColor();
@@ -268,7 +272,7 @@ vec3 shadeHit(int id, float alt, vec3 ro, vec3 rd, float t, float fp, bool fromA
     light += deepGlow(uCamAlt) * clamp(0.7 + 0.6 * relief, 0.2, 1.4) * 0.8;
   }
   light += vec3(0.02, 0.022, 0.04); // starlight / airglow floor
-  vec3 c = base * light;
+  vec3 c = base * light + gEmit;
   c += lightning(p - vec2(uTime * LSPD[id], 0.0), alt) * (fromAbove ? 1.0 : 0.5);
   // aerial perspective
   float fogDist = mix(200.0, 1500.0, smoothstep(-50.0, 35.0, uCamAlt));
