@@ -3,7 +3,7 @@ import { vertexShader, fragmentShader } from './jupiterShader.js'
 import { STATIONS, SUN_DEG_PER_SEC, SUN_START_DEG } from '../data/jupiter.js'
 
 const DEG = Math.PI / 180
-const LAYER_ALTS = [42, 22, 12, 2, -20, -50]
+const LAYER_ALTS = [42, 22, 11, 4, 2, -20, -50]
 const STORM = { yaw: 38 * DEG, dist: 150, alt: -50 }
 
 // Owns the WebGL canvas, camera look, descent, sun clock and lightning.
@@ -266,7 +266,9 @@ export class JupiterScene {
       const strength = this.flashQueue.reduce((m, f) => Math.max(m, f.k), 0)
       const dist = Math.hypot(cx, cz, STORM.alt - this.alt)
       this.onFlash?.({ strength, dist })
-      this.nextStorm = 4 + Math.random() * 11
+      // deeper = nearer the water clouds = busier storms
+      const deep = Math.min(1, Math.max(0, (-this.alt - 10) / 25))
+      this.nextStorm = (4 + Math.random() * 11) * (1 - 0.75 * deep)
     }
     let flash = u.uFlash.value * Math.exp(-dt * 9)
     for (const f of this.flashQueue) f.at -= dt
