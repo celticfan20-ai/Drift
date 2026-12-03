@@ -22,8 +22,7 @@ export const MARS_PLACES = {
     world: 'mars',
     name: 'Jezero Crater',
     line: 'Perseverance, Jezero Crater',
-    siteLongitudeE: 77.45, // Perseverance landing site, ~18.44°N 77.45°E
-    siteLatitude: 18.44,
+    site: 'jezero', // coordinates and Mars clock come from src/lib/astro (MARS_SITES)
     intro: 'Where Perseverance landed, on the floor of an ancient lake.',
     status: 'pending-imagery',
   },
@@ -32,8 +31,7 @@ export const MARS_PLACES = {
     world: 'mars',
     name: 'Gale Crater',
     line: 'Curiosity, Mount Sharp',
-    siteLongitudeE: 137.4, // Curiosity, Gale crater floor / lower Mount Sharp, ~4.6°S 137.4°E
-    siteLatitude: -4.6,
+    site: 'gale', // coordinates and Mars clock come from src/lib/astro (MARS_SITES)
     intro: 'Curiosity at the foot of a mountain three miles high.',
     status: 'pending-imagery',
   },

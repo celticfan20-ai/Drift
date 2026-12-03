@@ -98,3 +98,15 @@ began returning HTTP 429. No panoramas shipped yet; View mode is a placeholder.
   button/overlay from the earlier wiring was dropped with the old App.jsx.
 - Fixed Home cards overflowing the right edge (`box-sizing`).
 - View mode computes Mars time in `src/lib/mars.js`; it could switch to `src/lib/astro` later (left alone).
+
+## 2026-12-03 — Cleanup + Jupiter fix (Mars imagery still blocked)
+- Mars maths now lives only in `src/lib/astro`; duplicate `src/lib/mars.js` deleted. Place data
+  refers to `MARS_SITES` instead of repeating coordinates. `npm test` passes (18).
+- Drift station 0: near deck no longer smeared. Added soft roundish cloud detail resolved
+  wherever pixels are small, and reduced the x-stretch of the streak noise.
+- Drift station 3: water layer has stronger ridged/billowy structure plus dim glowing rifts.
+- Mars panoramas NOT added. Reachable: upload.wikimedia.org, commons.wikimedia.org (but the
+  original file download returns HTTP 429 persistently). Unreachable (proxy 403/000):
+  photojournal.jpl.nasa.gov, science.nasa.gov, mars.nasa.gov, assets.science.nasa.gov.
+- Stale remote branches could not be deleted from here (git push --delete and the GitHub
+  refs API are refused by the proxy): claude/jupiter-polish-vercel-hiqm6y, claude/bold-planck-59r4aa, now-mode.
