@@ -1,87 +1,59 @@
 # Drift — master brief
 
 ## What this is
-A night-time escape app. You pick a world, and you are *there*: floating in
-Jupiter's clouds, in Venus's golden haze, over Titan's lakes. It should be calm
-first and curious second. It is not a sky map (that's Sky Guide); it is a place
-to go.
+An app of places in space you can visit, running on **real time**. Pick a world and
+you are standing (or floating) there, under the sky it really has at this moment:
+Jezero at midnight shows the real stars, in their real positions for Mars's spin axis,
+and Earth if it is actually above the horizon. It is calm first, curious second.
 
-Two moods live in one app:
-- **Drift:** the default. Slow motion, ambient sound, controls that fade away
-  after 5 seconds. You look around by dragging or tilting the phone.
-- **Curious:** the "i" button. A live readout (altitude, pressure, temperature,
-  wind, gravity, when the sun sets) plus pulsing hotspots you can tap to learn
-  what you're looking at. It never interrupts the mood unless you ask.
+## Modes
+- **View** (main): a still, user-driven look around a place. Not a video. Movement stays
+  minimal. Photo panoramas (NASA) plus a computed real-time sky. Routes `/view/:placeId`.
+- **Drift** (wind-down): the Jupiter-clouds experience (`/drift`): slow motion, generated
+  sound, controls that fade. Its sun now runs on real Jupiter time at a fixed spot at the
+  Great Red Spot's latitude. Debug URLs: `?autostart`, `?station=0..3`, `?sun=<deg>`
+  (overrides the real sun), `?learn`, `?noflash`.
+- **Right Now** (`/now`): live distances, Mars clock, Moon phase, Voyager, tonight's sky.
+- **Home** (`/`): full-bleed cards, each with a live line ("Jezero Crater · 5:13 AM · Twilight").
 
-**The app never fades out or puts itself to sleep.** It stays as long as you do.
+## Real-time engine (`src/lib/astro`)
+- `site.js`: `sunAtSite`, `sunEvents` (next sunrise/sunset, local clock + user's clock),
+  `earthFromSite`, `starsAtSite`, `northPoleOf`. Orientation of each world comes from the
+  IAU rotation elements (astronomy-engine `RotationAxis`); Sun/Earth from its VSOP87
+  vectors; Mars clock from the existing Mars24 code. Sites: Jezero, Gale, a Jupiter GRS-latitude spot.
+- `stars.data.js`: ~1,265 stars brighter than mag 4.8 (Hipparcos-derived, via the
+  d3-celestial npm package, BSD-3; built by `scripts/build-stars.mjs`).
+- `clock.js`: one app clock. `?at=2026-12-03T23:00:00Z` starts it at that moment and lets it
+  run; the View time slider offsets it ±1 local day.
+- Tests (`npm test`) cross-check Mars sun time against an independent Mars24 implementation
+  (agreement < 1 s of clock time over sampled moments), noon sun altitude against Mars24
+  declination, Earth at the 2025 opposition, and "Mars's pole is near Deneb, not Polaris".
+- **Labelling rule:** every number is tagged LIVE (computed now), TYPICAL (long-term
+  average), ESTIMATED (modelled, e.g. Earth's brightness), or LAST REPORTED (past
+  measurement). A typical value is never shown as live.
 
-## Tech
-- React + Vite, Three.js. Web app saved to the home screen (manifest + Apple meta).
-- **The look is a fullscreen "2.5D" shader** (`src/scene/jupiterShader.js`): the
-  view ray hits a stack of horizontal cloud layers, each shaded with noise,
-  lit by a moving sun and by lightning, and fogged by distance. Each layer
-  drifts at its own speed, which gives the parallax depth. This is deliberate:
-  full volumetric raymarching would look better on a desktop GPU but choke
-  phones. Phones are the target.
-- **Adaptive quality:** pixel ratio drops automatically if frames are slow.
-- **Sound is generated** with Web Audio (`src/audio/ambience.js`): a drone, wind,
-  and thunder timed to each lightning burst. It gets darker the deeper you go.
-- All science text and numbers live in `src/data/jupiter.js`. **Every fact must
-  be checkable.** If unsure, soften the wording ("thought to be", "likely")
-  rather than invent.
+## Layout (View)
+Full-screen view; top-left place + local time + state word (Day / Golden hour / Twilight /
+Night); a pull-up sheet with **Now / Look for / About**; a slim time slider (Live ±1 local
+day) with a "Back to live" chip; "i" pulses the Sun and Earth pins.
 
-## Debug URLs
-- `?autostart` skips the intro.
-- `?station=0..3` sets the starting depth.
-- `?sun=<deg>`: 10 = late afternoon (default), 1 = sunset, -30 = night.
-- `?learn` opens with curious mode on.
+## Places
+Mars: Jezero Crater (Perseverance), Gale Crater (Curiosity). Coming: Moon, Venus, Titan,
+Saturn. Jupiter lives in Drift mode. A place = `src/data/places/<world>.js` + images in
+`public/places/<world>/` + a site in `src/lib/astro/site.js`.
+
+## Tech notes
+React + Vite + Three.js, path router (`src/lib/router.js`, `vercel.json` SPA rewrite).
+Drift's look is a fullscreen layered shader (no volumetric raymarching; phones are the target;
+adaptive pixel ratio). `PanoramaViewer.js` maps wide rover mosaics cylindrically with
+per-column edge colour fill; `SkyViewer.js` draws the computed sky.
 
 ## Phases
-Each phase is independently testable. Commit, merge to `main` and push when
-checks pass; don't stop and wait for review. Keep `PROGRESS.md` updated.
-
-### Phase 1 — Jupiter drift (DONE, first pass)
-Four depth stations (+50, +7, −10, −35 km), banded ammonia deck, wisps, haze,
-ammonium hydrosulfide and water layers, the Great Red Spot past the southern
-horizon, lightning bursts, a sun that sets in real Jupiter time (~16 min after
-opening), stars at night, drag/tilt look, generated sound, curious readout and
-hotspots, station captions.
-
-### Phase 2 — Make Jupiter stunning (NEXT)
-This is the most important phase. Do 3–4 rounds of: screenshot every station
-at day, sunset and night (`?autostart&station=N&sun=D`), compare with real
-Juno/JunoCam imagery, fix, and repeat.
-1. **Daytime is too pale and washed out** at `station=0&sun=10`. The sky should
-   read deep blue overhead, fading to warm haze at the horizon. The deck needs
-   much more contrast: crisp cream zones against rust belts, plus visible
-   festoons and swirls along band edges.
-2. **The deck has no visible banding at +50 km.** The bands should read as
-   stripes running toward the horizon. Tune `lat` frequency/warp in layer 3.
-3. **At `station=1` (ammonia) the scene is flat beige.** Add puffy, lit cloud
-   tops right below you and wisps passing close overhead. This should be the
-   prettiest station.
-4. **`station=3` (water) is almost black between flashes.** Add a dim brown
-   glow, towering darker cloud shapes, and more frequent lightning here.
-5. Fake planet curvature: drop far layers by t²/2R so the horizon bends a little.
-6. Soft god-rays/glow when the sun is near the horizon.
-7. Sound polish: a richer drone, wind gusts tied to depth, and thunder that
-   feels far away.
-
-### Phase 3 — Real NASA sound + the dive
-- Layer in real NASA sonifications (e.g. Juno's Jupiter radio emissions) as
-  optional audio files in `/public/audio`. Credit them on an About screen.
-- "Dive deeper": a slow guided descent through all four stations with short
-  narrated captions.
-
-### Phase 4 — More worlds
-World picker on the intro screen. Each world is its own data file + shader
-preset, all built on the same layer engine:
-- **Venus:** ~55 km up, where temperature and pressure are near Earth's.
-  Endless golden haze. The sun rises in the west (Venus spins backwards).
-- **Saturn:** hovering above the rings as their shadows slowly move.
-- **Titan:** orange haze, slow methane rain, dark lakes below.
-- **Mars at dusk:** the blue sunset.
-
-### Phase 5 — Daily postcard
-A "postcard from…" card each day (like Nordhem's daily check-in) with one
-place and one fact.
+- **A (in progress):** restructure + Mars View. Done: routes, real-time engine + tests, sky,
+  sheet, slider, Home, Drift on real time. **Blocked:** the NASA panoramas (PIA24264 Jezero,
+  PIA24643 Gale), their compass headings and sky masks, hotspots in the photos, wind audio.
+- **B:** Moon View with Apollo panoramas (Apollo Lunar Surface Journal) and an accurate Earth
+  in the sky (Earth hangs nearly fixed; libration moves it slightly).
+- **C:** Jupiter View: a still rendered view reusing the cloud engine.
+- **D:** Venus, Titan, Saturn.
+- **E:** Daily postcard.

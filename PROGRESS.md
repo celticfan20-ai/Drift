@@ -110,3 +110,24 @@ began returning HTTP 429. No panoramas shipped yet; View mode is a placeholder.
   photojournal.jpl.nasa.gov, science.nasa.gov, mars.nasa.gov, assets.science.nasa.gov.
 - Stale remote branches could not be deleted from here (git push --delete and the GitHub
   refs API are refused by the proxy): claude/jupiter-polish-vercel-hiqm6y, claude/bold-planck-59r4aa, now-mode.
+
+## 2026-12-03 — Real-time sky engine, View UI, Home, Drift on real time
+Done:
+- `src/lib/astro/site.js`: sun/Earth/stars/sunrise-sunset for any site from IAU spin axes;
+  `clock.js` (`?at=` override); stars from Hipparcos-derived d3-celestial (BSD-3) rather than
+  the Yale BSC (the BSC host was not reachable; the Hipparcos list is public data). 19 new tests
+  (37 total). Mars sun time matches an independent Mars24 implementation to <1 s; Mars's pole
+  RA/Dec checked to the IAU values and sits ~10° from Deneb.
+- View mode now shows the real computed sky (twilight gradient with the blue sunset glow around
+  the Sun, true-size Sun disc, stars, Earth as a bluish point) over bare ground; pull-up sheet
+  (Now / Look for / About), LIVE/TYPICAL/ESTIMATED tags, time slider ±1 local day + Back to live.
+- Home: full-bleed cards with live lines, Jupiter frame; Right Now + Drift near the top.
+- Drift: sun follows real Jupiter time at a GRS-latitude spot (`?at=` and `?sun=` both work).
+- Screens: `docs/screens/realtime-grid.png`.
+Not done / blocked (NASA hosts unreachable; Wikimedia 429):
+- Mars panoramas, headings, sky masks, photo grading, photo hotspots, credits, wind audio.
+  Mars Home cards are colour fields, not photos; View shows "Photo panorama pending".
+- Stale remote branches could not be deleted (proxy refuses).
+Known weak: day sky is a flat butterscotch gradient; ground is procedural, not terrain; Earth
+brightness uses a Lambert-sphere model (estimated); View clock shows mean solar time while the
+sky uses true sun position (both shown in the sheet); Jupiter's sun uses one east-west arc angle.
