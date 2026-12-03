@@ -61,7 +61,7 @@ export function marsLocalTime(siteKey, date = new Date()) {
   return {
     site: site.name,
     rover: site.rover,
-    hours: h, minutes: m, seconds: s,
+    hours: h, minutes: m, seconds: s, hours12: h12,
     hoursFloat,
     sol,
     text24: `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`,
