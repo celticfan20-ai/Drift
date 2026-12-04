@@ -29,6 +29,7 @@ uniform float uU0;         // heading offset
 uniform float uElTop;      // elevation of the image's top row, radians
 uniform float uElBot;      // elevation of the image's bottom row, radians
 uniform float uReveal;     // 0..1 fade-in
+uniform float uPole;       // 1 = blend the poles to zenith/nadir colour (0 for full-sphere images)
 uniform float uTime;
 varying vec2 vUv;
 
@@ -82,7 +83,7 @@ void main() {
   col = mix(col, mix(topC, uZenith, smoothstep(0.0, 1.1, above * 2.2)), smoothstep(0.0, 0.18, above));
   col = mix(col, mix(botC, uNadir, smoothstep(0.0, 1.1, below * 2.2)), smoothstep(0.0, 0.18, below));
   // blend the poles across all headings so there is no radial seam
-  float pole = smoothstep(1.0, 1.5, abs(el));
+  float pole = smoothstep(1.0, 1.5, abs(el)) * uPole;
   col = mix(col, el > 0.0 ? uZenith : uNadir, pole);
 
   // very soft vignette + grain (also hides banding in the smooth sky)
@@ -138,6 +139,7 @@ export class PanoramaViewer {
       uElTop: { value: this.elTop },
       uElBot: { value: this.elBot },
       uReveal: { value: 0 },
+      uPole: { value: place.fullSphere ? 0 : 1 },
       uTime: { value: 0 },
     }
     const mat = new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms: this.uniforms, depthTest: false })

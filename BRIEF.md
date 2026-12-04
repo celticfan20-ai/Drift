@@ -6,6 +6,17 @@ you are standing (or floating) there, under the sky it really has at this moment
 Jezero at midnight shows the real stars, in their real positions for Mars's spin axis,
 and Earth if it is actually above the horizon. It is calm first, curious second.
 
+## Jupiter: pre-rendered View + live overlays (direction change, Dec 2026)
+Real-time volumetric clouds on a phone hit a ceiling (see `docs/screens/lab-vs-current.png`). Jupiter is
+now **pre-rendered offline in Blender (Cycles) as 360° equirectangular panoramas** (`render/`, reproducible
+from Python, `pip install bpy`) and shown in the same `PanoramaViewer` as Mars at `/view/jupiter`
+(`src/modes/view/JupiterView.jsx`, data `src/data/places/jupiter.js`, images `public/places/jupiter/`,
+4096 / 2048 WebP picked by device). Live elements go on top: lightning flashes at fixed spots far below
+(additive glow) with distant thunder from the Drift audio code, real Jupiter sun time and the readout
+(altitude / pressure / temperature / wind), About + credit ("Rendered visualization based on Juno and
+Galileo data", not a photo). The real-time `/drift` (and `/drift-lab`) stay as the fallback / wind-down mode
+until the batch of stations x times of day exists. Plan for the batch: `render/README.md`.
+
 ## Modes
 - **View** (main): a still, user-driven look around a place. Not a video. Movement stays
   minimal. Photo panoramas (NASA) plus a computed real-time sky. Routes `/view/:placeId`.
@@ -57,6 +68,6 @@ per-column edge colour fill; `SkyViewer.js` draws the computed sky.
   PIA24643 Gale), their compass headings and sky masks, hotspots in the photos, wind audio.
 - **B:** Moon View with Apollo panoramas (Apollo Lunar Surface Journal) and an accurate Earth
   in the sky (Earth hangs nearly fixed; libration moves it slightly).
-- **C:** Jupiter View: a still rendered view reusing the cloud engine.
+- **C (in progress):** Jupiter View from pre-rendered Blender panoramas (hero golden-hour image done; 4 stations x 4 times of day = batch to run on a GPU PC, see `render/README.md`).
 - **D:** Venus, Titan, Saturn.
 - **E:** Daily postcard.

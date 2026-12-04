@@ -7,6 +7,7 @@ import './base.css'
 // when you actually go somewhere.
 const DriftMode = lazy(() => import('./modes/drift/DriftMode.jsx'))
 const ViewMode = lazy(() => import('./modes/view/ViewMode.jsx'))
+const JupiterView = lazy(() => import('./modes/view/JupiterView.jsx'))
 const NowMode = lazy(() => import('./modes/now/NowMode.jsx'))
 const LabMode = lazy(() => import('./modes/lab/LabMode.jsx'))
 
@@ -15,7 +16,8 @@ export default function App() {
   const path = usePath().replace(/\/+$/, '') || '/'
   let page
   const view = path.match(/^\/view\/([\w-]+)$/)
-  if (view) page = <ViewMode key={view[1]} placeId={view[1]} />
+  if (view && view[1] === 'jupiter') page = <JupiterView />
+  else if (view) page = <ViewMode key={view[1]} placeId={view[1]} />
   else if (path === '/drift') page = <DriftMode />
   else if (path === '/now') page = <NowMode />
   else if (path === '/drift-lab') page = <LabMode />

@@ -48,11 +48,12 @@ export default function Home() {
       </header>
 
       <Card
-        onClick={() => navigate('/drift')}
+        onClick={() => navigate('/view/jupiter')}
         image="/home/jupiter.webp"
-        kicker="Drift · wind down"
-        title="Float in Jupiter’s clouds"
+        kicker="View · Jupiter"
+        title="Among Jupiter’s clouds"
         line={`Over the Great Red Spot’s latitude · ${jup.state}`}
+        tag="Rendered"
       />
       <Card
         onClick={() => navigate('/view/jezero')}
@@ -82,6 +83,7 @@ export default function Home() {
       {['Moon', 'Venus', 'Titan', 'Saturn'].map((n) => (
         <Card key={n} soon title={n} line="Coming soon" />
       ))}
+      <button className="h-lab" onClick={() => navigate('/drift')}>Drift · real-time Jupiter clouds (wind down)</button>
       <button className="h-lab" onClick={() => navigate('/drift-lab')}>Lab · Jupiter clouds experiment</button>
       <div className="h-foot">Times are computed live from NASA/JPL-style ephemerides. Photos: NASA/JPL.</div>
     </div>
