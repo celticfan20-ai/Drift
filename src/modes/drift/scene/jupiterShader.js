@@ -241,6 +241,7 @@ float layerSample(int id, vec2 p, float fp, out vec3 base, out float relief) {
   return 1.0;
 }
 
+
 vec3 lightning(vec2 hit, float alt) {
   if (uFlash <= 0.001) return vec3(0.0);
   float depth = max(alt + 50.0, 0.0);
@@ -248,6 +249,89 @@ vec3 lightning(vec2 hit, float alt) {
   float g = uFlash * exp(-d / (14.0 + depth * 0.9)) * exp(-depth / 55.0);
   return vec3(0.75, 0.82, 1.0) * g * 3.5;
 }
+
+// ---- thick cumulus slab ---------------------------------------------------
+// Layer 3 is no longer a flat sheet: it is a slab 6 km thick that the view ray
+// marches through in a few steps. That gives real parallax as you move, domed
+// tops, cloud-on-cloud self shadowing, and shadows cast down onto the deck.
+const float SLAB_Y0 = 2.6;
+const float SLAB_Y1 = 9.0;
+
+// How tall the cumulus is at a spot (0 = clear, 1 = reaches the slab top).
+float slabCover(vec2 xz, float fp) {
+  float base = fbm(vec3(xz * 0.045, 11.0 + uTime * 0.004), min(octFor(0.045, fp), 3.0));
+  float mask = fbm(vec3(xz * 0.011, 21.0), min(octFor(0.011, fp), 2.0));
+  return smoothstep(0.4, 0.78, base * (0.55 + 0.9 * mask));
+}
+
+float slabDensity(vec3 p, float cov, float fp) {
+  float h = clamp((p.y - SLAB_Y0) / (SLAB_Y1 - SLAB_Y0), 0.0, 1.0);
+  float det = fbm(vec3(p.xz * 0.32, h * 2.2 + 5.0 + uTime * 0.01), min(octFor(0.32, fp), 3.0));
+  // domes: tall where coverage is high, eroded by billowy detail, flat-bottomed
+  float d = (cov - h * 0.95) * 2.6 + (det - 0.5) * 1.5;
+  return clamp(d, 0.0, 1.0) * smoothstep(0.0, 0.06, h + 0.06);
+}
+
+// Returns premultiplied colour in rgb, alpha in a.
+vec4 shadeSlab(vec3 ro, vec3 rd, float pixAng) {
+  if (abs(rd.y) < 0.012) return vec4(0.0);
+  float tA = (SLAB_Y0 - ro.y) / rd.y;
+  float tB = (SLAB_Y1 - ro.y) / rd.y;
+  float t0 = max(min(tA, tB), 0.0);
+  float t1 = max(tA, tB);
+  if (t1 <= t0) return vec4(0.0);
+  float tmax = 150.0;
+  if (t0 > tmax) return vec4(0.0);
+  t1 = min(t1, t0 + 26.0);
+  float fp = max(t0, 0.5) * pixAng;
+  // early out when the ray crosses clear sky
+  vec3 pm = ro + rd * (0.5 * (t0 + t1));
+  if (slabCover(pm.xz + vec2(uTime * LSPD[3], 0.0), fp) < 0.03 &&
+      slabCover((ro + rd * t0).xz + vec2(uTime * LSPD[3], 0.0), fp) < 0.03) return vec4(0.0);
+
+  const int N = 8;
+  float dt = (t1 - t0) / float(N);
+  float jit = 0.15 + 0.7 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  vec3 acc = vec3(0.0);
+  float T = 1.0;
+  float day = dayFactor();
+  vec3 sc = sunColor();
+  float reach = sunReach(SLAB_Y1);
+  for (int i = 0; i < N; i++) {
+    float t = t0 + dt * (float(i) + jit);
+    vec3 p = ro + rd * t;
+    vec2 xz = p.xz + vec2(uTime * LSPD[3], 0.0);
+    float cov = slabCover(xz, fp + t * pixAng * 0.0);
+    if (cov < 0.02) continue;
+    vec3 pp = vec3(xz.x, p.y, xz.y);
+    float d = slabDensity(pp, cov, max(t * pixAng, 0.01));
+    if (d < 0.01) continue;
+    // one tap toward the Sun: how much cloud lies between this point and the light
+    vec3 sp = pp + uSunDir * 1.3;
+    sp.y = min(sp.y, SLAB_Y1 + 0.5);
+    float dl = slabDensity(sp, slabCover(sp.xz, fp), max(t * pixAng, 0.01));
+    float lit = exp(-dl * 2.2);
+    float h = clamp((p.y - SLAB_Y0) / (SLAB_Y1 - SLAB_Y0), 0.0, 1.0);
+    // sunlit tops and rims, blue-grey shaded cores and flat dark bellies
+    vec3 amb = mix(vec3(0.42, 0.37, 0.36), vec3(0.62, 0.6, 0.66), h) * (0.35 + 0.65 * day);
+    vec3 sun = sc * lit * reach * day * (0.55 + 0.7 * h);
+    vec3 col = vec3(0.96, 0.92, 0.86) * (amb * 0.55 + sun) + hazeColor(p.y) * 0.1;
+    col += lightning(pp.xz - vec2(uTime * LSPD[3], 0.0), p.y) * 0.5;
+    float a = 1.0 - exp(-d * min(dt, 2.2) * 0.85);
+    acc += T * a * col;
+    T *= 1.0 - a;
+    if (T < 0.03) break;
+  }
+  float alpha = 1.0 - T;
+  // distance fade (also hides where the curved planet would pull the slab away)
+  float f = smoothstep(150.0, 55.0, t0);
+  // aerial perspective
+  float fogDist = mix(200.0, 1500.0, smoothstep(-50.0, 35.0, uCamAlt));
+  float fog = 1.0 - exp(-t0 / fogDist);
+  acc = mix(acc, hazeColor(mix(uCamAlt, SLAB_Y0, 0.5)) * alpha, fog);
+  return vec4(acc * f, alpha * f);
+}
+
 
 vec3 shadeHit(int id, float alt, vec3 ro, vec3 rd, float t, float fp, bool fromAbove, out float alpha) {
   vec3 hit = ro + rd * t;
@@ -270,6 +354,11 @@ vec3 shadeHit(int id, float alt, vec3 ro, vec3 rd, float t, float fp, bool fromA
   } else {
     light = sc * d * reach * (0.2 + 0.14 * relief) + hazeColor(alt) * 0.3;
     light += deepGlow(uCamAlt) * clamp(0.7 + 0.6 * relief, 0.2, 1.4) * 0.8;
+  }
+  if (id == 4 && fromAbove) { // shadows of the cumulus slab fall on the deck, away from the Sun
+    float k = min((4.2 - alt) / max(uSunDir.y, 0.12), 14.0);
+    float cv = slabCover(hit.xz + vec2(uTime * LSPD[3], 0.0) + normalize(uSunDir.xz + 1e-4) * k, fp);
+    light *= 1.0 - 0.62 * cv * d;
   }
   light += vec3(0.02, 0.022, 0.04); // starlight / airglow floor
   vec3 c = base * light + gEmit;
@@ -314,6 +403,12 @@ void main() {
   float T = 1.0;
   if (rd.y < 0.0) {
     for (int i = 0; i < NL; i++) {
+      if (i == 3) { // thick cumulus slab
+        vec4 sl = shadeSlab(ro, rd, pix);
+        col += T * sl.rgb;
+        T *= 1.0 - sl.a;
+        continue;
+      }
       float alt = LALT[i];
       if (alt >= uCamAlt) continue;
       float t = layerT(alt - uCamAlt, rd.y);
@@ -329,6 +424,12 @@ void main() {
     col += T * abyss;
   } else {
     for (int j = NL - 1; j >= 0; j--) {
+      if (j == 3) {
+        vec4 sl = shadeSlab(ro, rd, pix);
+        col += T * sl.rgb;
+        T *= 1.0 - sl.a;
+        continue;
+      }
       float alt = LALT[j];
       if (alt <= uCamAlt) continue;
       float t = layerT(alt - uCamAlt, rd.y);

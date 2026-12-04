@@ -131,3 +131,6 @@ Not done / blocked (NASA hosts unreachable; Wikimedia 429):
 Known weak: day sky is a flat butterscotch gradient; ground is procedural, not terrain; Earth
 brightness uses a Lambert-sphere model (estimated); View clock shows mean solar time while the
 sky uses true sun position (both shown in the sheet); Jupiter's sun uses one east-west arc angle.
+
+## Drift: volumetric cumulus (Flight-Simulator-style depth)
+Layer 3 (2.6–9 km) is now a short ray-marched cumulus slab (8 steps, sun-tap self-shadow, early-out on clear sky, distance fade) instead of a flat sheet; it also casts shadows on the banded deck. Only one layer is volumetric so phones stay cheap; adaptive pixel ratio still applies. Weak: faint dither pattern when flying inside the slab (station 1); no cloud shadows on layers other than the deck.
