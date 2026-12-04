@@ -121,6 +121,23 @@ vec3 skyColor(vec3 rd) {
 
 // Jupiter's belt/zone profile: several sines of different period, so the
 // stripes come out in uneven widths rather than a regular ripple.
+// Jupiter's real belt/zone layout (planetographic degrees, south -> north). The edges are
+// where the east-west jets sit, so belts and zones are NOT evenly spaced: the Equatorial
+// Zone is broad and bright, the equatorial belts either side are wide and dark, the
+// temperate belts are thinner. Starts in a belt, flips at every edge.
+const float BE[10] = float[10](-38.0, -33.0, -28.0, -20.0, -7.0, 7.0, 17.0, 24.0, 31.0, 38.0);
+float zoneVal(float L) {
+  float v = -1.0, sg = 2.0;
+  for (int i = 0; i < 10; i++) { v += sg * smoothstep(BE[i] - 0.9, BE[i] + 0.9, L); sg = -sg; }
+  return v;
+}
+float edgeDist(float L) {
+  float d = 99.0;
+  for (int i = 0; i < 10; i++) d = min(d, abs(L - BE[i]));
+  return d;
+}
+// zonal wind at a latitude (relative drift speed): strongest at the jets on belt edges
+float zonalWind(float L) { return sin(L * 0.43 + 0.4) + 0.5 * sin(L * 0.93 + 1.3); }
 float bandProfile(float a) {
   return 0.55 * sin(a) + 0.3 * sin(a * 2.3 + 1.7) + 0.2 * sin(a * 4.9 + 4.1);
 }
@@ -169,19 +186,29 @@ float layerSample(int id, vec2 p, float fp, out vec3 base, out float relief) {
     float o1 = octFor(0.012, fp);
     vec2 w1 = vec2(fbm(vec3(p * vec2(0.004, 0.012) + vec2(3.1, 0.7), t * 0.003), o1),
                    fbm(vec3(p * vec2(0.004, 0.012) + vec2(7.7, 2.3), t * 0.003), o1)) - 0.5;
-    float lat0 = p.y * 0.2 + w1.y * 2.2;
-    float band0 = bandProfile(lat0);
-    float edge = 1.0 - smoothstep(0.0, 0.5, abs(band0 - 0.1));
+    float L0 = p.y * 0.15 + 1.5 + w1.y * 9.0; // latitude in degrees, wandering
+    float ed0 = edgeDist(L0);
+    float edge = 1.0 - smoothstep(0.0, 3.0, ed0); // near a jet / belt edge
     float o2 = octFor(0.05, fp);
     vec2 w2 = vec2(fbm(vec3(p * vec2(0.006, 0.022) + vec2(1.3, 8.1), t * 0.006), o2),
                    fbm(vec3(p * vec2(0.006, 0.022) + vec2(4.9, 5.2), t * 0.006), o2)) - 0.5;
-    float lat = lat0 + edge * w2.y * 1.5;
-    // far away the fine stripes are sub-pixel: fall back to broad bands
+    // Kelvin-Helmholtz style ragged edges: small irregular waves ride along each jet
+    float kh = fbm(vec3(p.x * 0.11, L0 * 0.5, 9.0 + t * 0.01), min(o2, 3.0)) - 0.5;
+    // festoons: dark blue-grey plumes slanting off the NEB's southern edge into the zone
+    float fest = 0.0;
+    float fx = p.x * 0.028 + fbm(vec3(p.x * 0.01, 4.0, 1.0), 2.0) * 2.5 - L0 * 0.12;
+    float saw = fract(fx);
+    fest = smoothstep(0.0, 0.85, saw) * (1.0 - smoothstep(0.85, 1.0, saw)); // long ramp, abrupt end
+    float festZone = (1.0 - smoothstep(0.0, 4.5, abs(L0 - 5.5))) * smoothstep(0.35, 0.65, fbm(vec3(p.x * 0.006, 2.0, 5.0), 2.0));
+    float L = L0 + edge * (w2.y * 5.0 + kh * 2.6) - festZone * fest * 3.4;
+    // far away the fine structure is sub-pixel: fall back to the broad bands
     float fine = smoothstep(0.9, 0.25, gFpx * 0.2 * 6.28);
-    float band = mix(bandProfile(p.y * 0.012 + w1.y * 1.5 + 2.0), bandProfile(lat), fine);
-    float zone = smoothstep(-0.05, 0.2, band);
+    float band = mix(zoneVal(L0), zoneVal(L), fine);
+    // sheared streaks: each latitude slides along at its own wind speed
+    float shear = zonalWind(L) * uTime * 0.05;
+    float zone = smoothstep(-0.25, 0.25, band);
     // streaks along the wind, plus fine swirl texture
-    vec2 q = vec2(p.x + edge * w2.x * 40.0, p.y) * vec2(0.09, 0.13);
+    vec2 q = vec2(p.x + shear + edge * w2.x * 40.0 + kh * 14.0, p.y) * vec2(0.09, 0.13);
     float o = octFor(0.16, fp);
     float streak = fbm(vec3(q, t * 0.006), o);
     float streak2 = fbm(vec3(q + vec2(sh.x, sh.y * 0.2) * 0.45, t * 0.006), max(o - 1.0, 0.5));
@@ -199,7 +226,29 @@ float layerSample(int id, vec2 p, float fp, out vec3 base, out float relief) {
     vec3 beltCol = mix(rust, ochre, smoothstep(0.3, 0.75, streak) * 0.8);
     beltCol = mix(beltCol, vec3(0.38, 0.17, 0.09), edge * smoothstep(0.55, 0.9, puff) * 0.7); // dark barges
     vec3 zoneCol = mix(vec3(0.95, 0.82, 0.66), cream, smoothstep(0.3, 0.7, streak) * 0.7);
+    // per-band character: dark broad equatorial belts, thinner pale temperate belts
+    beltCol *= mix(1.0, 0.72, smoothstep(0.0, 1.0, 1.0 - abs(abs(L) - 12.5) / 5.5)); // NEB / SEB darkest
+    beltCol = mix(beltCol, vec3(0.5, 0.38, 0.36), festZone * fest * 0.55); // blue-grey festoons
+    zoneCol = mix(zoneCol, vec3(0.97, 0.85, 0.62), (1.0 - smoothstep(4.0, 8.0, abs(L))) * 0.5); // ochre-tinted Equatorial Zone
     base = mix(beltCol, zoneCol, zone);
+    // ovals: dark barges in the NEB, a white oval in the southern temperate zone; sparse, irregular
+    {
+      float cw = 150.0;
+      float cid = floor(p.x / cw + 0.5);
+      float h1 = hash(vec3(cid, 1.7, 3.3)), h2 = hash(vec3(cid, 5.1, 2.2)), h3 = hash(vec3(cid, 8.8, 1.1));
+      vec2 oc = vec2((p.x / cw + 0.5 - cid - 0.5 - (h2 - 0.5) * 0.5) * cw, 0.0);
+      // barge: elongated, dark, in the NEB (latitude ~13)
+      float bl = 13.2 + (h3 - 0.5) * 2.0;
+      vec2 bq = vec2(oc.x / (10.0 + h1 * 14.0), (L - bl) / 0.95);
+      float barge = h1 > 0.35 ? smoothstep(1.0, 0.45, length(bq)) : 0.0;
+      base = mix(base, vec3(0.3, 0.13, 0.08), barge * 0.85);
+      base = mix(base, vec3(0.9, 0.78, 0.64), smoothstep(0.1, 0.0, abs(length(bq) - 1.12)) * 0.5 * float(h1 > 0.35)); // pale rim
+      // white oval, anticyclone in the zone at ~-31..-24
+      float wl = -24.0 - h3 * 2.0;
+      vec2 wq = vec2((oc.x - 20.0) / (5.5 + h2 * 3.0), (L - wl) / 1.6);
+      float wo = h2 > 0.6 ? smoothstep(1.0, 0.55, length(wq)) : 0.0;
+      base = mix(base, vec3(1.0, 0.98, 0.94), wo * 0.9);
+    }
     base *= 0.9 + 0.25 * (puff - 0.3) + 0.12 * (lump - 0.5) * crisp;
     if (uCamAlt < 2.0) base = mix(vec3(0.62, 0.42, 0.3), base, 0.4); // seen from below: dull, evenly lit underside
     // Great Red Spot, beyond the southern horizon (drifts with the deck)

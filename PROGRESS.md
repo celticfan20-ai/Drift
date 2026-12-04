@@ -134,3 +134,6 @@ sky uses true sun position (both shown in the sheet); Jupiter's sun uses one eas
 
 ## Drift: volumetric cumulus (Flight-Simulator-style depth)
 Layer 3 (2.6–9 km) is now a short ray-marched cumulus slab (8 steps, sun-tap self-shadow, early-out on clear sky, distance fade) instead of a flat sheet; it also casts shadows on the banded deck. Only one layer is volumetric so phones stay cheap; adaptive pixel ratio still applies. Weak: faint dither pattern when flying inside the slab (station 1); no cloud shadows on layers other than the deck.
+
+## Drift: realistic belt/zone structure
+Deck bands now follow Jupiter's real layout (planetographic degrees, belts/zones with unequal widths: broad bright Equatorial Zone ±7°, dark NEB/SEB, thinner temperate belts) instead of evenly repeating sine stripes. Added: jet-driven wavy, Kelvin-Helmholtz-style ragged edges; per-latitude zonal shear of the streaks; blue-grey festoons slanting off the NEB's southern edge; dark barges in the NEB and a white oval in the southern temperate zone, placed irregularly. Weak: Great Red Spot is still placed by hand (not tied to the -22° latitude), and the deck is mostly hidden behind the cumulus slab at stations 0-1, so the pattern shows best through gaps and from below.
