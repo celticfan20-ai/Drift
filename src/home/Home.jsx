@@ -82,6 +82,7 @@ export default function Home() {
       {['Moon', 'Venus', 'Titan', 'Saturn'].map((n) => (
         <Card key={n} soon title={n} line="Coming soon" />
       ))}
+      <button className="h-lab" onClick={() => navigate('/drift-lab')}>Lab · Jupiter clouds experiment</button>
       <div className="h-foot">Times are computed live from NASA/JPL-style ephemerides. Photos: NASA/JPL.</div>
     </div>
   )

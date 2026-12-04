@@ -81,8 +81,11 @@ vec3 lightning(vec2 hit, float alt) {
   if (uFlash <= 0.001) return vec3(0.0);
   float depth = max(alt + 50.0, 0.0);
   float d = length(hit - uFlashPos);
-  float g = uFlash * exp(-d / (14.0 + depth * 0.9)) * exp(-depth / 55.0);
-  return vec3(0.75, 0.82, 1.0) * g * 3.5;
+  // Tight, blue-violet glow around the strike. It used to be a wide near-white term that clipped
+  // the whole deck to a grey-white wash at the deep stations; soft-saturate so it can never clip.
+  float g = uFlash * exp(-d / (12.0 + depth * 0.7)) * exp(-depth / 50.0);
+  g = 1.0 - exp(-g * 3.0);
+  return vec3(0.5, 0.6, 1.0) * g * 0.85;
 }
 
 // ---- upper (ammonia) cloud field ------------------------------------------

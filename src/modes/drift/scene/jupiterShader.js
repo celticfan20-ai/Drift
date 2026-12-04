@@ -412,9 +412,9 @@ void main() {
 
   // lightning lights the air around you a little, and the cloud in its direction
   float deepF = 1.0 - smoothstep(-50.0, 20.0, uCamAlt) * 0.7;
-  col += vec3(0.6, 0.68, 0.85) * uFlash * 0.035 * deepF;
+  col += vec3(0.4, 0.48, 0.8) * uFlash * 0.02 * deepF;
   vec3 sdir = normalize(vec3(uFlashPos.x, -50.0 - uCamAlt, uFlashPos.y));
-  col += vec3(0.62, 0.7, 0.95) * uFlash * pow(max(dot(rd, sdir), 0.0), 10.0) * 0.28 * deepF;
+  col += vec3(0.42, 0.5, 0.9) * uFlash * pow(max(dot(rd, sdir), 0.0), 14.0) * 0.2 * deepF;
 
   col = aces(col * 1.15);
   col = pow(col, vec3(1.0 / 2.2));

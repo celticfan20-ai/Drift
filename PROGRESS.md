@@ -164,3 +164,31 @@ Deck bands now follow Jupiter's real layout (planetographic degrees, belts/zones
 
 ### Pixelation fix
 Cause: the cloud pass ran at 0.3-0.5 scale with a 2x2 upsample (visible texel blocks on cloud edges), the pixel-ratio floor was 0.6 (soft/blocky whole frame on slow phones), and the deck's lump detail smeared into hard horizontal blocks at grazing angles. Now: tiers are 0.75/0.62/0.52/0.44 scale, the upsample is a smooth 3x3 tent with depth weighting, pixel ratio no longer drops below 0.85 (steps and cloud resolution are shed first), and deck lump detail fades out at grazing angles. Cost: the cloud pass is ~2x the pixels of before at tier 0-1, so the adaptive tiers matter more; check `?perf` on a real phone.
+
+
+## Drift Lab: takram clouds experiment (`/drift-lab`)
+
+A side-by-side test of `@takram/three-clouds` 0.7.6 + `@takram/three-atmosphere` 0.19.1 (+ pmndrs `postprocessing`) against the hand-written ray-marcher in `/drift`. `/drift` is untouched apart from the station 3 night fix below. Code: `src/modes/lab/`. Debug URL params: `?sun=<deg> ?alt=<km> ?yaw ?pitch ?quality=low|low+|medium|high ?perf ?freeze`. A "Lab" link sits at the bottom of Home.
+
+**Library limitations that matter for a non-Earth setup** (README "Limitations" + what we hit):
+- Max 4 cloud layers (one weather-texture channel each). We use 3: low cumulus, towers, wisps.
+- It assumes Earth. `cameraHeight` is measured against the WGS84 ellipsoid, no matter which sphere/atmosphere you pass. A planet radius other than 6,378,137 m makes the camera "sink" under the clouds and every layer is skipped (we got a fully empty cloud buffer). Fix: keep R = 6,378,137 m (the atmosphere is re-run with that bottom radius).
+- Atmosphere is re-runnable: `AtmosphereParameters` (sun irradiance, Rayleigh/Mie/absorption, scale heights) feeds `PrecomputedTexturesGenerator`, so a Jupiter-like atmosphere is real physics, not a recolour. The precompute is ~1 s on a phone-class GPU, but **~85 s on this container's CPU rasteriser**; the lab holds the render loop until it finishes (the generator works in `requestIdleCallback` slices that a busy rAF loop starves).
+- Temporal upscaling is "basic and prone to ghosting" (library README); visible as noise/shimmer on thin clouds.
+- The STBN blue-noise texture is not shipped in the npm package; we download it from the repo (pinned commit) into `public/lab/`.
+
+**Hacks needed to get a picture**
+1. R = 6,378,137 m (see above).
+2. The cloud shader's beer-shadow-map lookup returns NaN once the sun is below roughly 17° elevation, poisoning every pixel it touches (and the temporal history): black deck. We patch the lookup out of the cloud fragment shader at startup (`sampleShadowOpticalDepth` returns 0). Clouds still self-shadow through the secondary march to the sun. Not attached to aerial perspective: the cloud shadow cascade also rendered white on the deck, so cloud shadows on the deck are off.
+3. Sun is ~27x dimmer (solar irradiance x 1/27.04), so a custom exposure effect (x26) sits before tone mapping (AgX).
+4. The banded deck is not a library feature: we reuse the belt/zone shading GLSL from `src/modes/drift/scene/jupiterShader.js` (sliced by marker) on a curved polar-grid mesh that outputs albedo; the library's aerial perspective then lights it.
+5. Custom procedural weather texture (`weather.js`): r = broad cumulus, g = clustered towers with clear gaps, b = thin wisps.
+6. A library bug: disabling ground bounce while powder is on still sets the `GROUND_BOUNCE` define (`CloudsMaterial.ts` checks `nextPowder`). Harmless here.
+
+**Performance**: temporal upscaling on, quality presets low / low+ / medium / high picked from measured frame time (`?perf` overlay shows ms, tier, pixel ratio, cloud scale, LUT time; `?quality=` pins a tier). No real GPU here: all numbers in screenshots (about 10 fps at 0.75 pixel ratio, cloud scale 0.6) are CPU rasteriser numbers, only good for composition and colour.
+
+**Station 3 night fix in `/drift`**: the lightning flash terms (`lightning()` in `shaderCommon.js`, the flash term in the water-cloud march, and the deck glow in `jupiterShader.js`) were wide, near-white and unbounded, so a close strike clipped the whole deck to a grey-white wash. They are now tight, blue-violet and soft-saturated: the scene is dark with a pocket of lit cloud around each strike.
+
+**Comparison**: `docs/screens/lab-vs-current.png` (lab on the left, current /drift on the right; day = sun 10°, sunset = sun 1°, look 0° and 180°).
+
+**Verdict (honest)**: the library *can* be bent to Jupiter (real atmosphere re-precompute, custom weather, three layers, banded deck under it, real sun, temporal upscaling) but at the end of this pass **the current `/drift` still looks better**. The lab has the right structure (cumulus floor, clustered towers with clear air between them, thin wisps, indigo-to-tan sky, a believable sunset) but it is dim, grey and flat on the sun side, the clouds read as soft grainy blobs rather than cream towers, and it needs ~85 s of LUT time on a CPU rasteriser (~1 s on a real GPU, untested here). `/drift` has bolder, brighter, more sculpted towers. Not enough to replace `/drift`; kept at `/drift-lab` for now. Things worth trying next on a real device: exposure/sun colour retune, a denser/brighter tower layer, re-enabling shadows once the low-sun NaN is understood, and judging smoothness on a phone GPU (CPU screenshots cannot show that).

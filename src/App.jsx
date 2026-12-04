@@ -8,6 +8,7 @@ import './base.css'
 const DriftMode = lazy(() => import('./modes/drift/DriftMode.jsx'))
 const ViewMode = lazy(() => import('./modes/view/ViewMode.jsx'))
 const NowMode = lazy(() => import('./modes/now/NowMode.jsx'))
+const LabMode = lazy(() => import('./modes/lab/LabMode.jsx'))
 
 // /  = Home   /view/:placeId = View mode   /drift = Drift mode   /now = Right now
 export default function App() {
@@ -17,6 +18,7 @@ export default function App() {
   if (view) page = <ViewMode key={view[1]} placeId={view[1]} />
   else if (path === '/drift') page = <DriftMode />
   else if (path === '/now') page = <NowMode />
+  else if (path === '/drift-lab') page = <LabMode />
   else page = <Home />
   return <Suspense fallback={<div className="boot" />}>{page}</Suspense>
 }

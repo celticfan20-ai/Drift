@@ -38,5 +38,6 @@
 .h-card.soon .h-title { font-size: 20px; }
 .h-card.soon .h-line { margin-top: 3px; font-size: 12px; }
 .h-foot { margin: 28px 6px 0; font-size: 11px; line-height: 1.5; color: rgba(255, 240, 220, 0.3); }
+.h-lab { display: block; margin: 22px auto 0; padding: 8px 14px; font: inherit; font-size: 11px; letter-spacing: 0.08em; color: rgba(255, 240, 220, 0.45); background: transparent; border: 1px solid rgba(255, 240, 220, 0.16); border-radius: 999px; cursor: pointer; }
 
 @keyframes h-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }

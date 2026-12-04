@@ -198,8 +198,9 @@ void main() {
         float dist3 = length(p - fpos);
         float hm;
         float dm = waterDensity(mix(p, fpos, 0.5), 1.0, 1.0, hm);
-        float fl = uFlash * (exp(-dist3 / 12.0) + 0.22 * exp(-dist3 / 50.0)) * exp(-dm * dist3 * 0.05);
-        col += vec3(0.72, 0.82, 1.0) * fl * (0.35 + 0.9 * d);
+        float fl = uFlash * (exp(-dist3 / 14.0) + 0.2 * exp(-dist3 / 50.0)) * exp(-dm * dist3 * 0.06);
+        fl = 1.0 - exp(-fl * 3.0); // soft-saturate: a strike lights a pocket of cloud, never the whole view
+        col += vec3(0.5, 0.6, 1.0) * fl * (0.3 + 0.8 * d);
       }
 
       float a = 1.0 - exp(-d * SIG * dtt);
