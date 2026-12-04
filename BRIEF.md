@@ -44,8 +44,11 @@ Saturn. Jupiter lives in Drift mode. A place = `src/data/places/<world>.js` + im
 
 ## Tech notes
 React + Vite + Three.js, path router (`src/lib/router.js`, `vercel.json` SPA rewrite).
-Drift's look is a fullscreen layered shader (no volumetric raymarching; phones are the target;
-adaptive pixel ratio). `PanoramaViewer.js` maps wide rover mosaics cylindrically with
+Drift's look is a fullscreen layered shader plus ONE volumetric pass: the clouds (cumulus fields, tall
+convective towers, hero masses near the camera; below -22 km the dark water-cloud columns) are ray-marched
+at reduced resolution with temporal accumulation and a depth-aware upsample (`scene/cloudShader.js`,
+`scene/shaderCommon.js`). Phones are the target: adaptive quality walks 4 tiers (buffer scale, steps) before
+lowering pixel ratio. Debug: `?perf` (overlay), `?perf&sync`, `?tier=0..3`, `?yaw=<deg>`, `?flashhold`. `PanoramaViewer.js` maps wide rover mosaics cylindrically with
 per-column edge colour fill; `SkyViewer.js` draws the computed sky.
 
 ## Phases

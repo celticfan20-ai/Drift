@@ -137,3 +137,27 @@ Layer 3 (2.6–9 km) is now a short ray-marched cumulus slab (8 steps, sun-tap s
 
 ## Drift: realistic belt/zone structure
 Deck bands now follow Jupiter's real layout (planetographic degrees, belts/zones with unequal widths: broad bright Equatorial Zone ±7°, dark NEB/SEB, thinner temperate belts) instead of evenly repeating sine stripes. Added: jet-driven wavy, Kelvin-Helmholtz-style ragged edges; per-latitude zonal shear of the streaks; blue-grey festoons slanting off the NEB's southern edge; dark barges in the NEB and a white oval in the southern temperate zone, placed irregularly. Weak: Great Red Spot is still placed by hand (not tied to the -22° latitude), and the deck is mostly hidden behind the cumulus slab at stations 0-1, so the pattern shows best through gaps and from below.
+
+## Drift: real cloud depth (volumetric pass)
+**What changed**
+- New half-res (tier-scaled 0.3-0.5) volumetric cloud pass, MRT target (colour+alpha, mean depth). IGN-jittered ray start that changes every frame, temporal accumulation (reprojection by camera rotation, camera height, and the field's own drift; history weight 0.92), depth-aware 2x2 upsample in the main pass. Sun, UI, grain and god rays stay full-res.
+- Two-rate ray march (coarse strides in clear air, ~0.4 km strides in/just past cloud), up to 40 steps (tier 0) down to 18 (tier 3).
+- Lighting: Beer-Lambert march toward the Sun (3-5 taps) + a dimmer multiple-scatter term, dual-lobe Henyey-Greenstein phase (silver linings toward the Sun), powder term, sky-coloured ambient from above and a warm bounce from the deck below, occluded by an upward tap and by height in the cloud. Clouds shade each other along the Sun direction (long at low sun).
+- Structure: one weather map drives low cumulus fields (tops ~8 km), clustered convective towers (up to ~22 km above the base) and four "hero" masses that are always 8-18 km from the start point and drift past slowly (80 m/s). A clearing keeps the camera out of cloud.
+- Deck shadows now come from a small baked top-down shadow map (192x192, +-48 km, refreshed every 3rd frame) rather than per-pixel marching; low sun stretches them (see docs/screens/depth-grid.png).
+- Aerial perspective inside the cloud pass: distance fades toward haze, strips saturation, softens detail (LOD). Sun is a small sharp disc (drawn ~2x its true 0.1 deg so it stays visible) with a separate bloom; god rays via a radial march through the cloud alpha at low sun.
+- Station 3: a second volume (water clouds, -60..-29 km): dark columns lit by the hot deep from below (occluded by cloud beneath each lump), cool dim light from above, and lightning from inside (30-70 km away now when you are down there, so the light spreads through the columns). The camera sits above most tops.
+- Adaptive quality: tiers first (fewer steps, smaller buffer), pixel ratio only after that; recovery after two good windows. `?perf` shows frame ms, GPU ms where the browser offers a timer, tier, buffer size. `?perf&sync` times each pass by blocking on a 1px readback.
+- Curious text: pop-up clouds (JunoCam, NASA/JPL PIA24041) added to the ammonia-deck hotspot; the heights quoted in code come from an EGU 2024 abstract and are not shown as fact in the UI.
+
+**Frame time** (honest): there is no phone or real GPU in this environment. Headless swiftshader runs on the CPU and caps near 10 fps, so absolute numbers mean nothing for an iPhone. Relative numbers (swiftshader, tier 1, 390x844): cloud pass ~45 ms at station 0, ~130 ms at station 3 / near towers; main pass fell from ~300 ms to ~180 ms after moving deck shadows into the baked map. Tier cost scales roughly with buffer area x steps (tier 3 ~ 0.45x tier 1 cloud pass). The adaptive system is the safety net; **please check `?perf` on a real phone and tell me the numbers.**
+
+**Judged against the 6 diagnosis points** (docs/screens/depth-grid.png, before above after):
+1. Light/shadow contrast: yes now. Lit tops vs shaded sides and bellies, long deck shadows at low sun.
+2. Vertical scale: yes at stations 1-2. Towers rise far above the cumulus; from station 0 (50 km) they read more as lumps than spires.
+3. Near field: yes. Masses 8-18 km away, some half out of frame; turning 90 degrees shows a different scene (parallax).
+4. Haze: near crisp/warm, far soft. Modest; the overall frame is still warm and low-contrast at the horizon.
+5. Sun: small, sharp, separate bloom.
+6. Station 3: dark columns with warm underglow and flash light. Better, but near columns are smooth blocks.
+
+**Still weak:** towers are pillar-like (too uniform in width, no anvils/overhangs); silhouettes against the sky shimmer slightly from jitter noise (temporal); near water columns lack fine detail; no cloud shadows on the cumulus-to-wisp layers; god rays are subtle; two of the three polish rounds went into noise/step-size fixes rather than shapes.

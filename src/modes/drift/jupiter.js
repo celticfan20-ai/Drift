@@ -82,6 +82,12 @@ function fmtMin(m) {
 }
 
 // Hotspots: things to tap in the scene when curious mode is on.
+// Pop-up clouds (ammonia hotspot, 'below'): NASA/JPL "When Jupiter's Clouds Pop Up" (PIA24041,
+// JunoCam): small bright clouds rising above their surroundings, casting shadows on the layer
+// below, thought to be the tops of violent thunderstorms. Heights of ~10-20 km above the deck
+// come from an EGU 2024 conference abstract ("How high are Jupiter's clouds?"), so the app only
+// says "standing above the deck"; the sim's towers (up to ~20 km) are an artistic scale, not a
+// measurement of any particular cloud.
 // `dir` is resolved in the scene (some move with the sun / your depth).
 export const HOTSPOTS = {
   sun: {
@@ -108,7 +114,7 @@ export const HOTSPOTS = {
     ammonia: {
       title: 'The main cloud deck',
       body:
-        "This is the ammonia ice deck, near 1 bar — about Earth's sea-level air pressure, but at around −160°F. Gaps in it show the darker, deeper layers underneath.",
+        "This is the ammonia ice deck, near 1 bar — about Earth's sea-level air pressure, but at around −160°F. Gaps in it show the darker, deeper layers underneath. Here and there Juno's camera caught small, bright 'pop-up' clouds standing above the deck and casting shadows on it, probably the tops of powerful thunderstorms.",
     },
     between: {
       title: 'Ammonium hydrosulfide clouds',

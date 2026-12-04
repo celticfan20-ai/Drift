@@ -14,6 +14,10 @@ export default function DriftMode() {
     station: params.has('station') ? Number(params.get('station')) : undefined,
     sunDeg: params.has('sun') ? Number(params.get('sun')) : undefined,
     noFlash: params.has('noflash'),
+    yawDeg: params.has('yaw') ? Number(params.get('yaw')) : undefined,
+    perf: params.has('perf'),
+    tier: params.has('tier') ? Number(params.get('tier')) : undefined,
+    flashHold: params.has('flashhold'),
   }))
   const AUTOSTART = params.has('autostart')
   const canvasRef = useRef(null)

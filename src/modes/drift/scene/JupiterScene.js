@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { vertexShader, fragmentShader } from './jupiterShader.js'
+import { cloudVertex, cloudFragment, shadowFragment } from './cloudShader.js'
 import { STATIONS, SUN_DEG_PER_SEC, SUN_START_DEG } from '../jupiter.js'
 import { sunAtSite } from '../../../lib/astro/site.js'
 import { now as astroNow } from '../../../lib/astro/clock.js'
@@ -7,6 +8,17 @@ import { now as astroNow } from '../../../lib/astro/clock.js'
 const DEG = Math.PI / 180
 const LAYER_ALTS = [42, 22, 12, 4.2, 2, -20, -50]
 const STORM = { yaw: 38 * DEG, dist: 150, alt: -50 }
+
+// Quality tiers for the volumetric cloud pass: buffer scale (of the drawing buffer),
+// primary ray steps and steps toward the Sun. The adaptive system walks along these.
+const TIERS = [
+  { scale: 0.5, steps: 40, light: 5 },
+  { scale: 0.45, steps: 32, light: 4 },
+  { scale: 0.38, steps: 24, light: 3 },
+  { scale: 0.3, steps: 18, light: 3 },
+]
+const WATER_IN = -23 // camera below this: the water-cloud volume replaces the upper field
+const WATER_OUT = -19
 
 // Owns the WebGL canvas, camera look, descent, sun clock and lightning.
 // React only reads state from it (getState) and calls its methods.
@@ -30,14 +42,63 @@ export class JupiterScene {
       uFlashPos: { value: new THREE.Vector2(100, 80) },
       uInCloud: { value: 0 },
       uGrain: { value: 0.012 },
+      // cloud pass
+      uWater: { value: 0 },
+      uCRes: { value: new THREE.Vector2(1, 1) },
+      uFrame: { value: 0 },
+      uSteps: { value: TIERS[1].steps },
+      uLightSteps: { value: TIERS[1].light },
+      uReset: { value: 1 },
+      uPYaw: { value: 0 },
+      uPPitch: { value: 0 },
+      uPAlt: { value: STATIONS[0].alt },
+      uPTime: { value: 0 },
+      uHistC: { value: null },
+      uHistD: { value: null },
+      // main pass reads the cloud target
+      uCloudTex: { value: null },
+      uCloudDepth: { value: null },
+      uCloudRes: { value: new THREE.Vector2(1, 1) },
+      uShadowTex: { value: null },
     }
     const mat = new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms: this.uniforms, depthTest: false })
     this.scene = new THREE.Scene()
     this.scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat))
+    const cmat = new THREE.ShaderMaterial({
+      glslVersion: THREE.GLSL3,
+      vertexShader: cloudVertex,
+      fragmentShader: cloudFragment,
+      uniforms: this.uniforms,
+      depthTest: false,
+    })
+    this.cloudScene = new THREE.Scene()
+    this.cloudScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), cmat))
+    const smat = new THREE.ShaderMaterial({
+      glslVersion: THREE.GLSL3,
+      vertexShader: cloudVertex,
+      fragmentShader: shadowFragment,
+      uniforms: this.uniforms,
+      depthTest: false,
+    })
+    this.shadowScene = new THREE.Scene()
+    this.shadowScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), smat))
+    this.shadowRT = new THREE.WebGLRenderTarget(192, 192, {
+      type: THREE.UnsignedByteType,
+      minFilter: THREE.LinearFilter,
+      magFilter: THREE.LinearFilter,
+      depthBuffer: false,
+    })
+    this.uniforms.uShadowTex.value = this.shadowRT.texture
     this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)
+    this.tier = debug.tier ?? 1
+    this.water = false
+    this.rt = [null, null]
+    this.rtIdx = 0
+    this.perf = debug.perf ? this._makePerfOverlay() : null
+    this.flashHold = !!debug.flashHold
 
     // look state
-    this.dragYaw = 0
+    this.dragYaw = (debug.yawDeg ?? 0) * DEG
     this.dragPitch = -10 * DEG
     this.tiltYaw = 0
     this.tiltPitch = 0
@@ -82,6 +143,9 @@ export class JupiterScene {
     window.removeEventListener('resize', this._resize)
     this._unbindInput()
     window.removeEventListener('deviceorientation', this._onOrient)
+    this.rt.forEach((t) => t?.dispose())
+    this.shadowRT.dispose()
+    this.perf?.el.remove()
     this.renderer.dispose()
   }
 
@@ -105,8 +169,113 @@ export class JupiterScene {
     const size = new THREE.Vector2()
     this.renderer.getDrawingBufferSize(size)
     this.uniforms.uRes.value.copy(size)
+    this._makeTargets(size)
     // wider view on tall phones
     this.uniforms.uFov.value = (w < h ? 62 : 70) * DEG
+  }
+
+  // ---- cloud target ---------------------------------------------------------
+  _makeTargets(size) {
+    const sc = TIERS[this.tier].scale
+    const w = Math.max(16, Math.round(size.x * sc))
+    const h = Math.max(16, Math.round(size.y * sc))
+    if (this.rt[0] && this.rt[0].width === w && this.rt[0].height === h) return
+    this.rt.forEach((t) => t?.dispose())
+    this.rt = [0, 1].map(() => {
+      const t = new THREE.WebGLRenderTarget(w, h, {
+        count: 2,
+        type: THREE.HalfFloatType,
+        format: THREE.RGBAFormat,
+        minFilter: THREE.LinearFilter,
+        magFilter: THREE.LinearFilter,
+        depthBuffer: false,
+      })
+      t.textures.forEach((x) => {
+        x.minFilter = THREE.LinearFilter
+        x.magFilter = THREE.LinearFilter
+        x.generateMipmaps = false
+      })
+      return t
+    })
+    this.uniforms.uCRes.value.set(w, h)
+    this.uniforms.uCloudRes.value.set(w, h)
+    this.uniforms.uReset.value = 1
+    this.rtIdx = 0
+  }
+
+  _applyTier() {
+    const t = TIERS[this.tier]
+    this.uniforms.uSteps.value = t.steps
+    this.uniforms.uLightSteps.value = t.light
+    const size = new THREE.Vector2()
+    this.renderer.getDrawingBufferSize(size)
+    this._makeTargets(size)
+  }
+
+  _makePerfOverlay() {
+    const el = document.createElement('div')
+    el.style.cssText =
+      'position:fixed;left:6px;top:6px;z-index:99;font:11px/1.35 ui-monospace,monospace;color:#9fffa0;background:rgba(0,0,0,.55);padding:4px 6px;border-radius:4px;pointer-events:none;white-space:pre'
+    document.body.appendChild(el)
+    // GPU timer where the browser offers it (desktop; iOS Safari does not)
+    const gl = this.renderer.getContext()
+    const ext = gl.getExtension('EXT_disjoint_timer_query_webgl2')
+    return { el, ext, gl, sync: new URLSearchParams(location.search).has('sync'), cloudMs: 0, mainMs: 0, pending: null, gpuMs: null, frames: 0, sum: 0, avg: 0, max: 0, log: [] }
+  }
+
+  // debug only (?perf&sync): block until the GPU has finished, by reading back one pixel,
+  // so each pass can be timed on its own
+  _syncGpu(target) {
+    const gl = this.renderer.getContext()
+    this.renderer.setRenderTarget(target)
+    const buf = new Uint16Array(4)
+    const px = new Uint8Array(4)
+    if (target) gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.HALF_FLOAT, buf)
+    else gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px)
+    this.renderer.setRenderTarget(null)
+  }
+
+  _perfBegin() {
+    const p = this.perf
+    if (!p?.ext || p.pending) return
+    p.q = p.gl.createQuery()
+    p.gl.beginQuery(p.ext.TIME_ELAPSED_EXT, p.q)
+    p.open = true
+  }
+
+  _perfEnd(dt) {
+    const p = this.perf
+    if (!p) return
+    if (p.open) {
+      p.gl.endQuery(p.ext.TIME_ELAPSED_EXT)
+      p.pending = p.q
+      p.open = false
+    }
+    if (p.pending && p.gl.getQueryParameter(p.pending, p.gl.QUERY_RESULT_AVAILABLE)) {
+      if (!p.gl.getParameter(p.ext.GPU_DISJOINT_EXT)) p.gpuMs = p.gl.getQueryParameter(p.pending, p.gl.QUERY_RESULT) / 1e6
+      p.gl.deleteQuery(p.pending)
+      p.pending = null
+    }
+    p.frames++
+    p.sum += dt
+    p.max = Math.max(p.max, dt)
+    if (p.frames >= 30) {
+      p.avg = (p.sum / p.frames) * 1000
+      const t = TIERS[this.tier]
+      const c = this.uniforms.uCRes.value
+      const line = 'frame ' + p.avg.toFixed(1) + ' ms (max ' + (p.max * 1000).toFixed(0) + ')  ' + (1000 / p.avg).toFixed(0) + ' fps' +
+        '\ngpu ' + (p.gpuMs == null ? 'n/a' : p.gpuMs.toFixed(1) + ' ms') +
+        (p.sync ? '\npass (synced) cloud ' + p.cloudMs.toFixed(0) + ' ms + main ' + p.mainMs.toFixed(0) + ' ms' : '') +
+        '\ntier ' + this.tier + '  ' + c.x + 'x' + c.y + '  steps ' + t.steps + '/' + t.light + '  pr ' + this.pixelRatio.toFixed(2) +
+        (this.water ? '  WATER' : '')
+      p.el.textContent = line
+      window.__driftPerf = { cloudMs: p.cloudMs, mainMs: p.mainMs, avgMs: p.avg, gpuMs: p.gpuMs, tier: this.tier, w: c.x, h: c.y, pixelRatio: this.pixelRatio }
+      p.log.push(p.avg)
+      if (p.log.length % 4 === 0) console.log('[perf]', line.replace(/\n/g, ' | '))
+      p.frames = 0
+      p.sum = 0
+      p.max = 0
+    }
   }
 
   // ---- input -------------------------------------------------------------
@@ -255,7 +424,10 @@ export class JupiterScene {
     const bob = Math.sin(this.time * 0.05) * 0.35
     u.uCamAlt.value = this.alt + bob
     let inCloud = 0
-    for (const la of LAYER_ALTS) inCloud = Math.max(inCloud, Math.exp(-Math.abs(this.alt + bob - la) / 1.2))
+    // (index 3 is the volumetric field now: it is real cloud you can see, not a fog fade)
+    LAYER_ALTS.forEach((la, i) => {
+      if (i !== 3) inCloud = Math.max(inCloud, Math.exp(-Math.abs(this.alt + bob - la) / 1.2))
+    })
     u.uInCloud.value = la0(inCloud)
 
     // the sun really moves: Jupiter turns once every ~9h56m
@@ -270,7 +442,51 @@ export class JupiterScene {
 
     this._updateLightning(dt)
 
+    // water-cloud volume below ~-22 km (hysteresis so it does not flicker)
+    const camAlt = this.alt + bob
+    const wasWater = this.water
+    if (!this.water && camAlt < WATER_IN) this.water = true
+    else if (this.water && camAlt > WATER_OUT) this.water = false
+    u.uWater.value = this.water ? 1 : 0
+    if (this.water !== wasWater) u.uReset.value = 1
+
+    this._perfBegin()
+    const sync = this.perf && this.perf.sync
+    const gl0 = sync ? this.renderer.getContext() : null
+    const tA = sync ? performance.now() : 0
+    // deck shadow map: refreshed every 3rd frame (the field only drifts at 80 m/s)
+    if (!this.water && u.uFrame.value % 3 === 0) {
+      this.renderer.setRenderTarget(this.shadowRT)
+      this.renderer.render(this.shadowScene, this.camera)
+      this.renderer.setRenderTarget(null)
+    }
+    const cur = this.rt[this.rtIdx]
+    const prev = this.rt[1 - this.rtIdx]
+    u.uHistC.value = prev.textures[0]
+    u.uHistD.value = prev.textures[1]
+    this.renderer.setRenderTarget(cur)
+    this.renderer.render(this.cloudScene, this.camera)
+    this.renderer.setRenderTarget(null)
+    if (sync) {
+      this._syncGpu(cur)
+      this.perf.cloudMs = performance.now() - tA
+    }
+    const tB = sync ? performance.now() : 0
+    u.uCloudTex.value = cur.textures[0]
+    u.uCloudDepth.value = cur.textures[1]
     this.renderer.render(this.scene, this.camera)
+    if (sync) {
+      this._syncGpu(null)
+      this.perf.mainMs = performance.now() - tB
+    }
+    this.rtIdx = 1 - this.rtIdx
+    u.uPYaw.value = this.yaw
+    u.uPPitch.value = this.pitch
+    u.uPAlt.value = u.uCamAlt.value
+    u.uPTime.value = this.time
+    u.uFrame.value = (u.uFrame.value + 1) % 4096
+    u.uReset.value = 0
+    this._perfEnd(dt)
     this._adaptQuality(dt)
   }
 
@@ -279,9 +495,14 @@ export class JupiterScene {
     this.nextStorm -= dt
     if (this.nextStorm <= 0) {
       // a burst: 1-4 flickers close together in one cell
-      const cx = Math.cos(STORM.yaw) * STORM.dist + (Math.random() - 0.5) * 70
-      const cz = Math.sin(STORM.yaw) * STORM.dist + (Math.random() - 0.5) * 70
       const deep = clamp((10 - this.alt) / 45, 0, 1) // 0 up high, 1 at the water clouds
+      // among the water clouds the storm is close enough (30-70 km) to light the columns you can see
+      const near = deep > 0.8
+      const sy = near ? STORM.yaw + (Math.random() - 0.5) * 1.4 : STORM.yaw
+      const sd = near ? 30 + Math.random() * 40 : STORM.dist
+      const jit = near ? 12 : 70
+      const cx = Math.cos(sy) * sd + (Math.random() - 0.5) * jit
+      const cz = Math.sin(sy) * sd + (Math.random() - 0.5) * jit
       const n = 1 + Math.floor(Math.random() * (4 + deep * 3))
       let at = 0
       for (let i = 0; i < n; i++) {
@@ -301,16 +522,39 @@ export class JupiterScene {
       u.uFlashPos.value.set(f.x, f.z)
     }
     u.uFlash.value = flash
+    if (this.flashHold) {
+      u.uFlash.value = 0.9
+      u.uFlashPos.value.set(34, 18)
+    }
   }
 
+  // Walk the cloud tiers first (fewer steps, smaller buffer); only then give up pixel ratio.
+  // Recover in the opposite order after two good windows in a row.
   _adaptQuality(dt) {
     this.frameTimes.push(dt)
     if (this.frameTimes.length < 90) return
     const avg = this.frameTimes.reduce((a, b) => a + b, 0) / this.frameTimes.length
     this.frameTimes = []
+    const maxPr = Math.min(window.devicePixelRatio || 1, 1.5)
     let pr = this.pixelRatio
-    if (avg > 1 / 40 && pr > 0.6) pr = Math.max(0.6, pr * 0.8)
-    else if (avg < 1 / 57 && pr < Math.min(window.devicePixelRatio || 1, 1.5)) pr = Math.min(1.5, pr * 1.1)
+    let tier = this.tier
+    if (avg > 1 / 40) {
+      this._good = 0
+      if (tier < TIERS.length - 1) tier++
+      else if (pr > 0.6) pr = Math.max(0.6, pr * 0.8)
+    } else if (avg < 1 / 57) {
+      this._good = (this._good || 0) + 1
+      if (this._good >= 2) {
+        this._good = 0
+        if (pr < maxPr) pr = Math.min(maxPr, pr * 1.1)
+        else if (tier > 0) tier--
+      }
+    }
+    const tierChanged = tier !== this.tier
+    if (tierChanged) {
+      this.tier = tier
+      this._applyTier()
+    }
     if (Math.abs(pr - this.pixelRatio) > 0.01) {
       this.pixelRatio = pr
       this.renderer.setPixelRatio(pr)

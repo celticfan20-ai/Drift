@@ -11,89 +11,31 @@ void main() {
 }
 `
 
-export const fragmentShader = /* glsl */ `
-precision highp float;
+import { commonGlsl } from './shaderCommon.js'
 
+export const fragmentShader = /* glsl */ `
+${commonGlsl}
 uniform vec2 uRes;
-uniform float uTime;
-uniform float uYaw;
-uniform float uPitch;
-uniform float uFov;
-uniform float uCamAlt;
-uniform vec3 uSunDir;
-uniform float uFlash;
-uniform vec2 uFlashPos;
 uniform float uInCloud;
 uniform float uGrain;
+uniform float uWater;
+uniform sampler2D uCloudTex;
+uniform sampler2D uCloudDepth;
+uniform vec2 uCloudRes;
+uniform sampler2D uShadowTex;
 
 varying vec2 vUv;
 
 #define NL 7
 const float RAD = 70000.0; // Jupiter's radius in km, for the gentle curvature
-// 0 high haze, 1-2 ammonia wisps, 3 puffy cloud tops, 4 banded deck,
-// 5 ammonium hydrosulfide, 6 water clouds
+// 0 high haze, 1-2 ammonia wisps, 3 = the volumetric cumulus (drawn by the cloud pass),
+// 4 banded deck, 5 ammonium hydrosulfide, 6 water clouds floor
 const float LALT[7] = float[7](42.0, 22.0, 12.0, 4.2, 2.0, -20.0, -50.0);
 const float LSPD[7] = float[7](0.25, 1.3, 0.9, 0.55, 0.42, 0.28, 0.16);
-
-float hash(vec3 p) {
-  p = fract(p * 0.3183099 + 0.1);
-  p *= 17.0;
-  return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
-}
-
-float noise(vec3 x) {
-  vec3 i = floor(x);
-  vec3 f = fract(x);
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(mix(hash(i + vec3(0,0,0)), hash(i + vec3(1,0,0)), f.x),
-                 mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
-             mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x),
-                 mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z);
-}
-
-// fbm with level-of-detail: oct = how many octaves the pixel can resolve.
-float fbm(vec3 p, float oct) {
-  float a = 0.5, s = 0.0, w = 0.0;
-  for (int i = 0; i < 6; i++) {
-    float k = clamp(oct - float(i), 0.0, 1.0);
-    if (k <= 0.0) break;
-    s += a * k * noise(p);
-    w += a * k;
-    p = p * 2.03 + vec3(1.7, 9.2, 3.1);
-    a *= 0.5;
-  }
-  return w > 0.0 ? s / w : 0.5;
-}
-
-float octFor(float freq, float footprint) {
-  return clamp(log2(0.5 / max(freq * footprint, 1e-6)) + 1.0, 0.5, 6.0);
-}
-
-float dayFactor() { return smoothstep(-0.1, 0.12, uSunDir.y); }
-
-vec3 sunColor() {
-  vec3 low = vec3(1.0, 0.52, 0.28);
-  vec3 high = vec3(1.0, 0.9, 0.78);
-  return mix(low, high, smoothstep(0.0, 0.45, uSunDir.y));
-}
-
-// How much daylight survives down to altitude a (the decks above eat it).
-float sunReach(float a) { return exp(-max(0.0, 3.0 - a) / 13.0); }
-
-// Heat from far below: a dim warm-brown glow that grows with depth.
-vec3 deepGlow(float a) {
-  return vec3(0.17, 0.078, 0.03) * smoothstep(-2.0, -48.0, a);
-}
-
-vec3 hazeColor(float a) {
-  float d = dayFactor();
-  vec3 dayHaze = vec3(0.55, 0.27, 0.11) * (0.5 + 0.5 * smoothstep(0.0, 0.3, uSunDir.y));
-  vec3 nightHaze = vec3(0.018, 0.016, 0.022);
-  vec3 c = mix(nightHaze, dayHaze, d);
-  float r = sunReach(a);
-  c = mix(vec3(0.1, 0.06, 0.035) * (0.4 + d), c, r);
-  return c + deepGlow(a);
-}
+// The Sun seen from Jupiter (5.2 AU) is ~0.1 deg across, a sub-2px dot on a phone, so it is
+// drawn a bit over twice life size (0.25 deg) to stay a visible, sharp disc.
+const float SUN_R = 0.0022;
+float gPix = 0.002;
 
 vec3 skyColor(vec3 rd) {
   float d = dayFactor();
@@ -105,8 +47,12 @@ vec3 skyColor(vec3 rd) {
   sky = mix(sky, zenith, smoothstep(0.04, 0.4, h));
   float sd = max(dot(rd, uSunDir), 0.0);
   float glowDay = smoothstep(-0.2, 0.05, uSunDir.y);
-  sky += sunColor() * (pow(sd, 6.0) * 0.1 + pow(sd, 60.0) * 0.4) * glowDay;
-  sky += sunColor() * pow(sd, 9000.0) * 14.0 * step(-0.02, uSunDir.y);
+  // small sharp core with a SEPARATE soft bloom
+  float ang = dot(rd, uSunDir) > 0.0 ? length(cross(rd, uSunDir)) : 3.0;
+  float core = 1.0 - smoothstep(SUN_R - gPix, SUN_R + gPix, ang);
+  float bloom = exp(-ang / 0.012) * 0.5 + exp(-ang / 0.07) * 0.1;
+  sky += sunColor() * (pow(sd, 6.0) * 0.04 + bloom) * glowDay;
+  sky += mix(sunColor(), vec3(1.0), 0.6) * core * 60.0 * step(-0.02, uSunDir.y);
   // stars, visible as the light goes
   float night = 1.0 - smoothstep(-0.15, 0.25, uSunDir.y) * 0.85;
   vec3 g = rd * 380.0;
@@ -165,19 +111,6 @@ float layerSample(int id, vec2 p, float fp, out vec3 base, out float relief) {
     float cov = n * (0.5 + 0.85 * mask);
     base = id == 1 ? vec3(1.0, 0.97, 0.92) : vec3(0.98, 0.93, 0.84);
     return smoothstep(0.48, 0.64, cov) * 0.95;
-  }
-  if (id == 3) { // puffy sunlit cloud tops, only when you are close to the deck
-    float near = smoothstep(32.0, 9.0, abs(uCamAlt - 4.2));
-    if (near < 0.01) { base = vec3(1.0); return 0.0; }
-    vec2 q = p * 0.3;
-    float o = octFor(0.3, fp);
-    float b1 = 1.0 - abs(2.0 * fbm(vec3(q, 11.0 + t * 0.006), o) - 1.0); // billowy tops
-    float b2 = 1.0 - abs(2.0 * fbm(vec3(q + sh * 0.3, 11.0 + t * 0.006), max(o - 1.0, 0.5)) - 1.0);
-    float mask = fbm(vec3(p * 0.02, 21.0), octFor(0.02, fp));
-    float cov = (0.35 + 0.9 * b1) * (0.4 + 1.0 * mask);
-    relief = clamp((b1 - b2) * 9.0, -1.0, 1.0);
-    base = mix(vec3(0.92, 0.85, 0.74), vec3(1.0, 0.99, 0.95), b1);
-    return smoothstep(0.52, 0.78, cov) * near;
   }
   if (id == 4) { // the banded ammonia deck
     // Bands run along x (toward the horizon when you face +x). Domain
@@ -291,97 +224,6 @@ float layerSample(int id, vec2 p, float fp, out vec3 base, out float relief) {
 }
 
 
-vec3 lightning(vec2 hit, float alt) {
-  if (uFlash <= 0.001) return vec3(0.0);
-  float depth = max(alt + 50.0, 0.0);
-  float d = length(hit - uFlashPos);
-  float g = uFlash * exp(-d / (14.0 + depth * 0.9)) * exp(-depth / 55.0);
-  return vec3(0.75, 0.82, 1.0) * g * 3.5;
-}
-
-// ---- thick cumulus slab ---------------------------------------------------
-// Layer 3 is no longer a flat sheet: it is a slab 6 km thick that the view ray
-// marches through in a few steps. That gives real parallax as you move, domed
-// tops, cloud-on-cloud self shadowing, and shadows cast down onto the deck.
-const float SLAB_Y0 = 2.6;
-const float SLAB_Y1 = 9.0;
-
-// How tall the cumulus is at a spot (0 = clear, 1 = reaches the slab top).
-float slabCover(vec2 xz, float fp) {
-  float base = fbm(vec3(xz * 0.045, 11.0 + uTime * 0.004), min(octFor(0.045, fp), 3.0));
-  float mask = fbm(vec3(xz * 0.011, 21.0), min(octFor(0.011, fp), 2.0));
-  return smoothstep(0.4, 0.78, base * (0.55 + 0.9 * mask));
-}
-
-float slabDensity(vec3 p, float cov, float fp) {
-  float h = clamp((p.y - SLAB_Y0) / (SLAB_Y1 - SLAB_Y0), 0.0, 1.0);
-  float det = fbm(vec3(p.xz * 0.32, h * 2.2 + 5.0 + uTime * 0.01), min(octFor(0.32, fp), 3.0));
-  // domes: tall where coverage is high, eroded by billowy detail, flat-bottomed
-  float d = (cov - h * 0.95) * 2.6 + (det - 0.5) * 1.5;
-  return clamp(d, 0.0, 1.0) * smoothstep(0.0, 0.06, h + 0.06);
-}
-
-// Returns premultiplied colour in rgb, alpha in a.
-vec4 shadeSlab(vec3 ro, vec3 rd, float pixAng) {
-  if (abs(rd.y) < 0.012) return vec4(0.0);
-  float tA = (SLAB_Y0 - ro.y) / rd.y;
-  float tB = (SLAB_Y1 - ro.y) / rd.y;
-  float t0 = max(min(tA, tB), 0.0);
-  float t1 = max(tA, tB);
-  if (t1 <= t0) return vec4(0.0);
-  float tmax = 150.0;
-  if (t0 > tmax) return vec4(0.0);
-  t1 = min(t1, t0 + 26.0);
-  float fp = max(t0, 0.5) * pixAng;
-  // early out when the ray crosses clear sky
-  vec3 pm = ro + rd * (0.5 * (t0 + t1));
-  if (slabCover(pm.xz + vec2(uTime * LSPD[3], 0.0), fp) < 0.03 &&
-      slabCover((ro + rd * t0).xz + vec2(uTime * LSPD[3], 0.0), fp) < 0.03) return vec4(0.0);
-
-  const int N = 8;
-  float dt = (t1 - t0) / float(N);
-  float jit = 0.15 + 0.7 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-  vec3 acc = vec3(0.0);
-  float T = 1.0;
-  float day = dayFactor();
-  vec3 sc = sunColor();
-  float reach = sunReach(SLAB_Y1);
-  for (int i = 0; i < N; i++) {
-    float t = t0 + dt * (float(i) + jit);
-    vec3 p = ro + rd * t;
-    vec2 xz = p.xz + vec2(uTime * LSPD[3], 0.0);
-    float cov = slabCover(xz, fp + t * pixAng * 0.0);
-    if (cov < 0.02) continue;
-    vec3 pp = vec3(xz.x, p.y, xz.y);
-    float d = slabDensity(pp, cov, max(t * pixAng, 0.01));
-    if (d < 0.01) continue;
-    // one tap toward the Sun: how much cloud lies between this point and the light
-    vec3 sp = pp + uSunDir * 1.3;
-    sp.y = min(sp.y, SLAB_Y1 + 0.5);
-    float dl = slabDensity(sp, slabCover(sp.xz, fp), max(t * pixAng, 0.01));
-    float lit = exp(-dl * 2.2);
-    float h = clamp((p.y - SLAB_Y0) / (SLAB_Y1 - SLAB_Y0), 0.0, 1.0);
-    // sunlit tops and rims, blue-grey shaded cores and flat dark bellies
-    vec3 amb = mix(vec3(0.42, 0.37, 0.36), vec3(0.62, 0.6, 0.66), h) * (0.35 + 0.65 * day);
-    vec3 sun = sc * lit * reach * day * (0.55 + 0.7 * h);
-    vec3 col = vec3(0.96, 0.92, 0.86) * (amb * 0.55 + sun) + hazeColor(p.y) * 0.1;
-    col += lightning(pp.xz - vec2(uTime * LSPD[3], 0.0), p.y) * 0.5;
-    float a = 1.0 - exp(-d * min(dt, 2.2) * 0.85);
-    acc += T * a * col;
-    T *= 1.0 - a;
-    if (T < 0.03) break;
-  }
-  float alpha = 1.0 - T;
-  // distance fade (also hides where the curved planet would pull the slab away)
-  float f = smoothstep(150.0, 55.0, t0);
-  // aerial perspective
-  float fogDist = mix(200.0, 1500.0, smoothstep(-50.0, 35.0, uCamAlt));
-  float fog = 1.0 - exp(-t0 / fogDist);
-  acc = mix(acc, hazeColor(mix(uCamAlt, SLAB_Y0, 0.5)) * alpha, fog);
-  return vec4(acc * f, alpha * f);
-}
-
-
 vec3 shadeHit(int id, float alt, vec3 ro, vec3 rd, float t, float fp, bool fromAbove, out float alpha) {
   vec3 hit = ro + rd * t;
   vec2 p = hit.xz + vec2(uTime * LSPD[id], 0.0);
@@ -404,10 +246,10 @@ vec3 shadeHit(int id, float alt, vec3 ro, vec3 rd, float t, float fp, bool fromA
     light = sc * d * reach * (0.2 + 0.14 * relief) + hazeColor(alt) * 0.3;
     light += deepGlow(uCamAlt) * clamp(0.7 + 0.6 * relief, 0.2, 1.4) * 0.8;
   }
-  if (id == 4 && fromAbove) { // shadows of the cumulus slab fall on the deck, away from the Sun
-    float k = min((4.2 - alt) / max(uSunDir.y, 0.12), 14.0);
-    float cv = slabCover(hit.xz + vec2(uTime * LSPD[3], 0.0) + normalize(uSunDir.xz + 1e-4) * k, fp);
-    light *= 1.0 - 0.62 * cv * d;
+  if (id == 4 && fromAbove) { // the cloud field casts shadows on the deck (long ones at low sun)
+    vec2 sq = hit.xz / 96.0 + 0.5;
+    float sh = texture2D(uShadowTex, sq).r * (1.0 - smoothstep(34.0, 47.0, max(abs(hit.x), abs(hit.z))));
+    light *= 1.0 - 0.8 * sh * d;
   }
   light += vec3(0.02, 0.022, 0.04); // starlight / airglow floor
   vec3 c = base * light + gEmit;
@@ -433,6 +275,39 @@ float layerT(float dh, float y) {
   return 2.0 * dh / (y + sqrt(y * y + 2.0 * dh / RAD));
 }
 
+// Depth-aware 2x2 upsample of the half-res cloud target: bilinear weights, then each tap is
+// down-weighted by how far its depth is from the weighted mean, so cloud edges in front of
+// distant cloud (or empty sky) don't smear across the gap.
+vec4 cloudUp(vec2 uv) {
+  vec2 st = uv * uCloudRes - 0.5;
+  vec2 i0 = floor(st);
+  vec2 f = st - i0;
+  vec2 texel = 1.0 / uCloudRes;
+  vec4 c[4];
+  float d[4];
+  float w[4];
+  float m = 0.0;
+  float ws = 0.0;
+  for (int k = 0; k < 4; k++) {
+    vec2 o = vec2(mod(float(k), 2.0), floor(float(k) * 0.5));
+    vec2 q = (i0 + o + 0.5) * texel;
+    c[k] = texture2D(uCloudTex, q);
+    d[k] = min(texture2D(uCloudDepth, q).r, 400.0);
+    w[k] = (o.x < 0.5 ? 1.0 - f.x : f.x) * (o.y < 0.5 ? 1.0 - f.y : f.y) + 1e-4;
+    m += w[k] * d[k];
+    ws += w[k];
+  }
+  m /= ws;
+  vec4 r = vec4(0.0);
+  float rw = 0.0;
+  for (int k = 0; k < 4; k++) {
+    float wk = w[k] * (0.22 + exp(-abs(d[k] - m) / (0.25 * m + 1.5)));
+    r += c[k] * wk;
+    rw += wk;
+  }
+  return r / max(rw, 1e-5);
+}
+
 vec3 aces(vec3 x) {
   return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
 }
@@ -448,14 +323,22 @@ void main() {
   vec3 ro = vec3(0.0, uCamAlt, 0.0);
   float pix = 2.0 * th / uRes.y;
 
+  gPix = pix;
   vec3 col = vec3(0.0);
   float T = 1.0;
+  vec4 cl = cloudUp(vUv);
+  bool water = uWater > 0.5;
+  if (water) { // the towering water clouds are the nearest thing: they go in front of everything
+    col += cl.rgb;
+    T *= 1.0 - cl.a;
+  }
   if (rd.y < 0.0) {
     for (int i = 0; i < NL; i++) {
-      if (i == 3) { // thick cumulus slab
-        vec4 sl = shadeSlab(ro, rd, pix);
-        col += T * sl.rgb;
-        T *= 1.0 - sl.a;
+      if (i == 3) { // the volumetric cumulus field
+        if (!water) {
+          col += T * cl.rgb;
+          T *= 1.0 - cl.a;
+        }
         continue;
       }
       float alt = LALT[i];
@@ -474,9 +357,10 @@ void main() {
   } else {
     for (int j = NL - 1; j >= 0; j--) {
       if (j == 3) {
-        vec4 sl = shadeSlab(ro, rd, pix);
-        col += T * sl.rgb;
-        T *= 1.0 - sl.a;
+        if (!water) {
+          col += T * cl.rgb;
+          T *= 1.0 - cl.a;
+        }
         continue;
       }
       float alt = LALT[j];
@@ -506,7 +390,29 @@ void main() {
   float rays = fbm(vec3(cos(ang) * 2.6, sin(ang) * 2.6, uTime * 0.015), 3.0);
   rays = pow(smoothstep(0.3, 0.85, rays), 1.4);
   float reachSun = sunReach(uCamAlt);
-  col += sunColor() * low * reachSun * (pow(sd, 10.0) * 0.45 + pow(sd, 3.0) * 0.05 + rays * pow(sd, 3.5) * 0.2);
+  col += sunColor() * low * reachSun * (pow(sd, 10.0) * 0.25 + pow(sd, 3.0) * 0.04 + rays * pow(sd, 3.5) * 0.08);
+  // god rays: radial march toward the Sun's screen position through the cloud alpha;
+  // gaps between towers let light through, so shafts fan out from behind them
+  float sz = dot(uSunDir, fw);
+  if (sz > 0.05 && low > 0.01 && !water) {
+    vec2 sq = vec2(dot(uSunDir, rt), dot(uSunDir, up)) / (sz * th);
+    vec2 sunUV = vec2(sq.x / (uRes.x / uRes.y), sq.y) * 0.5 + 0.5;
+    vec2 dv = (sunUV - vUv) * 0.85 / 10.0;
+    float jt = hash(vec3(gl_FragCoord.xy, 7.0));
+    vec2 q = vUv + dv * jt;
+    float lit = 0.0;
+    float occ = 0.0;
+    float dec = 1.0;
+    for (int k = 0; k < 10; k++) {
+      float a = texture2D(uCloudTex, q).a;
+      lit += (1.0 - a) * dec;
+      occ += a;
+      q += dv;
+      dec *= 0.92;
+    }
+    float shaft = (lit / 6.5) * smoothstep(0.05, 0.5, occ / 10.0);
+    col += sunColor() * low * reachSun * shaft * pow(max(sd, 0.0), 2.0) * 0.28;
+  }
   col += sunColor() * low * reachSun * exp(-abs(rd.y) * 9.0) * pow(sd, 1.5) * 0.22; // glow hugging the horizon
 
   // lightning lights the air around you a little, and the cloud in its direction
