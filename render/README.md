@@ -16,6 +16,11 @@ python render/grade.py render/out/hero.png out.png                              
   *Volume Cube* (a near fine grid, a far coarse one). Baking is ~4x faster than evaluating ~20 noise nodes per ray step.
 * Deck: a polar-grid mesh dropped by r^2 / 2R (R = Jupiter's radius), belt/zone colours and edges from `src/modes/drift/jupiter.js`.
 * Haze: a big sphere of thin, height-falling volume (aerial perspective). A *world* volume must not be used: it extends to infinity and blackens the sky.
+* **Lighting is physically based** (`physical=True`): Blender's multiple-scattering sky model gives the Rayleigh sky and the
+  sun disc (0.1 deg), with no ozone; sunlight is scaled by 1/27 (5.2 AU) and the exposure compensates like an adapted eye;
+  a Rayleigh haze volume (tau 0.12 per bar, scale height 27 km, lambda^-4 colours) gives aerial perspective; the deck is lit
+  only by the Sun and sky (no glow or fake bounce). `physical=False` keeps the older art-directed rig (see `hero_params` history).
+  Caveats: Earth-like Rayleigh air column used for the sky, no methane absorption, no stratospheric haze model (a small aerosol term), generic cloud scattering (g = 0.75).
 * Cycles + adaptive sampling + OpenImageDenoise.
 
 ## The full batch (4 stations x 4 times of day + 5 night lightning passes)

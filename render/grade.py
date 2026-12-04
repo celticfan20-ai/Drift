@@ -6,8 +6,12 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 src, dst = sys.argv[1], sys.argv[2]
+neutral = '--neutral' in sys.argv   # physically based renders: sharpen only, no colour grading
 im = Image.open(src).convert('RGB')
 sharp = im.filter(ImageFilter.UnsharpMask(radius=2.0, percent=60, threshold=2))
+if neutral:
+    sharp.save(dst)
+    sys.exit(0)
 a = np.asarray(sharp).astype(np.float32) / 255.0
 lum = (a * [0.2126, 0.7152, 0.0722]).sum(-1, keepdims=True)
 # S-curve on luminance

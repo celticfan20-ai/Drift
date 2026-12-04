@@ -29,6 +29,6 @@ export const JUPITER_PLACE = {
     { u: 0.12, v: 0.8 },
   ],
   about:
-    'A rendered visualization of the cloud tops, based on Juno and Galileo data: a low field of ammonia-ice cumulus, a few tall storm towers standing above it, thin ice haze overhead, and the banded belt and zone deck far below. Real clouds on Jupiter are only partly known, so the exact shapes are artistic. The Sun is about a fifth as wide as from Earth.',
+    'A rendered visualization of the cloud tops, based on Juno and Galileo data: a low field of ammonia-ice cumulus, a few tall storm towers standing above it, thin ice haze overhead, and the banded belt and zone deck far below. The light is computed from physics (a Rayleigh-scattering sky, a Sun 1/27 as bright as on Earth with the exposure adapted, warm low-Sun light, blue shadows), but Jupiter’s real clouds are only partly known, so the exact shapes are artistic. The Sun is about a fifth as wide as from Earth.',
   credit: 'Rendered visualization based on Juno and Galileo data (NASA/JPL-Caltech, NASA/ARC). Not a photograph.',
 }

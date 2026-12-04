@@ -126,6 +126,10 @@ def fac_rgb(g, stops):
 def defaults():
     return dict(
         name='hero',
+        physical=True,        # physically based lighting (Rayleigh sky + sun disc + Rayleigh haze); False = the old art-directed rig
+        bar_alt=7.0,          # km the camera sits above the 1-bar level (pressure/scale height)
+        sun_dim=1.0 / 27.04,  # sunlight at 5.2 AU relative to Earth (inverse square)
+        air_density=1.0, aerosol=0.15, altitude_m=2000.0, ground_albedo=0.5,
         seed=3.0,
         cam_z=1.5,            # camera altitude in the cloud frame (km)
         deck_z=-42.0,         # banded deck below the camera
@@ -143,6 +147,7 @@ def defaults():
         haze_density=0.0040,
         haze_color=(0.95, 0.62, 0.38),
         cloud_sigma=2.0,
+        cloud_g=0.75,         # ice-crystal / droplet forward scattering
         low_top=-0.4,
         low_base=-7.0,
         tower_top=-4.0,
@@ -201,6 +206,22 @@ def build(cfg):
 
     # --- sun
     sd = sun_vec(cfg['sun_az'], cfg['sun_el'])
+    if not cfg['physical']:
+        add_sun_lamp(cfg, sd)
+    if cfg['physical']:
+        build_world_physical(cfg)
+    else:
+        build_world(cfg, sd)
+    if cfg.get('haze', True): build_haze(cfg)
+    if cfg.get('deck', True): build_deck(cfg)
+    if cfg.get('clouds', True): build_clouds(cfg)
+    for i, l in enumerate(cfg['lightning']):
+        add_lightning(cfg, i, l)
+    configure_render(cfg)
+
+
+def add_sun_lamp(cfg, sd):
+    sc = bpy.context.scene
     sun_d = bpy.data.lights.new('sun', 'SUN')
     sun_d.angle = math.radians(0.1)   # Jupiter's Sun is ~0.1 deg across
     sun_d.color = cfg['sun_color']
@@ -209,13 +230,33 @@ def build(cfg):
     sc.collection.objects.link(sun)
     sun.rotation_euler = sd.to_track_quat('Z', 'Y').to_euler()
 
-    build_world(cfg, sd)
-    if cfg.get('haze', True): build_haze(cfg)
-    if cfg.get('deck', True): build_deck(cfg)
-    if cfg.get('clouds', True): build_clouds(cfg)
-    for i, l in enumerate(cfg['lightning']):
-        add_lightning(cfg, i, l)
-    configure_render(cfg)
+
+def build_world_physical(cfg):
+    """Rayleigh sky + sun disc from Blender's physical sky model (multiple scattering).
+    Earth-like air column scaled to the pressure at the camera; no ozone (Jupiter has none);
+    sunlight is 1/27 of Earth's (exposure compensates, like an adapted eye)."""
+    w = bpy.data.worlds.new('w')
+    bpy.context.scene.world = w
+    w.use_nodes = True
+    t = w.node_tree
+    t.nodes.clear()
+    sky = t.nodes.new('ShaderNodeTexSky')
+    sky.sky_type = 'MULTIPLE_SCATTERING'
+    sky.sun_disc = True
+    sky.sun_size = math.radians(0.1)
+    sky.sun_intensity = 1.0   # note: this only scales the disc, so the 1/27 dimming goes on the Background strength
+    sky.sun_elevation = math.radians(cfg['sun_el'])
+    sky.sun_rotation = math.radians(cfg['sun_az'])
+    sky.altitude = cfg['altitude_m']
+    sky.air_density = cfg['air_density']
+    sky.aerosol_density = cfg['aerosol']
+    sky.ozone_density = 0.0
+    sky.ground_albedo = cfg['ground_albedo']
+    bg = t.nodes.new('ShaderNodeBackground')
+    bg.inputs['Strength'].default_value = cfg['sun_dim']
+    out = t.nodes.new('ShaderNodeOutputWorld')
+    t.links.new(sky.outputs[0], bg.inputs['Color'])
+    t.links.new(bg.outputs[0], out.inputs['Surface'])
 
 
 def build_world(cfg, sd):
@@ -299,7 +340,7 @@ def build_world(cfg, sd):
 def build_haze(cfg):
     """Aerial perspective: a big sphere of thin, height-falling haze around the camera (a
     world volume would run to infinity and blacken the sky)."""
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=2900.0, segments=48, ring_count=24, location=(0, 0, cfg['cam_z']))
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=cfg.get('haze_radius', 1500.0), segments=48, ring_count=24, location=(0, 0, cfg['cam_z']))
     ob = bpy.context.active_object
     ob.name = 'haze'
     m = bpy.data.materials.new('haze')
@@ -310,13 +351,30 @@ def build_haze(cfg):
     out = t.nodes.new('ShaderNodeOutputMaterial')
     pos = g.node('ShaderNodeNewGeometry').outputs['Position']
     _, _, pz = g.separate(pos)
-    H = 28.0
-    dens = g.mul(g.math('EXPONENT', g.div(g.sub(cfg['deck_z'], pz), H)), cfg['haze_density'] * math.e ** (-0.0))
-    pv = g.node('ShaderNodeVolumePrincipled')
-    pv.inputs['Color'].default_value = (*cfg['haze_color'], 1)
-    pv.inputs['Anisotropy'].default_value = 0.5
-    g.link(dens, pv.inputs['Density'])
-    g.link(pv.outputs[0], out.inputs['Volume'])
+    if cfg['physical']:
+        # Rayleigh scattering by the H2/He air: tau(550nm) = 0.12 per bar looking straight down
+        # (same order as Earth's 0.10 per bar), scale height 27 km, wavelength dependence
+        # lambda^-4 -> (R,G,B) = (0.51, 1, 2.2) x the 550 nm value. Pressure at height z is
+        # exp(-(z - z_1bar) / H) bar.
+        H = 27.0
+        zbar = cfg['cam_z'] - cfg['bar_alt']
+        sigma550 = 0.12 / H
+        dens = g.mul(g.math('EXPONENT', g.div(g.sub(zbar, pz), H)), sigma550 * 2.2)
+        # the sky node already holds the whole air column for rays that leave to space, so the
+        # haze volume only acts at and below the camera's level (aerial perspective on clouds / deck)
+        dens = g.mul(dens, g.sub(1.0, g.smooth(pz, cfg['cam_z'] + 1.0, cfg['cam_z'] + 12.0)))
+        sc = g.node('ShaderNodeVolumeScatter', phase='RAYLEIGH')
+        sc.inputs['Color'].default_value = (0.51 / 2.2, 1.0 / 2.2, 1.0, 1)
+        g.link(dens, sc.inputs['Density'])
+        g.link(sc.outputs[0], out.inputs['Volume'])
+    else:
+        H = 28.0
+        dens = g.mul(g.math('EXPONENT', g.div(g.sub(cfg['deck_z'], pz), H)), cfg['haze_density'])
+        pv = g.node('ShaderNodeVolumePrincipled')
+        pv.inputs['Color'].default_value = (*cfg['haze_color'], 1)
+        pv.inputs['Anisotropy'].default_value = 0.5
+        g.link(dens, pv.inputs['Density'])
+        g.link(pv.outputs[0], out.inputs['Volume'])
     ob.data.materials.append(m)
     m.cycles.volume_step_rate = 4.0
 
@@ -516,7 +574,7 @@ def build_clouds(cfg):
     # white, forward-scattering ice: no absorption, so the shading comes from the sun,
     # the sky and the warm bounce
     sc.inputs['Color'].default_value = (1.0, 0.985, 0.96, 1)
-    sc.inputs['Anisotropy'].default_value = 0.62
+    sc.inputs['Anisotropy'].default_value = cfg['cloud_g']
     g.link(g.mul(at.outputs['Fac'], cfg['cloud_sigma']), sc.inputs['Density'])
     g.link(sc.outputs[0], out.inputs['Volume'])
     m.cycles.volume_step_rate = cfg['step_rate']

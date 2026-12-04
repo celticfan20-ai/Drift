@@ -23,17 +23,14 @@ STATIONS = {
     3: dict(name='water', cam_z=-18.0, deck_z=-26.0, cloud_sigma=9.0),     # dark, deep
 }
 # time of day -> sun / sky / light overrides
+# Physically based lighting (Rayleigh sky + sun disc + Rayleigh haze): a time of day is just the sun's
+# elevation; the exposure stands in for the eye adapting. Exposure values are first guesses: check each
+# at 1024x512 before the long run.
 TOD = {
-    'day':    dict(sun_el=52.0, sun_strength=14.0, sun_color=(1.0, 0.93, 0.80), ambient_strength=2.0,
-                   zenith=(0.01, 0.04, 0.28), mid=(0.10, 0.18, 0.46), horizon=(0.90, 0.72, 0.52),
-                   ambient_up=(0.38, 0.45, 0.70)),
-    'golden': dict(),  # hero_params.HERO as is
-    'sunset': dict(sun_el=0.8, sun_strength=26.0, sun_color=(1.0, 0.42, 0.18), ambient_strength=1.0,
-                   zenith=(0.01, 0.01, 0.09), mid=(0.22, 0.10, 0.24), horizon=(1.0, 0.38, 0.16),
-                   ambient_up=(0.30, 0.18, 0.40), haze_color=(1.0, 0.38, 0.18)),
-    'night':  dict(sun_el=-14.0, sun_strength=0.0, ambient_strength=0.10, zenith=(0.0, 0.0, 0.012),
-                   mid=(0.012, 0.012, 0.04), horizon=(0.06, 0.04, 0.07), ambient_up=(0.15, 0.15, 0.4),
-                   haze_color=(0.2, 0.15, 0.3), deck_glow=0.04),
+    'day':    dict(sun_el=55.0, exposure=1.0),
+    'golden': dict(sun_el=6.0),            # hero_params.HERO (exposure 3.0)
+    'sunset': dict(sun_el=0.8, exposure=5.0),
+    'night':  dict(sun_el=-14.0, exposure=9.0, deck_glow=0.02),   # twilight-dark; flashes are added from the passes below
 }
 FLASH_SPOTS = [dict(az=-70, el=-12, dist=260), dict(az=-20, el=-18, dist=180), dict(az=35, el=-14, dist=300),
                dict(az=95, el=-16, dist=220), dict(az=150, el=-10, dist=340)]
@@ -62,7 +59,7 @@ def run(station, tod, res, samples, device, flash=None, extra=()):
 def finish(raw, tag):
     from PIL import Image
     graded = raw.replace('.png', '_graded.png')
-    subprocess.run([sys.executable, os.path.join(HERE, 'grade.py'), raw, graded], check=True)
+    subprocess.run([sys.executable, os.path.join(HERE, 'grade.py'), raw, graded, '--neutral'], check=True)
     os.makedirs(PUB, exist_ok=True)
     im = Image.open(graded)
     im.save(os.path.join(PUB, f'{tag}-4096.webp'), quality=80, method=6)
