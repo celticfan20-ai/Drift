@@ -26,3 +26,4 @@ dist-ssr
 dist
 .DS_Store
 render/out/
+__pycache__/
