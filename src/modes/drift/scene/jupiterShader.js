@@ -91,6 +91,7 @@ float bandProfile(float a) {
 // Returns coverage (alpha) and fills base color + a relief term.
 vec3 gEmit; // light a layer gives off itself (glowing rifts in the deep clouds)
 float gFpx; // pixel footprint across the view direction, km
+float gGraze = 1.0; // |ray.y|: small at grazing angles, where detail is smeared into long blocks
 float layerSample(int id, vec2 p, float fp, out vec3 base, out float relief) {
   float t = uTime;
   relief = 0.0;
@@ -151,8 +152,8 @@ float layerSample(int id, vec2 p, float fp, out vec3 base, out float relief) {
     float lo = octFor(0.5, fp);
     float lump = fbm(vec3(p * 0.5, 5.0 + t * 0.01), lo);
     float lump2 = fbm(vec3(p * 0.5 + sh * 0.35, 5.0 + t * 0.01), max(lo - 1.0, 0.5));
-    float crisp = smoothstep(1.2, 0.25, fp * 0.5); // 1 when features are several pixels wide
-    relief = clamp((streak - streak2) * 2.0 + (puff - 0.5) * 0.6 + (lump - lump2) * 3.2 * mix(crisp, 1.0, near), -1.0, 1.0);
+    float crisp = smoothstep(1.2, 0.25, fp * 0.5) * smoothstep(0.05, 0.2, gGraze); // 1 when features are several pixels wide and not smeared by a grazing view
+    relief = clamp((streak - streak2) * 2.0 + (puff - 0.5) * 0.6 + (lump - lump2) * 3.2 * mix(crisp, 1.0, near) * smoothstep(0.05, 0.2, gGraze), -1.0, 1.0);
     vec3 cream = vec3(1.0, 0.93, 0.8);
     vec3 ochre = vec3(0.86, 0.56, 0.32);
     vec3 rust = vec3(0.55, 0.24, 0.12);
@@ -230,6 +231,7 @@ vec3 shadeHit(int id, float alt, vec3 ro, vec3 rd, float t, float fp, bool fromA
   vec3 base;
   float relief;
   gFpx = fp * max(abs(rd.y), 0.04);
+  gGraze = abs(rd.y);
   gEmit = vec3(0.0);
   alpha = layerSample(id, p, fp, base, relief);
   float d = dayFactor();
@@ -275,37 +277,30 @@ float layerT(float dh, float y) {
   return 2.0 * dh / (y + sqrt(y * y + 2.0 * dh / RAD));
 }
 
-// Depth-aware 2x2 upsample of the half-res cloud target: bilinear weights, then each tap is
-// down-weighted by how far its depth is from the weighted mean, so cloud edges in front of
-// distant cloud (or empty sky) don't smear across the gap.
+// Smooth, depth-aware upsample of the reduced-res cloud target. Four hardware-bilinear taps
+// placed half a texel diagonally off-centre average to a 3x3 tent, which hides the texel grid
+// (the "pixelated" look); each tap is then down-weighted by how far its depth is from the mean,
+// so a near cloud edge doesn't bleed into far cloud or sky.
 vec4 cloudUp(vec2 uv) {
-  vec2 st = uv * uCloudRes - 0.5;
-  vec2 i0 = floor(st);
-  vec2 f = st - i0;
   vec2 texel = 1.0 / uCloudRes;
   vec4 c[4];
   float d[4];
-  float w[4];
   float m = 0.0;
-  float ws = 0.0;
   for (int k = 0; k < 4; k++) {
-    vec2 o = vec2(mod(float(k), 2.0), floor(float(k) * 0.5));
-    vec2 q = (i0 + o + 0.5) * texel;
+    vec2 o = vec2(k < 2 ? -0.5 : 0.5, mod(float(k), 2.0) < 0.5 ? -0.5 : 0.5);
+    vec2 q = uv + o * texel;
     c[k] = texture2D(uCloudTex, q);
     d[k] = min(texture2D(uCloudDepth, q).r, 400.0);
-    w[k] = (o.x < 0.5 ? 1.0 - f.x : f.x) * (o.y < 0.5 ? 1.0 - f.y : f.y) + 1e-4;
-    m += w[k] * d[k];
-    ws += w[k];
+    m += 0.25 * d[k];
   }
-  m /= ws;
   vec4 r = vec4(0.0);
   float rw = 0.0;
   for (int k = 0; k < 4; k++) {
-    float wk = w[k] * (0.22 + exp(-abs(d[k] - m) / (0.25 * m + 1.5)));
+    float wk = 0.35 + exp(-abs(d[k] - m) / (0.25 * m + 1.5));
     r += c[k] * wk;
     rw += wk;
   }
-  return r / max(rw, 1e-5);
+  return r / rw;
 }
 
 vec3 aces(vec3 x) {

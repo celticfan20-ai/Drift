@@ -12,10 +12,10 @@ const STORM = { yaw: 38 * DEG, dist: 150, alt: -50 }
 // Quality tiers for the volumetric cloud pass: buffer scale (of the drawing buffer),
 // primary ray steps and steps toward the Sun. The adaptive system walks along these.
 const TIERS = [
-  { scale: 0.5, steps: 40, light: 5 },
-  { scale: 0.45, steps: 32, light: 4 },
-  { scale: 0.38, steps: 24, light: 3 },
-  { scale: 0.3, steps: 18, light: 3 },
+  { scale: 0.75, steps: 40, light: 5 },
+  { scale: 0.62, steps: 32, light: 4 },
+  { scale: 0.52, steps: 24, light: 3 },
+  { scale: 0.44, steps: 18, light: 3 },
 ]
 const WATER_IN = -23 // camera below this: the water-cloud volume replaces the upper field
 const WATER_OUT = -19
@@ -541,7 +541,7 @@ export class JupiterScene {
     if (avg > 1 / 40) {
       this._good = 0
       if (tier < TIERS.length - 1) tier++
-      else if (pr > 0.6) pr = Math.max(0.6, pr * 0.8)
+      else if (pr > 0.85) pr = Math.max(0.85, pr * 0.9)
     } else if (avg < 1 / 57) {
       this._good = (this._good || 0) + 1
       if (this._good >= 2) {

@@ -161,3 +161,6 @@ Deck bands now follow Jupiter's real layout (planetographic degrees, belts/zones
 6. Station 3: dark columns with warm underglow and flash light. Better, but near columns are smooth blocks.
 
 **Still weak:** towers are pillar-like (too uniform in width, no anvils/overhangs); silhouettes against the sky shimmer slightly from jitter noise (temporal); near water columns lack fine detail; no cloud shadows on the cumulus-to-wisp layers; god rays are subtle; two of the three polish rounds went into noise/step-size fixes rather than shapes.
+
+### Pixelation fix
+Cause: the cloud pass ran at 0.3-0.5 scale with a 2x2 upsample (visible texel blocks on cloud edges), the pixel-ratio floor was 0.6 (soft/blocky whole frame on slow phones), and the deck's lump detail smeared into hard horizontal blocks at grazing angles. Now: tiers are 0.75/0.62/0.52/0.44 scale, the upsample is a smooth 3x3 tent with depth weighting, pixel ratio no longer drops below 0.85 (steps and cloud resolution are shed first), and deck lump detail fades out at grazing angles. Cost: the cloud pass is ~2x the pixels of before at tier 0-1, so the adaptive tiers matter more; check `?perf` on a real phone.
