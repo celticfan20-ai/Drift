@@ -24,10 +24,10 @@ lum2 = lum + (t * t * (3 - 2 * t) - lum) * 0.6
 a = a * (lum2 / np.maximum(lum, 1e-4))
 lum = lum2
 # warm amber shadows
-w = np.clip(1.0 - lum * 2.0, 0, 1) ** 1.4
-tint = np.array([1.34, 0.93, 0.58], dtype=np.float32)
+w = np.clip(1.0 - lum * 1.55, 0, 1) ** 1.15
+tint = np.array([1.40, 0.92, 0.50], dtype=np.float32)
 tint = tint / (tint * W).sum()
-a = a * (1 - 0.8 * w) + 0.8 * w * lum * tint
+a = a * (1 - 0.85 * w) + 0.85 * w * lum * tint
 # cream highlights
 hi = np.clip((lum - 0.62) / 0.38, 0, 1) ** 1.2
 a = a * (1 - 0.35 * hi) + 0.35 * hi * lum * np.array([1.06, 0.99, 0.86], dtype=np.float32)

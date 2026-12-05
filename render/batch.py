@@ -17,19 +17,20 @@ PUB = os.path.join(HERE, '..', 'public', 'places', 'jupiter')
 
 # station id -> scene overrides (camera height in the cloud frame, deck depth)
 STATIONS = {
-    0: dict(name='high', cam_z=26.0, deck_z=-46.0, tower_height=24.0),    # above the towers
-    1: dict(name='ammonia', cam_z=4.0, deck_z=-42.0),                      # the hero
-    2: dict(name='between', cam_z=-13.0, deck_z=-32.0),                    # under the ammonia ceiling
-    3: dict(name='water', cam_z=-18.0, deck_z=-26.0, cloud_sigma=9.0),     # dark, deep
+    # The cloud field is the same for every station (one shared bake in render/cache/); only the camera moves.
+    0: dict(name='high', cam_z=26.0, deck_z=-13.0, bar_alt=29.0),    # above the towers
+    1: dict(name='ammonia', cam_z=4.0, deck_z=-13.0),                 # the hero
+    2: dict(name='between', cam_z=-11.0, deck_z=-24.0, bar_alt=-4.0), # under the cloud base, deck below  (first guess)
+    3: dict(name='water', cam_z=-18.0, deck_z=-30.0, bar_alt=-11.0, cloud_sigma=9.0),   # dark, deep (first guess)
 }
 # time of day -> sun / sky / light overrides
 # Physically based lighting (Rayleigh sky + sun disc + Rayleigh haze): a time of day is just the sun's
 # elevation; the exposure stands in for the eye adapting. Exposure values are first guesses: check each
 # at 1024x512 before the long run.
 TOD = {
-    'day':    dict(sun_el=55.0, exposure=1.0),
-    'golden': dict(sun_el=6.0),            # hero_params.HERO (exposure 3.0)
-    'sunset': dict(sun_el=0.8, exposure=5.0),
+    'day':    dict(sun_el=55.0, exposure=1.6),
+    'golden': dict(sun_el=6.0),            # hero_params.HERO (exposure 3.6, sun 9 deg)
+    'sunset': dict(sun_el=0.8, exposure=5.5),
     'night':  dict(sun_el=-14.0, exposure=9.0, deck_glow=0.02),   # twilight-dark; flashes are added from the passes below
 }
 FLASH_SPOTS = [dict(az=-70, el=-12, dist=260), dict(az=-20, el=-18, dist=180), dict(az=35, el=-14, dist=300),
