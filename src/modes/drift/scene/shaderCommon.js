@@ -12,7 +12,7 @@ uniform sampler3D uDetailTex;   // 32^3: inverted Worley octaves for edge erosio
 uniform sampler3D uWeatherTex;  // 128x128x16: cumulus / tower / large-scale noise; z = time (wraps)
 const float WPERIOD = 256.0;    // km the weather map repeats over
 const float SPERIOD = 16.0;     // km one tile of the shape texture covers
-const float DPERIOD = 2.4;      // km one tile of the detail texture covers
+const float DPERIOD = 4.8;      // km one tile of the detail texture covers
 
 uniform float uTime;
 uniform float uYaw;
@@ -75,7 +75,7 @@ vec3 deepGlow(float a) {
 
 vec3 hazeColor(float a) {
   float d = dayFactor();
-  vec3 dayHaze = vec3(0.55, 0.27, 0.11) * (0.5 + 0.5 * smoothstep(0.0, 0.3, uSunDir.y));
+  vec3 dayHaze = vec3(0.66, 0.40, 0.20) * (0.5 + 0.5 * smoothstep(0.0, 0.3, uSunDir.y));
   vec3 nightHaze = vec3(0.018, 0.016, 0.022);
   vec3 c = mix(nightHaze, dayHaze, d);
   float r = sunReach(a);
@@ -96,87 +96,121 @@ vec3 lightning(vec2 hit, float alt) {
 }
 
 // ---- upper (ammonia) cloud field ------------------------------------------
-// Three kinds of cloud share one weather map:
-//   low cumulus fields (tops ~8 km), TALL convective towers that cluster in some
-//   regions (tops up to ~19 km), and a few big "hero" masses placed around the
-//   start point so there is always something large 8-18 km from the camera.
-const float CB = 2.6;      // cloud base, km above the 1-bar level
-const float CTOP = 25.0;   // tallest tower top
+// Built from ROUND PUFFS, not extruded footprints (Nubis / Horizon Zero Dawn style, Schneider 2015):
+//   * a wide field of cumulus heaps, 2-5 km tall, flat bases and domed tops, whose lobes come from
+//     the baked Perlin-Worley / Worley shape volume (round billows, no straight walls);
+//   * a FEW congestus towers rising out of it: each is a stem, a bulge and a circular dome (a radius
+//     envelope over height), 1-2x as tall as wide, leaning downwind, the odd one spreading into an anvil;
+//   * thin high wisps near 11 km.
+// Everything is carved by the same isotropic 3D noise, so nothing can streak or stretch.
+const float CB = 2.4;      // cloud base, km above the 1-bar level
+const float CTOP = 24.0;   // tallest tower top
 const float CWIND = 0.08;  // km/s: the whole field drifts slowly past
 
-// 4 nearest hero cells (24 km grid). The four cells around the origin are always present
-// and pulled in toward the camera, so something big stands 8-18 km away from the start.
-void heroes(vec2 pp, out float cover, out float hgt) {
-  cover = 0.0;
-  hgt = 0.0;
-  vec2 i0 = floor(pp / 24.0 - 0.5);
+float sq(float x) { return x * x; }
+
+// Hero towers: at most one per 44 km cell, centres jittered, so 3-5 are ever in range and they are
+// 20 km or more apart. u = distance from the axis in tower radii (<1 inside), R0 radius, Ht height.
+void heroTower(vec2 pp, out float u, out float R0, out float Ht, out float anv) {
+  u = 9.0; R0 = 4.0; Ht = 10.0; anv = 0.0;
+  vec2 i0 = floor(pp / 44.0 - 0.5);
   for (int k = 0; k < 4; k++) {
     vec2 id = i0 + vec2(mod(float(k), 2.0), floor(float(k) * 0.5));
     float h1 = hash(vec3(id, 7.3));
+    if (h1 > 0.5) continue;
     float h2 = hash(vec3(id, 1.9));
     float h3 = hash(vec3(id, 4.4));
     float h4 = hash(vec3(id.yx, 9.1));
-    bool forced = id.x >= -1.0 && id.x <= 0.0 && id.y >= -1.0 && id.y <= 0.0;
-    if (h1 > 0.6 && !forced) continue;
-    vec2 c = (id + 0.5) * 24.0 * (forced ? 0.9 : 1.0) + (vec2(h2, h3) - 0.5) * 8.0;
-    float r = 4.5 + 3.2 * h4;
-    // wobble the outline so masses are organic rather than round
-    float wob = 0.72 + 0.56 * noise(vec3(pp * 0.16, 3.0 + h2 * 20.0));
-    float rr = length(pp - c) / (r * wob);
-    float b = smoothstep(1.0, 0.5, rr);
-    cover = max(cover, b);
-    hgt = max(hgt, sqrt(b) * (0.38 + 0.62 * h3)); // steep sides, flat-ish crowns
+    vec2 c = (id + 0.5) * 44.0 + (vec2(h2, h3) - 0.5) * 22.0;
+    float r0 = 3.4 + 2.4 * h4;
+    float wob = 0.80 + 0.40 * noise(vec3(pp * 0.33, h2 * 20.0));   // lumpy, never round
+    float uu = length(pp - c) / (r0 * wob);
+    if (uu < u) { u = uu; R0 = r0; Ht = r0 * (2.2 + 1.0 * h3); anv = h1 < 0.13 ? 1.0 : 0.0; }
   }
 }
 
-// x: cumulus cover, y: tower height fraction (x19.5 km), z: how wide the column is
-vec3 weather(vec2 pp, float oct) {
-  // the weather map is baked: x,y wrap every 256 km and the third axis is time, so sliding through
-  // it makes cover and towers grow and fade over minutes instead of only sliding sideways
-  // (offset chosen so the start point sits in a gap between cloud masses)
-  vec4 W = texture(uWeatherTex, vec3((pp + vec2(43.0, 116.0)) / WPERIOD, uTime * 0.0009));
-  float cu = smoothstep(0.52, 0.84, W.r * (0.5 + 0.95 * W.b));
-  float tn = W.g;
-  // towers breathe: each region rises and sinks on its own phase (period about 2 minutes)
-  float breathe = 0.86 + 0.14 * sin(uTime * 0.05 + tn * 14.0);
-  float tw = smoothstep(0.50, 0.70, tn) * smoothstep(0.36, 0.62, W.b) * 0.8 * breathe;
-  float hc, hh;
-  heroes(pp, hc, hh);
-  return vec3(max(cu, hc * 0.9), max(tw, hh), max(max(cu, hc), smoothstep(0.0, 0.4, max(tw, hh))));
+// tower radius (as a fraction of R0) at relative height h: a narrower stem, a bulge, then a circular dome;
+// with an anvil flag the top spreads into a thin flat shelf
+float towerEnv(float h, float anv) {
+  float stem = 0.72 + 0.28 * smoothstep(0.0, 0.35, h);
+  float dome = h < 0.5 ? 1.0 : sqrt(max(0.0, 1.0 - sq((h - 0.5) / 0.5)));
+  float r = stem * dome;
+  float am = smoothstep(0.72, 0.84, h) * (1.0 - smoothstep(0.90, 0.98, h)) * anv;
+  return mix(r, 1.9, am);
 }
 
-// fbm values bunch up around 0.5; stretch them, then fold: rounded lumps with sharp creases
-float ridge(float n) {
-  n = clamp((n - 0.5) * 2.7 + 0.5, 0.0, 1.0);
-  return 1.0 - abs(2.0 * n - 1.0);
-}
-
-// density 0..1 at a world point. oct: weather octaves, detOct: detail octaves.
-float upperDensity(vec3 pw, float oct, float detOct, out float hn) {
-  // wind shear: the wind picks up with height above the base, and towers lean downwind
+// density 0..1 at a world point. fp: pixel footprint in km at this point (drives texture LOD and fades
+// the fine detail out); detail: 1 to pay for the edge erosion tap, 0 to skip it (light and shadow samples).
+float upperDensity(vec3 pw, float fp, float detail, out float hn) {
+  hn = 0.0;
   float sh = clamp((pw.y - CB) / 20.0, 0.0, 1.2);
+  // wind shear: the wind picks up with height above the base, and towers lean downwind
   vec2 pp = pw.xz + vec2(uTime * CWIND * (1.0 + 0.6 * sh) + 3.2 * sh * sh, 0.0);
-  vec3 w = weather(pp, oct);
-  float top = CB + max(5.2 * w.x, 19.5 * w.y);
-  float h = (pw.y - CB) / max(top - CB, 0.2);
-  hn = h;
-  if (h < 0.0 || h > 1.05) return 0.0;
-  // cauliflower: ridged noise gives rounded lumps with dark creases between them; a finer
-  // second octave set is only paid for by the camera's own rays (detOct > 1.5)
+  // the weather map is baked: x,y wrap every 256 km and the third axis is time, so sliding through it makes
+  // cover and towers grow and fade over minutes (offset chosen so the start point sits in a gap)
+  vec4 W = texture(uWeatherTex, vec3((pp + vec2(43.0, 116.0)) / WPERIOD, uTime * 0.0009));
+  float ceilB = smoothstep(CB - 2.0, CB - 16.0, uCamAlt);                     // below the deck the ceiling is mostly cloud
+  float cu = clamp(smoothstep(0.42, 0.72, W.r * (0.5 + 0.95 * W.b)) + 0.55 * ceilB, 0.0, 1.0);
+
+  // isotropic shape noise: one filtered tap, LOD from the pixel footprint, slow upward churn
   vec3 q = vec3(pp.x, pw.y, pp.y);
-  // shear scallops: a ripple travelling along the wind rolls the cloud edges, in the spirit of
-  // the Kelvin-Helmholtz waves Juno sees where bands slide past each other
-  q.z += 0.32 * sin(q.x * 1.15 + 2.5 * noise(vec3(q.xz * 0.08, 1.0)) + uTime * 0.12);
-  vec4 sn = texture(uShapeTex, q / SPERIOD + vec3(0.0, uTime * 0.0017, 0.0));
-  float det = ridge(0.62 * sn.r + 0.38 * sn.g);
-  if (detOct > 1.5) det = 0.6 * det + 0.4 * ridge(texture(uDetailTex, q / DPERIOD + vec3(0.3, uTime * 0.02, 0.2)).g);
-  // columns have rounded domes (widest low-mid, closing toward the top), eroded by the lumps
-  float shapeW = w.z - h * h * 0.38 - h * 0.28;
-  float d = shapeW * 1.7 + (det - 0.5) * (1.25 + 0.9 * h);
-  d *= smoothstep(0.0, 0.07, h + 0.02) * (1.0 - smoothstep(0.92, 1.05, h));
-  // a clearing around the camera so you float in a gap rather than inside a cloud
+  float lodS = clamp(log2(max(fp, 0.01) / 0.125), 0.0, 6.0);
+  vec4 S = textureLod(uShapeTex, q / SPERIOD + vec3(0.0, uTime * 0.0017, 0.0), lodS);
+  float lumps = 0.50 * S.g + 0.32 * S.b + 0.18 * S.a;                          // billows at 4, 2 and 1 km
+  float body = mix(lumps, S.r, 0.30);
+
+  // ---- cumulus field: flat base, bulging sides, dome
+  float cuH = 2.4 + 3.4 * cu;
+  float hc = (pw.y - CB) / cuH;
+  float dc = 0.0;
+  if (hc > 0.0 && hc < 1.0 && cu > 0.04) {
+    float prof = smoothstep(0.0, 0.07, hc) * (1.0 - smoothstep(0.30, 1.0, hc));
+    float thr = mix(0.80, 0.22, smoothstep(0.08, 1.0, cu));
+    dc = smoothstep(thr, thr + 0.2, body * (0.55 + 0.45 * prof) * prof * 1.55);
+  }
+
+  // ---- towers: rare, rounded, leaning downwind
+  float u, R0, Ht, anv;
+  heroTower(pp, u, R0, Ht, anv);
+  // smaller towers in loose clusters out of the weather map
+  float tg = smoothstep(0.60, 0.80, W.g) * smoothstep(0.38, 0.6, W.b);
+  float u2 = 1.0 - tg;
+  float Ht2 = 5.0 + 6.0 * smoothstep(0.62, 0.9, W.g);
+  float dt = 0.0, hnT = 0.0;
+  for (int k = 0; k < 2; k++) {
+    float uu = k == 0 ? u : u2;
+    float HT = k == 0 ? Ht : Ht2;
+    float an = k == 0 ? anv : 0.0;
+    if (k == 1 && tg <= 0.01) continue;
+    float ht = (pw.y - CB) / HT;
+    if (ht <= 0.0 || ht >= 1.02 || uu > 2.2) continue;
+    float cov = towerEnv(ht, an) - (k == 0 ? uu : 0.62 * uu + 0.2);              // > 0 inside the envelope
+    float dd = clamp((cov * 1.6 + (body - 0.52) * 0.95) * 1.5, 0.0, 1.0);
+    dd *= smoothstep(0.0, 0.05, ht) * (1.0 - smoothstep(0.96, 1.02, ht));
+    if (dd > dt) { dt = dd; hnT = clamp(ht, 0.0, 1.0); }
+  }
+
+  // ---- thin high wisps, stretched along the wind (they are the one thing that should streak)
+  float wy = (pw.y - 11.0) / 1.5;
+  float dw = 0.0;
+  if (abs(wy) < 2.2) {
+    vec4 Sw = textureLod(uShapeTex, vec3(pp.x * 0.11, pw.y * 0.7, pp.y * 0.35) / SPERIOD, 1.5);
+    dw = smoothstep(0.64, 0.88, Sw.r) * exp(-wy * wy) * smoothstep(0.45, 0.75, W.a) * 0.38;
+  }
+
+  float d = max(dc, dt);
+  hn = dt > dc ? hnT : clamp(hc, 0.0, 1.0);
+  // edge erosion with rounded Worley lumps (bulges), fading out where a pixel cannot resolve them
+  if (detail > 0.5 && d > 0.002 && d < 0.96) {
+    float lodD = clamp(log2(max(fp, 0.01) / 0.15), 0.0, 4.0);
+    vec3 D = textureLod(uDetailTex, q / DPERIOD + vec3(0.3, uTime * 0.02, 0.2), lodD).rgb;
+    float e = (1.0 - (0.68 * D.r + 0.27 * D.g + 0.05 * D.b)) * 0.34 * (1.0 - smoothstep(0.05, 0.30, fp));
+    d = clamp((d - e) / (1.0 - e), 0.0, 1.0);
+  }
+  d = max(d, dw);
+  // soft clearing around the camera so you float in a gap, not inside a cloud
   float near = smoothstep(14.0, 4.0, abs(pw.y - uCamAlt));
-  d *= 1.0 - near * (1.0 - smoothstep(4.0, 9.0, length(pw.xz)));
+  d *= 1.0 - near * (1.0 - smoothstep(5.0, 17.0, length(pw.xz)));
   return clamp(d, 0.0, 1.0);
 }
 
@@ -189,7 +223,7 @@ float deckShadow(vec3 pw) {
     float hy = 3.4 + float(k) * 4.6;
     float dist = min((hy - pw.y) / uSunDir.y, 70.0);
     float hn;
-    acc += upperDensity(pw + uSunDir * dist, 1.6, 0.8, hn);
+    acc += upperDensity(pw + uSunDir * dist, 1.6, 0.0, hn);
   }
   return 1.0 - exp(-acc * 0.75);
 }
@@ -198,9 +232,11 @@ float hgPhase(float c, float g) {
   float g2 = g * g;
   return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * c, 1.5);
 }
-// dual-lobe Henyey-Greenstein: a strong forward lobe (silver linings looking toward the
-// Sun) plus a weak back lobe. Mean value over the sphere is about 1/(4 pi) x 4 pi = 1.
-float cloudPhase(float c) {
-  return min(mix(hgPhase(c, -0.28), hgPhase(c, 0.62), 0.38), 4.5);
+// dual-lobe Henyey-Greenstein: a strong forward lobe (silver linings looking toward the Sun) plus a weak
+// back lobe. k in 0..1 scales both eccentricities toward isotropic: the higher multiple-scattering
+// octaves (Wrenninge 2015) are less and less directional.
+float cloudPhaseK(float c, float k) {
+  return min(mix(hgPhase(c, -0.28 * k), hgPhase(c, 0.68 * k), 0.42), 5.5);
 }
+float cloudPhase(float c) { return cloudPhaseK(c, 1.0); }
 `
