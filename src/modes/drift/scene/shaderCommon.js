@@ -127,11 +127,15 @@ vec3 weather(vec2 pp, float oct) {
   // rotate and warp the lookup so the value-noise lattice never shows as boxy shapes
   pp = mat2(0.866, -0.5, 0.5, 0.866) * pp;
   pp += 7.0 * vec2(noise(vec3(pp * 0.035, 2.0)), noise(vec3(pp * 0.035, 8.0))) - 3.5;
-  float a = fbm(vec3(pp * 0.040, 11.0), min(oct, 3.0));
+  // the weather map slowly morphs: the noise slides through its third dimension, so cover
+  // and towers grow and fade over minutes instead of only sliding sideways
+  float a = fbm(vec3(pp * 0.040, 11.0 + uTime * 0.004), min(oct, 3.0));
   float m = fbm(vec3(pp * 0.010, 21.0), min(oct, 2.0));
   float cu = smoothstep(0.40, 0.74, a * (0.5 + 0.95 * m));
-  float tn = fbm(vec3(pp * 0.021, 33.0), min(oct, 2.0));
-  float tw = smoothstep(0.50, 0.70, tn) * smoothstep(0.36, 0.62, m) * 0.8;
+  float tn = fbm(vec3(pp * 0.021, 33.0 + uTime * 0.006), min(oct, 2.0));
+  // towers breathe: each region rises and sinks on its own phase (period about 2 minutes)
+  float breathe = 0.86 + 0.14 * sin(uTime * 0.05 + tn * 14.0);
+  float tw = smoothstep(0.50, 0.70, tn) * smoothstep(0.36, 0.62, m) * 0.8 * breathe;
   float hc, hh;
   heroes(pp, hc, hh);
   return vec3(max(cu, hc * 0.9), max(tw, hh), max(max(cu, hc), smoothstep(0.0, 0.4, max(tw, hh))));
@@ -145,7 +149,9 @@ float ridge(float n) {
 
 // density 0..1 at a world point. oct: weather octaves, detOct: detail octaves.
 float upperDensity(vec3 pw, float oct, float detOct, out float hn) {
-  vec2 pp = pw.xz + vec2(uTime * CWIND, 0.0);
+  // wind shear: the wind picks up with height above the base, and towers lean downwind
+  float sh = clamp((pw.y - CB) / 20.0, 0.0, 1.2);
+  vec2 pp = pw.xz + vec2(uTime * CWIND * (1.0 + 0.6 * sh) + 3.2 * sh * sh, 0.0);
   vec3 w = weather(pp, oct);
   float top = CB + max(5.2 * w.x, 19.5 * w.y);
   float h = (pw.y - CB) / max(top - CB, 0.2);
@@ -154,8 +160,11 @@ float upperDensity(vec3 pw, float oct, float detOct, out float hn) {
   // cauliflower: ridged noise gives rounded lumps with dark creases between them; a finer
   // second octave set is only paid for by the camera's own rays (detOct > 1.5)
   vec3 q = vec3(pp.x, pw.y, pp.y);
-  float det = ridge(fbm(q * 0.42 + vec3(0.0, uTime * 0.01, 0.0), detOct));
-  if (detOct > 1.5) det = 0.6 * det + 0.4 * ridge(fbm(q * 1.35 + 3.7, detOct - 0.6));
+  // shear scallops: a ripple travelling along the wind rolls the cloud edges, in the spirit of
+  // the Kelvin-Helmholtz waves Juno sees where bands slide past each other
+  q.z += 0.32 * sin(q.x * 1.15 + 2.5 * noise(vec3(q.xz * 0.08, 1.0)) + uTime * 0.12);
+  float det = ridge(fbm(q * 0.42 + vec3(0.0, uTime * 0.028, 0.0), detOct));
+  if (detOct > 1.5) det = 0.6 * det + 0.4 * ridge(fbm(q * 1.35 + vec3(3.7, 3.7 + uTime * 0.05, 3.7), detOct - 0.6));
   // columns have rounded domes (widest low-mid, closing toward the top), eroded by the lumps
   float shapeW = w.z - h * h * 0.38 - h * 0.28;
   float d = shapeW * 1.7 + (det - 0.5) * (1.25 + 0.9 * h);
