@@ -47,6 +47,7 @@ export function buildReport(cur, meta = {}) {
     L.push(`drawn frames: ${r.frames} (${f1(r.drawsPerSec)} per second over the run) · idle gaps >1s: ${r.gaps}`)
     L.push(`fps avg ${f1(r.avgFps)} · 1% low ${f1(r.low1Fps)} · frame ms p50 ${f1(r.p50Ms)} p95 ${f1(r.p95Ms)} · long frames >50ms: ${r.longFrames} of ${r.frames}`)
     L.push(`GPU ms: ${r.gpuAvgMs == null ? (r.gpuSupported ? 'no samples' : 'timer not available') : `avg ${f1(r.gpuAvgMs)} p95 ${f1(r.gpuP95Ms)}`}`)
+    if (r.passes) L.push(`GPU by pass (synced samples, n=${r.passes.n}): clouds ${f1(r.passes.cloudMs)} ms · main sky+particles ${f1(r.passes.mainMs)} ms`)
     const rn = r.render || {}
     if (rn.canvas) L.push(`render: pixelRatio ${rn.pixelRatio} · canvas ${rn.canvas}${rn.cloudBuf ? ` · cloud buffer ${rn.cloudBuf} · tier ${rn.tier} (${rn.steps}/${rn.lightSteps} steps)` : ''}${rn.fpsCap ? ` · fps cap ${rn.fpsCap}` : ''}`)
     if (r.tiers?.length) L.push(`tier/quality changes: ${r.tiers.map((x) => `${mmss(x.t)} ${x.why}${x.tier != null ? ` t${x.tier}` : ''} pr${x.pixelRatio}${x.cloudBuf ? ` buf ${x.cloudBuf}` : ''}`).join(' → ')}`)

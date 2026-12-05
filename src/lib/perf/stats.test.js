@@ -30,6 +30,10 @@ describe('perf stats', () => {
     const s = summarize([16], { durationSec: 90, sliceSec: 30, slices: [900, 600, 300] })
     expect(s.sliceFps).toEqual([30, 20, 10])
   })
+  it('drops a tiny trailing slice', () => {
+    const s = summarize([16], { durationSec: 60.0004, sliceSec: 30, slices: [900, 900, 1] })
+    expect(s.sliceFps).toEqual([30, 30])
+  })
   it('throttle drop', () => {
     expect(throttleDrop([30, 30, 29, 28, 20, 18])).toBeGreaterThan(0.3)
     expect(throttleDrop([30, 30, 30, 30])).toBe(0)

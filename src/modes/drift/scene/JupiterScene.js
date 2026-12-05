@@ -497,8 +497,8 @@ export class JupiterScene {
     if (this.water !== wasWater) u.uReset.value = 1
 
     this._perfBegin()
-    const sync = this.perf && this.perf.sync
-    const tA = sync ? performance.now() : 0
+    let sync = this.perf && this.perf.sync
+    let tA = 0
     // The cloud pass is the expensive one. While you are not touching anything and no lightning is
     // flashing, the view barely moves, so it is refreshed only every 2nd (after 15 s every 3rd)
     // frame and the last result is reused. Touch, a descent or a flash brings it back to every frame.
@@ -507,6 +507,11 @@ export class JupiterScene {
     const every = calm ? (sinceTouch > 15000 ? 3 : 2) : 1
     const runClouds = every === 1 || this._cloudFrame % every === 0
     this._cloudFrame++
+    // performance test: one frame in ~90 is timed pass by pass (a pixel read-back waits for the GPU;
+    // iOS has no GPU timer query). The stall is one frame in 90 and only while a test records.
+    const sample = !sync && !!probe.rec && runClouds && this._cloudFrame % 90 === 0
+    if (sample) { this._syncGpu(null); sync = true }
+    if (sync) tA = performance.now()
     let cur
     if (runClouds) {
       // deck shadow map: refreshed every 3rd cloud frame (the field only drifts at 80 m/s)
@@ -524,7 +529,8 @@ export class JupiterScene {
       this.renderer.setRenderTarget(null)
       if (sync) {
         this._syncGpu(cur)
-        this.perf.cloudMs = performance.now() - tA
+        this._cloudMs = performance.now() - tA
+        if (this.perf) this.perf.cloudMs = this._cloudMs
       }
     } else {
       cur = this.rt[1 - this.rtIdx] // the newest cloud result, reused
@@ -536,7 +542,9 @@ export class JupiterScene {
     this._renderParticles(dt)
     if (sync) {
       this._syncGpu(null)
-      this.perf.mainMs = performance.now() - tB
+      const mainMs = performance.now() - tB
+      if (this.perf) this.perf.mainMs = mainMs
+      if (sample) probe.pass(this._cloudMs, mainMs)
     }
     if (runClouds) {
       this.rtIdx = 1 - this.rtIdx
@@ -647,20 +655,27 @@ export class JupiterScene {
     const target = 1 / getFpsCap()
     const maxPr = pixelCap(1.5)
     const minTier = isSaver() ? 2 : 0
+    const t = performance.now()
     let pr = this.pixelRatio
     let tier = this.tier
-    if (avg > target * 1.5) {
+    // Step down quickly when we miss the target; step back up only after a long calm stretch,
+    // and wait longer each time we had to step down again (no hunting: every change rebuilds buffers).
+    if (avg > target * 1.2) {
       this._good = 0
-      if (tier < TIERS.length - 1) tier++
+      this._lock = Math.min(600, (this._lock || 45) * 2)
+      this._lockUntil = t + this._lock * 1000
+      if (tier < 2) tier++
+      else if (pr > 1.0) pr = Math.max(1.0, pr * 0.9)
+      else if (tier < TIERS.length - 1) tier++
       else if (pr > 0.85) pr = Math.max(0.85, pr * 0.9)
-    } else if (avg < target * 1.12) {
+    } else if (avg < target * 1.05 && t > (this._lockUntil || 0)) {
       this._good = (this._good || 0) + 1
-      if (this._good >= 2) {
+      if (this._good >= 4) {
         this._good = 0
         if (pr < maxPr) pr = Math.min(maxPr, pr * 1.1)
         else if (tier > minTier) tier--
       }
-    }
+    } else if (avg >= target * 1.05) this._good = 0
     const tierChanged = tier !== this.tier
     if (tierChanged) {
       this.tier = tier
