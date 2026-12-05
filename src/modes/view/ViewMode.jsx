@@ -6,6 +6,8 @@ import {
   distanceFromEarth, lightTime, formatDuration, formatSolar12, sunWords, compassWord,
 } from '../../lib/astro/index.js'
 import { planetsFromSite, moonsFromSite } from '../../lib/astro/skyobjects.js'
+import { nextQuickEvents, nextSlowEvents } from '../../lib/astro/events.js'
+import { describeObject } from '../../lib/astro/objectinfo.js'
 import { SkyViewer } from './SkyViewer.js'
 import { IconBack, IconInfo, IconRecenter, IconSound } from '../../ui/Icons.jsx'
 import { useSound, SoundHint } from '../../audio/useSound.jsx'
@@ -18,6 +20,18 @@ const PIN_IDS = ['sun', 'earth', 'venus', 'jupiter', 'saturn', 'phobos', 'deimos
 const PIN_NAMES = { sun: 'Sun', earth: 'Earth', venus: 'Venus', jupiter: 'Jupiter', saturn: 'Saturn', phobos: 'Phobos', deimos: 'Deimos' }
 const DAY_MS = 88775244 // one Mars sol in ms
 const nf0 = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
+function clockText(ms) {
+  const t = Math.max(0, Math.floor(ms / 1000))
+  const d = Math.floor(t / 86400), h = Math.floor((t % 86400) / 3600), m = Math.floor((t % 3600) / 60), sc = t % 60
+  const hh = String(h).padStart(2, '0'), mm = String(m).padStart(2, '0'), ss = String(sc).padStart(2, '0')
+  return d > 0 ? `${d}d ${hh}:${mm}:${ss}` : `${hh}:${mm}:${ss}`
+}
+// a live countdown in mono; ticks once a second against the (possibly scrubbed) clock
+function Countdown({ at }) {
+  const [, t] = useState(0)
+  useEffect(() => { const id = setInterval(() => t((n) => n + 1), 1000); return () => clearInterval(id) }, [])
+  return <span className="t-mono v-cd">{clockText(at - astroNow())}</span>
+}
 const userTime = (d) => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
 
 export default function ViewMode({ placeId }) {
@@ -32,6 +46,7 @@ export default function ViewMode({ placeId }) {
   const [tiltOn, setTiltOn] = useState(false)
   const [card, setCard] = useState(null)
   const [sleepOpen, setSleepOpen] = useState(false)
+  const [slowEv, setSlowEv] = useState(null)
   const idle = useIdle(4000, sheet === 'open' || !!card || sleepOpen)
 
   const moment = astroNow()
@@ -51,12 +66,17 @@ export default function ViewMode({ placeId }) {
     const v = new SkyViewer(canvasRef.current, place.site, place.horizon)
     viewerRef.current = v
     v.setTime(astroNow())
+    v.onTap = (x, y) => {
+      const o = v.pick(x, y)
+      setCard(o ? { ...describeObject(o, astroNow()), key: o.id } : null)
+    }
     const s0 = v.sky.sun
     // open facing the Sun while it is low enough to see, otherwise west
     if (s0.alt > -10 && s0.alt < 40) v.lookAt(s0.az, 8)
     // debug / screenshot params: ?yaw=<deg az>&pitch=<deg>&fov=<deg>
     const q = new URLSearchParams(window.location.search)
     if (q.has('yaw')) v.lookAt(Number(q.get('yaw')), Number(q.get('pitch') || 10))
+    if (q.has('debug')) window.__sky = v
     if (q.has('fov')) { v.fov = v.targetFov = Number(q.get('fov')) * Math.PI / 180 }
     return () => v.dispose()
   }, [place])
@@ -100,6 +120,21 @@ export default function ViewMode({ placeId }) {
     return () => cancelAnimationFrame(raf)
   }, [])
 
+  // slower scans (Phobos transit, conjunctions) run once when the sheet opens, off the render path
+  useEffect(() => {
+    if (sheet !== 'open' || !place) return
+    setSlowEv(null)
+    const id = setTimeout(() => setSlowEv(nextSlowEvents(place.site, astroNow())), 60)
+    return () => clearTimeout(id)
+  }, [sheet, place])
+
+  const openPin = useCallback((id) => {
+    const sk = viewerRef.current?.sky
+    if (!sk) return
+    const o = id === 'sun' ? { kind: 'sun', id, name: 'Sun', data: sk.sun } : sk.objects.find((x) => x.id === id)
+    if (o) setCard({ ...describeObject(o, astroNow()), key: id })
+  }, [])
+
   const toggleTilt = useCallback(async () => {
     const v = viewerRef.current
     if (tiltOn) { v.disableTilt(); setTiltOn(false) } else setTiltOn(await v.enableTilt())
@@ -119,6 +154,8 @@ export default function ViewMode({ placeId }) {
   const lm = marsLocalTime(place.site, moment)
   const ev = sunEvents(place.site, moment)
   const next = [ev.sunrise && ['Sunrise', ev.sunrise], ev.sunset && ['Sunset', ev.sunset]].filter(Boolean).sort((a, b) => a[1].date - b[1].date)
+  const quickKey = Math.floor(moment.getTime() / 60000)
+  const quickEv = useMemo(() => nextQuickEvents(place.site, moment), [quickKey, place.site]) // eslint-disable-line react-hooks/exhaustive-deps
   const dist = distanceFromEarth('mars', moment)
   const delay = lightTime('mars', moment)
   const live = offset === 0
@@ -148,7 +185,7 @@ export default function ViewMode({ placeId }) {
       <div className="v-scrim" />
 
       {PIN_IDS.map((id) => (
-        <button key={id} ref={(el) => (pinRefs.current[id] = el)} className={`v-pin ${id === 'sun' ? '' : 'tag'} ${curious || sheet === 'open' ? 'show' : ''} ${id}`} aria-label={PIN_NAMES[id]} onClick={() => setCard(looks.find((l) => l.id === id))}>
+        <button key={id} ref={(el) => (pinRefs.current[id] = el)} className={`v-pin ${id === 'sun' ? '' : 'tag'} ${curious || sheet === 'open' ? 'show' : ''} ${id}`} aria-label={PIN_NAMES[id]} onClick={() => openPin(id)}>
           <span className="v-pin-dot" />
           <span className="v-pin-label">{PIN_NAMES[id]}</span>
         </button>
@@ -170,14 +207,27 @@ export default function ViewMode({ placeId }) {
         {transit && <div className="v-event glass">{transit.name} is crossing the Sun <span className="v-event-tag t-mono">MODELLED</span></div>}
       </div>
 
-      <SoundHint show={snd.hint && !snd.on} onTap={snd.start} />
+      <SoundHint show={snd.hint && !snd.on && !card && sheet !== 'open'} onTap={snd.start} />
       <SleepSheet open={sleepOpen} onClose={() => setSleepOpen(false)} timer={sleep} />
       <SleepVeil fade={sleep.fade} done={sleep.done} onWake={sleep.cancel} />
 
       {card && (
         <div className="v-card glass" onClick={() => setCard(null)}>
-          <div className="v-card-title t-display">{card.title}</div>
-          <div className="v-card-body">{card.where}. {card.note}</div>
+          <div className="v-card-head">
+            <div className="v-card-title t-display">{card.title}</div>
+            {card.kindLabel && <span className="v-card-kind t-mono">{card.kindLabel}</span>}
+          </div>
+          {card.rows ? (
+            <>
+              <div className="v-card-body">{card.what}</div>
+              <dl className="v-card-rows">
+                {card.rows.map(([k, v]) => (<div key={k}><dt>{k}</dt><dd className="t-mono">{v}</dd></div>))}
+              </dl>
+              {card.note && <div className="v-card-note">{card.note}</div>}
+            </>
+          ) : (
+            <div className="v-card-body">{card.where}. {card.note}</div>
+          )}
         </div>
       )}
 
@@ -219,6 +269,20 @@ export default function ViewMode({ placeId }) {
                   </button>
                 ))}
               </div>
+            </Section>
+
+            <Section title="Next up">
+              <div className="v-events">
+                {quickEv.map((e) => (
+                  <div key={e.id} className="v-ev"><span className="v-ev-k">{e.label}</span><Countdown at={e.at} /></div>
+                ))}
+                {slowEv === null && <div className="v-ev dim"><span className="v-ev-k">Checking Phobos and the planets…</span></div>}
+                {slowEv && slowEv.map((e) => (
+                  <div key={e.id} className="v-ev"><span className="v-ev-k">{e.label}<span className="v-ev-d t-mono">{e.detail}</span></span><Countdown at={e.at} /></div>
+                ))}
+                {slowEv && !slowEv.some((e) => e.id === 'phobos-transit') && <div className="v-ev dim"><span className="v-ev-k">No Phobos transit in the next 120 sols (modelled)</span></div>}
+              </div>
+              <p className="v-small">Times count down in real hours on Earth’s clock. Sunrise, sunset and Earth are computed; Phobos’s timing is modelled, not an ephemeris.</p>
             </Section>
 
             <Section title="Why it looks like this">
