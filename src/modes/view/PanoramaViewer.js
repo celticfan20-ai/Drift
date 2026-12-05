@@ -1,4 +1,6 @@
 import * as THREE from 'three'
+import { startLoop, pixelCap } from '../../lib/perf/power.js'
+import { probe } from '../../lib/perf/probe.js'
 
 const DEG = Math.PI / 180
 
@@ -101,7 +103,7 @@ export class PanoramaViewer {
     this.place = place
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' })
     this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace // the image is already display-referred
-    this.pixelRatio = Math.min(window.devicePixelRatio || 1, 2)
+    this.pixelRatio = pixelCap(1.75)
     this.renderer.setPixelRatio(this.pixelRatio)
 
     this.fovMin = 28 * DEG
@@ -153,7 +155,25 @@ export class PanoramaViewer {
     this._resize()
     this._last = performance.now()
     this._loop = this._loop.bind(this)
-    this._raf = requestAnimationFrame(this._loop)
+    this.calm = 0
+    this._dirty = 3
+    // A still image: the loop wakes at 10 Hz when nothing moves and only draws when it must.
+    this._stopLoop = startLoop(this._loop, {
+      gl: this.renderer.getContext(),
+      fps: () => (this._busy() ? (this.calm > 0.5 ? 15 : 1e9) : 10),
+      skip: () => !this._busy(),
+      onResume: () => { this._last = performance.now(); this._dirty = 3 },
+    })
+  }
+
+  /** 0..1: the sleep timer's calm. Late in the fade the frame rate drops further. */
+  setCalm(c) { this.calm = Math.max(0, Math.min(1, c)) }
+
+  // true while anything on screen is changing: the reveal, a flick, easing towards a new look
+  _busy() {
+    return !this.loaded || this.reveal < 1 || this._dirty > 0 || Math.abs(this.velYaw) > 1e-4 || Math.abs(this.velPitch) > 1e-4 ||
+      Math.abs(this.dragYaw + this.tiltYaw - this.yaw) > 1e-5 || Math.abs(this.dragPitch + this.tiltPitch - this.pitch) > 1e-5 ||
+      Math.abs(this.targetFov - this.fov) > 1e-5
   }
 
   get maxTexture() {
@@ -178,16 +198,18 @@ export class PanoramaViewer {
   }
 
   dispose() {
-    cancelAnimationFrame(this._raf)
+    this._stopLoop?.()
     window.removeEventListener('resize', this._resize)
     this._unbindInput()
     window.removeEventListener('deviceorientation', this._onOrient)
     this.uniforms.uTex.value?.dispose()
     this.uniforms.uEdge.value?.dispose()
     this.renderer.dispose()
+    this.renderer.forceContextLoss()
   }
 
   _resize() {
+    this._dirty = 3
     const w = window.innerWidth
     const h = window.innerHeight
     this.renderer.setSize(w, h, false)
@@ -339,7 +361,7 @@ export class PanoramaViewer {
 
   // ---- frame --------------------------------------------------------------
   _loop(now) {
-    this._raf = requestAnimationFrame(this._loop)
+    if (!this._reported) { this._reported = true; probe.tier({ why: 'start', pixelRatio: +this.pixelRatio.toFixed(2), canvas: `${this.canvas.width}x${this.canvas.height}` }); probe.info({ pixelRatio: +this.pixelRatio.toFixed(2), canvas: `${this.canvas.width}x${this.canvas.height}` }) }
     const dt = Math.min(0.1, (now - this._last) / 1000)
     this._last = now
     this.time += dt
@@ -364,6 +386,7 @@ export class PanoramaViewer {
     u.uPitch.value = this.pitch
     u.uFov.value = this.fov
 
+    if (this._dirty > 0) this._dirty--
     this.renderer.render(this.scene, this.camera)
   }
 }

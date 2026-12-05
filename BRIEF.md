@@ -94,3 +94,11 @@ per-column edge colour fill; `SkyViewer.js` draws the computed sky.
 - **Daily postcard**: one still per day from a place at its local time, shareable image with the sky as it is now.
 - **PWA notifications**: opt-in nudges for real events (Mars sunset at your chosen place, a transit, a conjunction); needs a service worker and push opt-in.
 - **Sunset nudge (PWA notifications)**: opt-in, per place: "Sunset at Jezero in 10 minutes", "Phobos crosses the Sun tonight", "Venus and Saturn 0.7 degrees apart". Needs a service worker, a notification permission asked only after the user has used the app a few times, and local scheduling from `events.js` (no server needed for computed events; a push server only if we want it when the app is closed).
+
+## Performance and battery
+- **Frame loop**: every WebGL scene and overlay loop runs through `startLoop` in `src/lib/perf/power.js`: capped to the power mode (default **30 fps**; "Smooth 60"; **Battery saver** 20 fps + lighter clouds), fully stopped while the page is hidden / the screen is locked, resumed cleanly. Audio contexts are suspended the same way.
+- **Settings** (Home > More > Frame rate): Saver / 30 / 60, stored in `localStorage` (`drift.power`); `?power=` overrides for tests.
+- **Drift clouds**: when you are not touching anything and no lightning is flashing, the cloud pass runs every 2nd frame (every 3rd after 15 s) and the last result is reused; touch, a descent, tilt or a flash brings back every frame.
+- **Render resolution**: 3D canvases are capped at about 1.5x (Drift) / 1.75x (views) device pixels (1.1x in saver); the UI around them stays sharp. The Jupiter still view only draws when something changes.
+- **One scene at a time**: scenes are disposed on leaving a route and release their GL context (`forceContextLoss`).
+- **Performance test** (`/perf`, Home > More): see `docs/perf/`. `src/lib/perf/` holds the probe/recorder/stats/report; `src/modes/perf/` the screen and the in-test timer. The test costs nothing when not running (no timers or listeners; `probe.rec` is null).

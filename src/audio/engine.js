@@ -1,3 +1,4 @@
+import { onVisibility } from '../lib/perf/power.js'
 import { setListener } from './synth.js'
 
 // The one audio engine for View screens. A named soundscape (scapes.js) plays through:
@@ -36,6 +37,8 @@ export class SoundEngine {
     this.fadeGain.gain.value = 0
     this.fadeGain.connect(this.sleepGain).connect(this.limiter).connect(this.trim).connect(ctx.destination)
     this.analyser = null
+    // a locked screen or background tab must not keep the audio graph running
+    if (!this._unVis) this._unVis = onVisibility((hidden) => { if (!this.ctx) return; if (hidden) this.ctx.suspend?.(); else if (this.playing) this.ctx.resume?.() })
   }
 
   /** Start (or switch to) a named soundscape. Must be called from a user gesture the first time. */
@@ -86,6 +89,7 @@ export class SoundEngine {
   }
 
   dispose() {
+    this._unVis?.()
     clearTimeout(this._stopTimer)
     this.scape?.dispose?.()
     this.playing = false

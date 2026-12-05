@@ -6,6 +6,7 @@ import { navigate } from '../../lib/router.js'
 import { IconBack, IconInfo, IconSound, IconRecenter, IconChevron } from '../../ui/Icons.jsx'
 import { IconButton, NightButton } from '../../ui/Chrome.jsx'
 import './drift.css'
+import { startLoop } from '../../lib/perf/power.js'
 
 const HOTSPOT_IDS = ['sun', 'storm', 'grs', 'below', 'above']
 
@@ -54,9 +55,7 @@ export default function DriftMode() {
   // hotspot positions follow the view every frame, without re-rendering React
   useEffect(() => {
     if (!curious) return
-    let raf
     const tick = () => {
-      raf = requestAnimationFrame(tick)
       const s = sceneRef.current
       if (!s) return
       const dirs = s.hotspotDirs()
@@ -75,7 +74,7 @@ export default function DriftMode() {
       }
     }
     tick()
-    return () => cancelAnimationFrame(raf)
+    return startLoop(tick) // capped, and asleep while the page is hidden
   }, [curious])
 
   // controls fade away when you stop touching

@@ -1,3 +1,4 @@
+import { onVisibility } from '../../../lib/perf/power.js'
 // Generated ambience (no audio files yet): a low drone, wind, and distant
 // thunder that follows the lightning. Phase 2 can layer real NASA
 // sonifications on top (see BRIEF.md).
@@ -108,6 +109,7 @@ export class Ambience {
 
     this.on = true
     this.master.gain.setTargetAtTime(0.9, ctx.currentTime, 2.5)
+    if (!this._unVis) this._unVis = onVisibility((hidden) => { if (!this.ctx) return; if (hidden) this.ctx.suspend(); else if (this.on) this.ctx.resume() })
   }
 
   resume() {

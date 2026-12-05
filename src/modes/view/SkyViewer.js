@@ -3,6 +3,8 @@ import { sunAtSite, earthFromSite, starsAtSite } from '../../lib/astro/index.js'
 import { planetsFromSite, moonsFromSite, galacticRowsAtSite } from '../../lib/astro/skyobjects.js'
 import { buildSky, DUST } from './marsSky.js'
 import { bgVert, bgFrag, fgFrag } from './skyShaders.js'
+import { startLoop, pixelCap } from '../../lib/perf/power.js'
+import { probe } from '../../lib/perf/probe.js'
 
 const DEG = Math.PI / 180
 
@@ -108,7 +110,8 @@ export class SkyViewer {
     this.siteId = siteId
     this.horizon = horizon
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' })
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+    this.pixelRatio = pixelCap(1.75)
+    this.renderer.setPixelRatio(this.pixelRatio)
     const gl = this.renderer.getContext()
     this.maxPt = (gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE) || [1, 64])[1]
     this.fov = 75 * DEG
@@ -170,7 +173,8 @@ export class SkyViewer {
     this._resize()
     this._last = performance.now()
     this._loop = this._loop.bind(this)
-    this._raf = requestAnimationFrame(this._loop)
+    // late in the sleep timer the frame rate drops further (the picture is nearly still by then)
+    this._stopLoop = startLoop(this._loop, { gl: this.renderer.getContext(), fps: () => (this.calm > 0.5 ? 15 : 1e9), onResume: () => { this._last = performance.now() } })
   }
 
   // Persistent buffers: built once, then only written into (setTime never rebuilds geometry).
@@ -498,17 +502,18 @@ export class SkyViewer {
   disableTilt() { removeEventListener('deviceorientation', this._orient); this.tiltOn = false; this.tiltYaw = this.tiltPitch = 0 }
 
   dispose() {
-    cancelAnimationFrame(this._raf)
+    this._stopLoop?.()
     removeEventListener('resize', this._resize)
     removeEventListener('pointerdown', this._down); removeEventListener('pointermove', this._move)
     removeEventListener('pointerup', this._up); removeEventListener('pointercancel', this._up)
     removeEventListener('deviceorientation', this._orient)
     this.points?.geometry.dispose(); this.spikes?.geometry.dispose(); this.moonPoints?.geometry.dispose()
     this.renderer.dispose()
+    this.renderer.forceContextLoss()
   }
 
   _loop(now) {
-    this._raf = requestAnimationFrame(this._loop)
+    if (!this._reported) { this._reported = true; const i = { pixelRatio: +this.pixelRatio.toFixed(2), canvas: `${this.canvas.width}x${this.canvas.height}` }; probe.tier({ why: 'start', ...i }); probe.info(i) }
     const dt = Math.min(0.1, (now - this._last) / 1000)
     this._last = now
     // motion (twinkle, drifting dust) runs slower as the sleep timer calms the scene

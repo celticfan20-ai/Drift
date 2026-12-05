@@ -14,6 +14,7 @@ import { makeDeck } from './deck.js'
 import { SUN_DEG_PER_SEC } from '../drift/jupiter.js'
 import { sunAtSite } from '../../lib/astro/site.js'
 import { now as astroNow } from '../../lib/astro/clock.js'
+import { startLoop } from '../../lib/perf/power.js'
 
 const DEG = Math.PI / 180
 const R = 6378137 // planet radius (m). Must equal WGS84 equatorial radius: the clouds library measures camera height against WGS84, so any other radius desyncs it from the sphere intersections
@@ -176,7 +177,7 @@ export class JupiterLab {
     this.lutPromise.then(() => {
       if (this.disposed) return
       this._last = performance.now()
-      this._raf = requestAnimationFrame(this._loop)
+      this._stopLoop = startLoop(this._loop)
     }).catch((e) => { console.error(e); this.onStatus('atmosphere failed: ' + e.message) })
   }
 
@@ -305,7 +306,6 @@ export class JupiterLab {
 
   // ---- frame -------------------------------------------------------------
   _loop(nowMs) {
-    this._raf = requestAnimationFrame(this._loop)
     const dt = Math.min(0.1, (nowMs - this._last) / 1000)
     this._last = nowMs
     this.step(dt)
@@ -363,7 +363,7 @@ export class JupiterLab {
 
   dispose() {
     this.disposed = true
-    cancelAnimationFrame(this._raf)
+    this._stopLoop?.()
     window.removeEventListener('resize', this._resize)
     window.removeEventListener('pointerdown', this._onDown)
     window.removeEventListener('pointermove', this._onMove)

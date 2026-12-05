@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { SoundEngine } from './engine.js'
 import { SCAPES } from './scapes.js'
 import { IconSound } from '../ui/Icons.jsx'
+import { startLoop } from '../lib/perf/power.js'
 
 const KEY = 'drift.sound'
 export const readSoundPref = () => { try { return localStorage.getItem(KEY) } catch { return null } } // 'on' | 'off' | null
@@ -58,14 +59,11 @@ export function useSound({ scape, state, getListener, sleepGain = 1 }) {
   useEffect(() => { if (on) engineRef.current?.update(state) }, [on, state])
   useEffect(() => {
     if (!on) return
-    let raf
     const loop = () => {
-      raf = requestAnimationFrame(loop)
       const l = listenerRef.current?.()
       if (l) engineRef.current?.setListener(l.fwd, l.up)
     }
-    raf = requestAnimationFrame(loop)
-    return () => cancelAnimationFrame(raf)
+    return startLoop(loop, { fps: () => 20 }) // the listener only needs to turn smoothly, not at 60 Hz
   }, [on])
   useEffect(() => { engineRef.current?.setSleepGain(sleepGain) }, [sleepGain])
   useEffect(() => () => engineRef.current?.dispose(), [])

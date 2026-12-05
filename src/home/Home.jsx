@@ -3,6 +3,7 @@ import { navigate } from '../lib/router.js'
 import { sunAtSite, marsLocalTime, distanceFromEarth, now } from '../lib/astro/index.js'
 import { NightButton } from '../ui/Chrome.jsx'
 import { IconArrow, IconChevron } from '../ui/Icons.jsx'
+import { setPowerMode, usePowerMode } from '../lib/perf/power.js'
 import { setNightPref, setNightStrength, useNight } from '../ui/theme.jsx'
 import PlaceArt from './PlaceArt.jsx'
 import './home.css'
@@ -48,6 +49,7 @@ const SOON = [['Moon', 'moon'], ['Venus', 'venus'], ['Titan', 'titan'], ['Saturn
 export default function Home() {
   const t = useTick(15000)
   const night = useNight()
+  const power = usePowerMode()
   const earthKm = distanceFromEarth('mars', t).km
   const jupKm = distanceFromEarth('jupiter', t).km
   const sunOf = (s) => sunAtSite(s, t)
@@ -130,6 +132,15 @@ export default function Home() {
               ))}
             </div>
           </div>
+          <div className="row night-row">
+            <span><b>Frame rate</b><small>{power === 'saver' ? 'Battery saver: 20 fps, lighter clouds' : power === '60' ? 'Smooth 60: best when plugged in' : '30 fps: looks the same, runs cooler'}</small></span>
+            <div className="seg" role="group" aria-label="Frame rate">
+              {[['saver', 'Saver'], ['30', '30'], ['60', '60']].map(([k, l]) => (
+                <button key={k} className={power === k ? 'on' : ''} onClick={() => setPowerMode(k)}>{l}</button>
+              ))}
+            </div>
+          </div>
+          <button className="row" onClick={() => navigate('/perf')}><span><b>Performance test</b><small>Measure heat and battery use, copy a report</small></span><IconChevron /></button>
           <label className="row warm">
             <span><b>Warmth</b></span>
             <input type="range" min="0" max="1" step="0.05" value={night.strength} onChange={(e) => setNightStrength(Number(e.target.value))} aria-label="Night warmth" />

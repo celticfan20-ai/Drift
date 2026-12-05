@@ -10,6 +10,7 @@ import { IconBack, IconInfo, IconSound, IconRecenter } from '../../ui/Icons.jsx'
 import { IconButton, NightButton, useIdle, SheetGrab, Section, Readout } from '../../ui/Chrome.jsx'
 import './view.css'
 import './jupiterView.css'
+import { startLoop } from '../../lib/perf/power.js'
 
 const nf0 = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
 const nf1 = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 })
@@ -79,9 +80,10 @@ export default function JupiterView() {
   // Lightning: short additive glow bursts at fixed spots far below, now and then.
   useEffect(() => {
     if (new URLSearchParams(window.location.search).has('noflash')) return
-    let raf, timer
+    let timer
     const fl = place.lightning.map(() => ({ t0: -9, pulses: [] }))
     const trigger = () => {
+      if (document.hidden) { timer = setTimeout(trigger, 4000); return } // no flashes or thunder in the background
       const i = Math.floor(Math.random() * fl.length)
       const t = performance.now() / 1000
       const n = 1 + Math.floor(Math.random() * 3)
@@ -94,7 +96,6 @@ export default function JupiterView() {
     }
     timer = setTimeout(trigger, 3500)
     const loop = () => {
-      raf = requestAnimationFrame(loop)
       const v = viewerRef.current
       if (!v) return
       const t = performance.now() / 1000
@@ -111,8 +112,8 @@ export default function JupiterView() {
         if (p) el.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -50%) scale(${(78 * Math.PI) / 180 / v.fov})`
       })
     }
-    raf = requestAnimationFrame(loop)
-    return () => { cancelAnimationFrame(raf); clearTimeout(timer) }
+    const stopLoop = startLoop(loop)
+    return () => { stopLoop(); clearTimeout(timer) }
   }, [])
 
   const toggleTilt = async () => {
