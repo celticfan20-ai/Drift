@@ -6,6 +6,13 @@
 export const commonGlsl = /* glsl */ `
 precision highp float;
 precision highp sampler2D;
+precision highp sampler3D;
+uniform sampler3D uShapeTex;    // 128^3: R Perlin-Worley, GBA inverted Worley (round billows)
+uniform sampler3D uDetailTex;   // 32^3: inverted Worley octaves for edge erosion
+uniform sampler3D uWeatherTex;  // 128x128x16: cumulus / tower / large-scale noise; z = time (wraps)
+const float WPERIOD = 256.0;    // km the weather map repeats over
+const float SPERIOD = 16.0;     // km one tile of the shape texture covers
+const float DPERIOD = 2.4;      // km one tile of the detail texture covers
 
 uniform float uTime;
 uniform float uYaw;
@@ -124,18 +131,15 @@ void heroes(vec2 pp, out float cover, out float hgt) {
 
 // x: cumulus cover, y: tower height fraction (x19.5 km), z: how wide the column is
 vec3 weather(vec2 pp, float oct) {
-  // rotate and warp the lookup so the value-noise lattice never shows as boxy shapes
-  pp = mat2(0.866, -0.5, 0.5, 0.866) * pp;
-  pp += 7.0 * vec2(noise(vec3(pp * 0.035, 2.0)), noise(vec3(pp * 0.035, 8.0))) - 3.5;
-  // the weather map slowly morphs: the noise slides through its third dimension, so cover
-  // and towers grow and fade over minutes instead of only sliding sideways
-  float a = fbm(vec3(pp * 0.040, 11.0 + uTime * 0.004), min(oct, 3.0));
-  float m = fbm(vec3(pp * 0.010, 21.0), min(oct, 2.0));
-  float cu = smoothstep(0.40, 0.74, a * (0.5 + 0.95 * m));
-  float tn = fbm(vec3(pp * 0.021, 33.0 + uTime * 0.006), min(oct, 2.0));
+  // the weather map is baked: x,y wrap every 256 km and the third axis is time, so sliding through
+  // it makes cover and towers grow and fade over minutes instead of only sliding sideways
+  // (offset chosen so the start point sits in a gap between cloud masses)
+  vec4 W = texture(uWeatherTex, vec3((pp + vec2(43.0, 116.0)) / WPERIOD, uTime * 0.0009));
+  float cu = smoothstep(0.52, 0.84, W.r * (0.5 + 0.95 * W.b));
+  float tn = W.g;
   // towers breathe: each region rises and sinks on its own phase (period about 2 minutes)
   float breathe = 0.86 + 0.14 * sin(uTime * 0.05 + tn * 14.0);
-  float tw = smoothstep(0.50, 0.70, tn) * smoothstep(0.36, 0.62, m) * 0.8 * breathe;
+  float tw = smoothstep(0.50, 0.70, tn) * smoothstep(0.36, 0.62, W.b) * 0.8 * breathe;
   float hc, hh;
   heroes(pp, hc, hh);
   return vec3(max(cu, hc * 0.9), max(tw, hh), max(max(cu, hc), smoothstep(0.0, 0.4, max(tw, hh))));
@@ -163,8 +167,9 @@ float upperDensity(vec3 pw, float oct, float detOct, out float hn) {
   // shear scallops: a ripple travelling along the wind rolls the cloud edges, in the spirit of
   // the Kelvin-Helmholtz waves Juno sees where bands slide past each other
   q.z += 0.32 * sin(q.x * 1.15 + 2.5 * noise(vec3(q.xz * 0.08, 1.0)) + uTime * 0.12);
-  float det = ridge(fbm(q * 0.42 + vec3(0.0, uTime * 0.028, 0.0), detOct));
-  if (detOct > 1.5) det = 0.6 * det + 0.4 * ridge(fbm(q * 1.35 + vec3(3.7, 3.7 + uTime * 0.05, 3.7), detOct - 0.6));
+  vec4 sn = texture(uShapeTex, q / SPERIOD + vec3(0.0, uTime * 0.0017, 0.0));
+  float det = ridge(0.62 * sn.r + 0.38 * sn.g);
+  if (detOct > 1.5) det = 0.6 * det + 0.4 * ridge(texture(uDetailTex, q / DPERIOD + vec3(0.3, uTime * 0.02, 0.2)).g);
   // columns have rounded domes (widest low-mid, closing toward the top), eroded by the lumps
   float shapeW = w.z - h * h * 0.38 - h * 0.28;
   float d = shapeW * 1.7 + (det - 0.5) * (1.25 + 0.9 * h);

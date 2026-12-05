@@ -7,6 +7,7 @@ import { sunAtSite } from '../../../lib/astro/site.js'
 import { now as astroNow } from '../../../lib/astro/clock.js'
 import { startLoop, pixelCap, isSaver, getFpsCap } from '../../../lib/perf/power.js'
 import { probe } from '../../../lib/perf/probe.js'
+import { makeNoiseTextures } from './noiseTex.js'
 
 const DEG = Math.PI / 180
 const LAYER_ALTS = [42, 22, 12, 4.2, 2, -20, -50]
@@ -33,7 +34,11 @@ export class JupiterScene {
     this.pixelRatio = pixelCap(1.5)
     this.renderer.setPixelRatio(this.pixelRatio)
 
+    this.noise = makeNoiseTextures(this.renderer) // baked 3D cloud noise: generated once on the GPU
     this.uniforms = {
+      uShapeTex: { value: this.noise.shape },
+      uDetailTex: { value: this.noise.detail },
+      uWeatherTex: { value: this.noise.weather },
       uRes: { value: new THREE.Vector2(1, 1) },
       uTime: { value: 0 },
       uYaw: { value: 0 },
@@ -158,6 +163,7 @@ export class JupiterScene {
     window.removeEventListener('deviceorientation', this._onOrient)
     this.rt.forEach((t) => t?.dispose())
     this.shadowRT.dispose()
+    this.noise.dispose()
     this.particles.dispose()
     this.perf?.el.remove()
     this.renderer.dispose()
