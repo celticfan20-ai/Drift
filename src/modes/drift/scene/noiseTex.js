@@ -146,3 +146,31 @@ export function makeNoiseTextures(renderer) {
   out.bytes = 128 * 128 * 128 * 4 + 32 ** 3 * 4 + 128 * 128 * 16 * 4
   return out
 }
+
+// 64x64 tileable blue-noise tile (void-and-cluster style: repeatedly place the next rank at the
+// emptiest spot of a gaussian energy field). ~15 ms once; gives the ray jitter a spectrum that
+// the temporal blend turns into smooth gradients instead of grain.
+export function makeBlueNoise(THREE) {
+  const N = 64, n2 = N * N, sig2 = 2 * 1.9 * 1.9
+  const energy = new Float32Array(n2), rank = new Float32Array(n2), used = new Uint8Array(n2)
+  const kr = 6, ker = []
+  for (let dy = -kr; dy <= kr; dy++) for (let dx = -kr; dx <= kr; dx++) ker.push([dx, dy, Math.exp(-(dx * dx + dy * dy) / sig2)])
+  let seed = 1337
+  const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296)
+  let pick = Math.floor(rnd() * n2)
+  for (let r = 0; r < n2; r++) {
+    used[pick] = 1; rank[pick] = r / n2
+    const px = pick % N, py = (pick / N) | 0
+    for (const [dx, dy, w] of ker) energy[((py + dy + N) % N) * N + ((px + dx + N) % N)] += w
+    let best = 1e9, bi = 0
+    for (let i = 0; i < n2; i++) if (!used[i] && energy[i] < best) { best = energy[i]; bi = i }
+    pick = bi
+  }
+  const data = new Uint8Array(n2)
+  for (let i = 0; i < n2; i++) data[i] = Math.min(255, Math.floor(rank[i] * 256))
+  const tex = new THREE.DataTexture(data, N, N, THREE.RedFormat, THREE.UnsignedByteType)
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping
+  tex.minFilter = tex.magFilter = THREE.NearestFilter
+  tex.needsUpdate = true
+  return tex
+}

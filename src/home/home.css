@@ -64,3 +64,7 @@
 .seg button.on { background: color-mix(in srgb, var(--accent-jupiter) 18%, transparent); color: var(--accent-jupiter); }
 .warm input { width: 46%; accent-color: var(--accent-jupiter); }
 .h-foot { margin: var(--sp-6) 0 0; font-size: var(--fs-12); color: var(--text-3); line-height: 1.5; }
+
+/* Jupiter card opens the live Drift; the rendered panorama is a small secondary link */
+.pc-wrap { position: relative; }
+.pc-still { position: absolute; top: var(--sp-4); left: var(--sp-4); padding: 5px 10px; border-radius: var(--r-pill); font-size: var(--fs-12); color: var(--text-1); }

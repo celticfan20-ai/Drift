@@ -35,6 +35,7 @@ uniform float uPYaw;
 uniform float uPPitch;
 uniform float uPAlt;
 uniform float uPTime;
+uniform sampler2D uBlue;
 uniform sampler2D uHistC;
 uniform sampler2D uHistD;
 
@@ -97,7 +98,7 @@ void main() {
   float pix = 2.0 * th / uCRes.y;
   bool water = uWater > 0.5;
 
-  float jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))) + 0.61803398 * uFrame);
+  float jit = fract(texelFetch(uBlue, ivec2(gl_FragCoord.xy) & 63, 0).r + 0.61803398 * uFrame);
   float jit2 = fract(jit * 7.31 + 0.37);
 
   vec3 acc = vec3(0.0);
@@ -264,6 +265,15 @@ void main() {
       float hd = texture(uHistD, uvP).r;
       bool ok = tFirst < 1e3 ? (hd < 1e3 && abs(hd - expectD) < 0.35 * expectD + 1.0) : hd >= 1e3;
       if (cur.a < 0.2 || histC.a < 0.2) ok = true; // thin haze: depth is meaningless, just accumulate
+      // neighbourhood clamp: history may not stray from this frame's sample by more than the
+      // local spread of last frame's own neighbours (plus a floor for jitter noise), so a cloud
+      // that moved or changed colour sheds its ghost within a frame or two instead of smearing
+      vec2 px = 1.0 / vec2(textureSize(uHistC, 0));
+      vec4 n0 = texture(uHistC, uvP + vec2(px.x, 0.0)), n1 = texture(uHistC, uvP - vec2(px.x, 0.0));
+      vec4 n2 = texture(uHistC, uvP + vec2(0.0, px.y)), n3 = texture(uHistC, uvP - vec2(0.0, px.y));
+      vec4 mx = max(max(n0, n1), max(n2, n3)), mn = min(min(n0, n1), min(n2, n3));
+      vec4 tol = 0.16 + (mx - mn) * 1.0;
+      histC = clamp(histC, cur - tol, cur + tol);
       {
         wHist = ok ? 0.92 : 0.4;
       }
