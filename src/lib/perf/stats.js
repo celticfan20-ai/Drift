@@ -30,7 +30,7 @@ export function summarize(dts, { durationSec, sliceSec = 30, slices = null, gpu 
     longFrames: frames.filter((d) => d > 50).length,
     gpuAvgMs: g.length ? mean(g) : null,
     gpuP95Ms: g.length ? percentile(g, 95) : null,
-    sliceFps: slices ? slices.map((n, i) => n / (i === slices.length - 1 && durationSec % sliceSec ? durationSec % sliceSec : sliceSec)) : [],
+    sliceFps: slices ? sliceRates(slices, durationSec, sliceSec) : [],
   }
 }
 
@@ -40,4 +40,12 @@ export function throttleDrop(sliceFps) {
   const first = mean(sliceFps.slice(0, 2))
   const last = mean(sliceFps.slice(-2))
   return first > 0 ? (first - last) / first : null
+}
+
+// fps of each slice; a trailing slice shorter than 5 s is too noisy to show and is dropped
+function sliceRates(slices, durationSec, sliceSec) {
+  return slices.flatMap((n, i) => {
+    const len = i === slices.length - 1 ? durationSec - i * sliceSec : sliceSec
+    return len >= 5 ? [n / Math.min(len, sliceSec)] : []
+  })
 }
