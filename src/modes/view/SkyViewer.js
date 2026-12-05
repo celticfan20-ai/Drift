@@ -1,127 +1,18 @@
 import * as THREE from 'three'
 import { sunAtSite, earthFromSite, starsAtSite } from '../../lib/astro/index.js'
 import { planetsFromSite, moonsFromSite, galacticRowsAtSite } from '../../lib/astro/skyobjects.js'
+import { buildSky, DUST } from './marsSky.js'
+import { bgVert, bgFrag, fgFrag } from './skyShaders.js'
 
 const DEG = Math.PI / 180
 
-// The sky over a site, drawn from real ephemerides: a twilight gradient with the
-// Martian blue sunset glow around the Sun, the Sun's disc (true angular size),
-// stars at their real positions for this world's spin axis, and Earth.
+// The sky over a site, drawn from real ephemerides: a single-scattering Mars-dust sky (marsSky.js:
+// butterscotch day, the blue glow around the Sun, a long twilight), the Sun's disc (true angular
+// size), stars/planets/moons at their real positions for this world's spin axis, the Milky Way,
+// and a foreground of ground and layered ridgelines (a stand-in until real photo panoramas).
 // Azimuth is measured clockwise from north; yaw uses the same convention
 // (north = +z, east = +x). When a photo panorama is available it replaces the
 // plain ground; `headingDeg` is the compass bearing of the photo's centre.
-
-const bgVert = /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`
-const bgFrag = /* glsl */ `
-precision highp float;
-uniform vec2 uRes; uniform float uYaw, uPitch, uFov, uReveal, uTime;
-uniform vec3 uSun;          // unit vector toward the Sun
-uniform float uSunAlt;      // degrees
-uniform float uSunSize;     // angular diameter, radians
-uniform mat3 uGal;          // horizon frame -> galactic frame (x to the centre, z to the pole)
-uniform float uMW;          // Milky Way visibility 0..1 (from the sky's darkness)
-uniform vec4 uOcc[2];       // moons that may cross the Sun: xyz direction, w angular radius (rad)
-varying vec2 vUv;
-float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
-float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
-  return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y); }
-float h31(vec3 p){ p = fract(p * vec3(443.897, 441.423, 437.195)); p += dot(p, p.yzx + 19.19); return fract((p.x + p.y) * p.z); }
-float n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.0-2.0*f);
-  return mix(mix(mix(h31(i), h31(i+vec3(1,0,0)), f.x), mix(h31(i+vec3(0,1,0)), h31(i+vec3(1,1,0)), f.x), f.y),
-             mix(mix(h31(i+vec3(0,0,1)), h31(i+vec3(1,0,1)), f.x), mix(h31(i+vec3(0,1,1)), h31(i+vec3(1,1,1)), f.x), f.y), f.z); }
-float fbm3(vec3 p){ float a = 0.5, s = 0.0; for (int i = 0; i < 5; i++) { s += a * n3(p); p = p * 2.03 + vec3(1.7, 9.2, 3.1); a *= 0.5; } return s; }
-
-// The Milky Way, built in galactic coordinates: a thin disc brightest toward the centre in
-// Sagittarius (l = 0), a bulge, patchy structure (fbm), and the Great Rift, the dark dust lane
-// that splits the band from Cygnus (l ~ 80) down to the centre. Returns linear colour.
-vec3 milkyWay(vec3 rd){
-  vec3 g = uGal * rd;
-  float bd = degrees(asin(clamp(g.z, -1.0, 1.0)));
-  if (abs(bd) > 34.0) return vec3(0.0);
-  float ld = degrees(atan(g.y, g.x));                       // -180..180, 0 at the galactic centre
-  float aldeg = abs(ld);
-  float warp = (fbm3(g * 2.6) - 0.5) * 9.0;                 // the band is not a clean stripe
-  float b = bd + warp * 0.55;
-  float w = mix(8.5, 5.2, smoothstep(0.0, 100.0, aldeg));
-  float disc = exp(-pow(b / w, 2.0));
-  float lon = 0.30 + 0.70 * exp(-pow(ld / 58.0, 2.0)) + 0.14 * exp(-pow((ld - 78.0) / 20.0, 2.0)); // Sagittarius, Cygnus
-  float bulge = 1.35 * exp(-pow(ld / 26.0, 2.0) - pow(bd / 10.5, 2.0));
-  float clump = 0.45 + 0.9 * fbm3(g * 7.0 + 3.0);
-  float cloud = 1.0 - 0.55 * smoothstep(0.52, 0.78, fbm3(g * 11.0 + 9.0)) * disc;
-  float I = (disc * lon * clump + bulge * (0.7 + 0.5 * fbm3(g * 5.0))) * cloud;
-  // the Great Rift: lane a little north of the plane, rising toward the centre (the Dark Horse, Pipe Nebula)
-  float laneB = 0.8 + 4.2 * exp(-pow(ld / 16.0, 2.0));
-  float mask = smoothstep(-34.0, -8.0, ld) * (1.0 - smoothstep(75.0, 105.0, ld));
-  float lane = exp(-pow((bd + warp * 0.3 - laneB) / (2.2 + 1.6 * exp(-pow(ld / 18.0, 2.0))), 2.0));
-  lane *= mask * (0.45 + 0.75 * fbm3(g * 8.0 + 21.0));
-  I *= 1.0 - clamp(lane, 0.0, 1.0) * 0.82;
-  // unresolved stars: fine grain that follows the band
-  float grain = pow(h31(floor(g * 330.0)), 14.0) * 5.0;
-  I += grain * disc * 0.25 * (0.4 + lon);
-  // colour: warm old stars toward the centre, bluer young stars in the arms
-  vec3 warm = vec3(1.0, 0.82, 0.58), cool = vec3(0.7, 0.8, 1.0);
-  vec3 c = mix(cool, warm, clamp(exp(-pow(ld / 40.0, 2.0)) * 0.9 + bulge * 0.4, 0.0, 1.0));
-  return c * I;
-}
-
-void main(){
-  vec2 uv = vUv * 2.0 - 1.0; uv.x *= uRes.x / uRes.y;
-  float th = tan(uFov * 0.5);
-  vec3 fw = vec3(cos(uPitch) * sin(uYaw), sin(uPitch), cos(uPitch) * cos(uYaw));
-  vec3 rt = normalize(vec3(cos(uYaw), 0.0, -sin(uYaw)));
-  vec3 up = normalize(cross(fw, rt));
-  vec3 rd = normalize(fw + uv.x * th * rt + uv.y * th * up);
-
-  float day = smoothstep(-8.0, 8.0, uSunAlt);
-  float twil = smoothstep(-20.0, -2.0, uSunAlt) * (1.0 - smoothstep(2.0, 14.0, uSunAlt));
-  float h = max(rd.y, 0.0);
-  float cosSun = dot(rd, uSun);
-  float ang = acos(clamp(cosSun, -1.0, 1.0));
-
-  // butterscotch daytime sky (dust), darker overhead
-  vec3 dayHorizon = vec3(0.74, 0.52, 0.36), dayZenith = vec3(0.46, 0.33, 0.24);
-  vec3 sky = mix(dayHorizon, dayZenith, pow(h, 0.55)) * day;
-  // night: almost black with the faintest warm lift at the horizon
-  vec3 night = mix(vec3(0.012, 0.011, 0.016), vec3(0.002, 0.003, 0.008), pow(h, 0.4));
-  sky = mix(night, sky, day);
-  // the blue Martian sunset: a cool glow centred on the Sun, strongest when it is low
-  float blueAmt = (twil * 0.9 + (1.0 - twil) * 0.25 * day * smoothstep(40.0, 0.0, uSunAlt));
-  vec3 blue = vec3(0.16, 0.34, 0.78);
-  float halo = exp(-ang * 3.2) * 0.8 + exp(-ang * 9.0) * 0.9;
-  sky += blue * halo * blueAmt;
-  // warm horizon band on the sun side at twilight
-  sky += vec3(0.5, 0.26, 0.14) * twil * exp(-h * 9.0) * (0.25 + 0.75 * max(cosSun, 0.0)) * 0.55;
-  // the Milky Way, fading toward the horizon (haze) and with the brightening sky
-  if (uMW > 0.004 && rd.y > -0.02) sky += milkyWay(rd) * 0.085 * uMW * smoothstep(-0.02, 0.22, rd.y);
-  // the Sun itself
-  float r = uSunSize * 0.5;
-  float disc = smoothstep(r * 1.15, r * 0.85, ang) * step(-2.0, uSunAlt);
-  // a moon crossing the Sun is a dark disc in front of it
-  for (int i = 0; i < 2; i++) {
-    float rm = uOcc[i].w;
-    if (rm > 0.0) disc *= 1.0 - smoothstep(rm * 1.08, rm * 0.92, acos(clamp(dot(rd, uOcc[i].xyz), -1.0, 1.0)));
-  }
-  sky = mix(sky, vec3(1.0, 0.95, 0.88) * 3.0, disc);
-  sky += vec3(1.0, 0.86, 0.7) * exp(-max(ang - r, 0.0) * 40.0) * 0.5 * step(-2.0, uSunAlt);
-
-  // ground: dusty regolith, lit by the Sun, fading to the horizon colour
-  vec3 col = sky;
-  if (rd.y < 0.0) {
-    float lit = max(uSun.y, 0.0) * 0.8 + 0.12 * day;
-    vec3 g = vec3(0.36, 0.2, 0.12) * (0.25 + lit) * (0.78 + 0.34 * vnoise(rd.xz / max(abs(rd.y), 0.03) * 1.6) + 0.14 * vnoise(rd.xz / max(abs(rd.y), 0.03) * 7.0));
-    g = mix(g, vec3(0.004, 0.004, 0.006), 1.0 - day);
-    float fade = smoothstep(0.0, -0.12, rd.y);
-    vec3 horiz = sky * 0.9 + g * 0.1;
-    col = mix(horiz, g, fade);
-    col = mix(col, vec3(0.006, 0.005, 0.007), (1.0 - day) * fade);
-  }
-  col = col / (1.0 + col * 0.35);            // soft shoulder
-  col = pow(col, vec3(1.0 / 2.2));
-  col *= mix(0.82, 1.0, smoothstep(1.7, 0.4, length(vUv * 2.0 - 1.0)));
-  col += (hash(gl_FragCoord.xy + fract(uTime) * 91.0) - 0.5) * 0.012;
-  gl_FragColor = vec4(col * uReveal, 1.0);
-}
-`
 
 // ---- stars, planets, Earth: point sprites with per-object twinkle -------------------------------
 const starVert = /* glsl */ `
@@ -212,9 +103,10 @@ const starAlpha = (mag) => Math.min(1, 0.55 + 0.25 * (4.6 - mag))
 const BRIGHT_SPIKES = 15
 
 export class SkyViewer {
-  constructor(canvas, siteId) {
+  constructor(canvas, siteId, horizon = {}) {
     this.canvas = canvas
     this.siteId = siteId
+    this.horizon = horizon
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' })
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
     const gl = this.renderer.getContext()
@@ -241,9 +133,30 @@ export class SkyViewer {
       uReveal: { value: 0 }, uTime: { value: 0 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uSunAlt: { value: 0 }, uSunSize: { value: 0.006 },
       uGal: { value: new THREE.Matrix3() }, uMW: { value: 0 },
       uOcc: { value: [new THREE.Vector4(0, 1, 0, 0), new THREE.Vector4(0, 1, 0, 0)] },
+      uSkyLUT: { value: null }, uLutSize: { value: new THREE.Vector2(96, 64) }, uSunColor: { value: new THREE.Vector3(1, 0.95, 0.88) },
+    }
+    // baked sky table (half float so it can be filtered on any WebGL2 device); rebuilt when the Sun moves
+    this.lutTex = new THREE.DataTexture(new Uint16Array(96 * 64 * 4), 96, 64, THREE.RGBAFormat, THREE.HalfFloatType)
+    this.lutTex.minFilter = this.lutTex.magFilter = THREE.LinearFilter
+    this.lutTex.wrapS = this.lutTex.wrapT = THREE.ClampToEdgeWrapping
+    this.lutTex.generateMipmaps = false
+    this.bg.uSkyLUT.value = this.lutTex
+    this.lutAlt = null
+    const hz = this.horizon
+    const feats = [...(hz.features || [])].slice(0, 3)
+    const kinds = { bell: 0, mesa: 1, mound: 2 }
+    this.fg = {
+      ...Object.fromEntries(['uRes', 'uYaw', 'uPitch', 'uFov', 'uReveal', 'uTime', 'uSun', 'uSunAlt', 'uSkyLUT', 'uLutSize'].map((k) => [k, this.bg[k]])),
+      uGroundDirect: { value: new THREE.Vector3() }, uGroundAmbient: { value: new THREE.Vector3() },
+      uBeta: { value: DUST.tau0 / DUST.H }, uSeed: { value: hz.seed ?? 1 }, uRim: { value: new THREE.Vector2(...(hz.rim || [0.9, 0.5])) },
+      uFeat: { value: [0, 1, 2].map((i) => (feats[i] ? new THREE.Vector4(feats[i].az, feats[i].hw, feats[i].h, kinds[feats[i].kind] ?? 0) : new THREE.Vector4(0, 1, 0, 0))) },
+      uFeatLayer: { value: new THREE.Vector3(...[0, 1, 2].map((i) => (feats[i] ? feats[i].layer : -1))) },
+      uDust: { value: 1 },
     }
     this.bgScene = new THREE.Scene()
     this.bgScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ vertexShader: bgVert, fragmentShader: bgFrag, uniforms: this.bg, depthTest: false })))
+    this.fgScene = new THREE.Scene()
+    this.fgScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ vertexShader: bgVert, fragmentShader: fgFrag, uniforms: this.fg, depthTest: false, transparent: true })))
     this.bgCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)
 
     this.cam = new THREE.PerspectiveCamera(75, 1, 0.1, 10)
@@ -333,7 +246,8 @@ export class SkyViewer {
     const earth = earthFromSite(this.siteId, date)
     const planets = planetsFromSite(this.siteId, date)
     const stars = starsAtSite(this.siteId, date, { minAlt: -90, maxMag: 4.8 })
-    const lim = limitingMagnitude(sun.alt)
+    this._bakeSky(sun.alt)
+    const lim = this.skyModel.limMag // faintest visible star against this very sky (from its luminance)
     this.limMag = lim
     this.sky = { sun, earth, planets, date, objects: [], lim }
     const u = this.bg
@@ -389,6 +303,19 @@ export class SkyViewer {
     o.push({ id: 'earth', name: 'Earth', kind: 'earth', alt: earth.alt, az: earth.az, mag: earth.magnitude, vis: visibility(earth.magnitude, lim) * horizonFade(earth.alt), data: earth })
     this._updateMoons(date)
     this.reveal = Math.max(this.reveal, 0.001)
+  }
+
+  // Rebuild the baked sky table when the Sun has moved enough to matter (0.02 degrees); in place.
+  _bakeSky(alt) {
+    if (this.lutAlt !== null && Math.abs(alt - this.lutAlt) < 0.02) return
+    this.lutAlt = alt
+    const m = (this.skyModel = buildSky(alt))
+    const d = this.lutTex.image.data
+    for (let i = 0; i < m.lut.length; i++) d[i] = THREE.DataUtils.toHalfFloat(Math.min(60000, m.lut[i]))
+    this.lutTex.needsUpdate = true
+    this.bg.uSunColor.value.set(...m.sunColor)
+    this.fg.uGroundDirect.value.set(...m.groundDirect)
+    this.fg.uGroundAmbient.value.set(...m.groundAmbient)
   }
 
   // Phobos crosses the sky in ~4 hours, so moons are recomputed every frame from the running clock.
@@ -575,5 +502,6 @@ export class SkyViewer {
     this.renderer.render(this.bgScene, this.bgCam)
     this.renderer.autoClear = false
     this.renderer.render(this.starScene, this.cam)
+    this.renderer.render(this.fgScene, this.bgCam) // ground, ridgelines and dust cover anything below the horizon
   }
 }
