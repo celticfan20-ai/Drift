@@ -1,6 +1,8 @@
 import { lazy, Suspense } from 'react'
 import { usePath } from './lib/router.js'
 import Home from './home/Home.jsx'
+import StylePage from './ui/StylePage.jsx'
+import { NightVeil } from './ui/theme.jsx'
 import './base.css'
 
 // Each mode is its own chunk: Home stays light, and Three.js only loads
@@ -21,6 +23,14 @@ export default function App() {
   else if (path === '/drift') page = <DriftMode />
   else if (path === '/now') page = <NowMode />
   else if (path === '/drift-lab') page = <LabMode />
+  else if (path === '/style') page = <StylePage />
   else page = <Home />
-  return <Suspense fallback={<div className="boot" />}>{page}</Suspense>
+  return (
+    <>
+      <Suspense fallback={<div className="boot"><span className="loading-note">Descending…</span></div>}>
+        <div className="page" key={path}>{page}</div>
+      </Suspense>
+      <NightVeil />
+    </>
+  )
 }

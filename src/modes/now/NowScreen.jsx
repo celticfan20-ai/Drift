@@ -5,6 +5,9 @@ import {
 } from '../../lib/astro/index.js'
 import MoonDisc from './MoonDisc.jsx'
 import SkyHint from './SkyHint.jsx'
+import { navigate } from '../../lib/router.js'
+import { IconBack, IconChevron } from '../../ui/Icons.jsx'
+import { IconButton, NightButton } from '../../ui/Chrome.jsx'
 import './now.css'
 
 const nf0 = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
@@ -25,16 +28,16 @@ function useClock(ms) {
   return now
 }
 
-function Card({ children, why, label }) {
+function Card({ children, why, label, accent, i = 0 }) {
   const [open, setOpen] = useState(false)
   return (
-    <section className="now-card">
-      <div className="now-label">{label}</div>
+    <section className="now-card glass" style={{ '--accent': `var(--accent-${accent})`, '--i': i }}>
+      <div className="t-eyebrow">{label}</div>
       {children}
       {why && (
         <>
           <button className="now-why-btn" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-            {open ? 'Close' : 'Why?'}
+            <span>Why this number</span><IconChevron className="chev" />
           </button>
           <div className={`now-why ${open ? 'open' : ''}`}>
             <p>{why}</p>
@@ -72,17 +75,21 @@ export default function NowScreen() {
       <div className="now-stars" aria-hidden="true" />
       <div className="now-scroll">
         <header className="now-head">
-          <div className="now-kicker">RIGHT NOW</div>
-          <h1>In space, this moment</h1>
+          <div className="now-bar">
+            <IconButton label="Home" onClick={() => navigate('/')}><IconBack /></IconButton>
+            <NightButton />
+          </div>
+          <h1 className="t-display">In space, this moment</h1>
+          <p className="now-lede">Everything here is computed on your device, right now.</p>
         </header>
 
         <Card
-          label="Mars"
+          label="Mars" accent="mars" i={1}
           why="A Martian day, called a sol, lasts 24 hours 39 minutes 35 seconds — about 40 minutes longer than ours — so Mars clocks slowly slide away from Earth clocks. Rover teams keep their own time for each landing site."
         >
-          <div className="now-big now-mono">
+          <div className="now-big t-mono">
             {jezero.hours12}:{String(jezero.minutes).padStart(2, '0')}
-            <span className="now-sec">:{String(jezero.seconds).padStart(2, '0')} {jezero.hours < 12 ? 'AM' : 'PM'}</span>
+            <span className="now-sec unit">:{String(jezero.seconds).padStart(2, '0')} {jezero.hours < 12 ? 'AM' : 'PM'}</span>
           </div>
           <p className="now-line">
             in Jezero Crater · <b>Sol {nf0.format(jezero.sol)}</b> for Perseverance
@@ -93,13 +100,13 @@ export default function NowScreen() {
         </Card>
 
         <Card
-          label="The Moon"
+          label="The Moon" accent="moon" i={2}
           why="The Sun always lights half the Moon. What changes is how much of that lit half faces us as the Moon circles Earth, once every 29.5 days from one new moon to the next."
         >
           <div className="now-row">
             <MoonDisc percent={moon.percentIlluminated} waxing={moon.waxing} />
             <div>
-              <div className="now-big">{Math.round(moon.percentIlluminated)}% lit</div>
+              <div className="now-big t-mono">{Math.round(moon.percentIlluminated)}<span className="unit">% lit</span></div>
               <p className="now-line">{moon.name}</p>
               <p className="now-sub">{fullText}</p>
             </div>
@@ -107,24 +114,24 @@ export default function NowScreen() {
         </Card>
 
         <Card
-          label="Jupiter"
+          label="Jupiter" accent="jupiter" i={3}
           why={`Light travels about 300,000 km every second, so you always see Jupiter as it was a little while ago. Its distance from us swings between roughly 590 and 970 million km as the two planets circle the Sun at different speeds.`}
         >
-          <div className="now-big">{millions(jup.d.km)}</div>
+          <div className="now-big t-mono">{nf0.format(Math.round(jup.d.km / 1e6))}<span className="unit"> million km</span></div>
           <p className="now-line">away · its light left {formatDuration(jup.t.seconds)} ago</p>
         </Card>
 
         <Card
-          label="Voyager 1"
+          label="Voyager 1" accent="saturn" i={4}
           why="Voyager 1 launched in 1977 and entered interstellar space in August 2012. On 18 November 2026 NASA reported it reached one light-day from Earth. Shown as an estimate (≈) projected from NASA and JPL's published distances."
         >
-          <div className="now-big">≈ {billions(v1.km)}</div>
+          <div className="now-big t-mono">≈ {(v1.km / 1e9).toFixed(1)}<span className="unit"> billion km</span></div>
           <p className="now-line">from Earth · a radio signal takes ≈ {Math.round(v1.lightTime.hours)} hours</p>
           <p className="now-sub">Voyager 2 is ≈ {billions(v2.km)} away · ≈ {Math.round(v2.lightTime.hours)} hours</p>
         </Card>
 
         <Card
-          label={`Tonight from ${loc.isDefault ? loc.name : 'your sky'}`}
+          label={`Tonight from ${loc.isDefault ? loc.name : 'your sky'}`} accent="venus" i={5}
           why="The planets orbit the Sun in almost the same flat plane, so from Earth they all trace one arc across the sky — the same path the Sun and the Moon follow. That is why you find them lined up along it."
         >
           {sky.planets.length ? (

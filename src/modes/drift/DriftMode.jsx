@@ -3,6 +3,8 @@ import { JupiterScene } from './scene/JupiterScene.js'
 import { Ambience } from './audio/ambience.js'
 import { STATIONS, HOTSPOTS, atmosphereAt, sunStatus } from './jupiter.js'
 import { navigate } from '../../lib/router.js'
+import { IconBack, IconInfo, IconSound, IconRecenter, IconChevron } from '../../ui/Icons.jsx'
+import { IconButton, NightButton } from '../../ui/Chrome.jsx'
 import './drift.css'
 
 const HOTSPOT_IDS = ['sun', 'storm', 'grs', 'below', 'above']
@@ -149,7 +151,7 @@ export default function DriftMode() {
       {!started && (
         <div className="intro" onClick={begin}>
           <div className="intro-inner">
-            <div className="brand">DRIFT</div>
+            <div className="brand">Drift</div>
             <h1>Jupiter</h1>
             <p>Float in the clouds of the largest planet.</p>
             <div className="begin">Tap to begin · headphones on</div>
@@ -165,18 +167,11 @@ export default function DriftMode() {
               <div className="place-station">{moving ? 'Drifting…' : station.name}</div>
             </div>
             <div className="buttons">
-              <button onClick={() => navigate('/')} aria-label="Home">
-                ‹
-              </button>
-              <button className={curious ? 'on' : ''} onClick={() => { setCurious(!curious); setCard(null) }} aria-label="Curious mode">
-                <span className="glyph">i</span>
-              </button>
-              <button className={soundOn ? 'on' : ''} onClick={toggleSound} aria-label="Sound">
-                {soundOn ? '♪' : '–'}
-              </button>
-              <button className={tiltOn ? 'on' : ''} onClick={toggleTilt} aria-label="Tilt to look">
-                ⟲
-              </button>
+              <IconButton label="Home" onClick={() => navigate('/')}><IconBack /></IconButton>
+              <IconButton label="Curious mode" on={curious} onClick={() => { setCurious(!curious); setCard(null) }}><IconInfo /></IconButton>
+              <IconButton label={soundOn ? 'Sound off' : 'Sound on'} on={soundOn} onClick={toggleSound}><IconSound off={!soundOn} /></IconButton>
+              <IconButton label="Tilt to look" on={tiltOn} onClick={toggleTilt}><IconRecenter /></IconButton>
+              <NightButton />
             </div>
           </div>
 
@@ -228,7 +223,7 @@ export default function DriftMode() {
 
           <div className={`depth ${uiVisible ? 'show' : ''}`}>
             <button disabled={stationIndex === 0 || moving} onClick={() => go(-1)} aria-label="Rise">
-              ↑
+              <IconChevron style={{ transform: 'rotate(-90deg)' }} />
             </button>
             <div className="depth-track">
               {STATIONS.map((s, i) => (
@@ -236,7 +231,7 @@ export default function DriftMode() {
               ))}
             </div>
             <button disabled={stationIndex === STATIONS.length - 1 || moving} onClick={() => go(1)} aria-label="Descend">
-              ↓
+              <IconChevron style={{ transform: 'rotate(90deg)' }} />
             </button>
           </div>
         </>

@@ -1,0 +1,13 @@
+.sty { position: fixed; inset: 0; overflow-y: auto; background: var(--ink); user-select: text; -webkit-user-select: text; }
+.sty-col { max-width: 560px; margin: 0 auto; padding: calc(var(--safe-top) + var(--sp-3)) var(--gutter) calc(var(--safe-bottom) + var(--sp-8)); }
+.sty-bar { display: flex; justify-content: space-between; }
+.sty h2 { margin: var(--sp-7) 0 var(--sp-3); font-size: var(--fs-20); font-weight: 400; color: var(--accent-jupiter); }
+.sty-row { display: flex; align-items: baseline; gap: var(--sp-4); padding: var(--sp-2) 0; border-top: 1px solid var(--hairline); }
+.sty-row > :first-child { width: 64px; flex: none; font-size: var(--fs-12); }
+.sty-swatches { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--sp-3); }
+.sty-swatches span { display: block; height: 40px; border-radius: var(--r-1); border: 1px solid var(--hairline-strong); margin-bottom: 6px; }
+.sty-swatches b { display: block; font-weight: 500; font-size: var(--fs-14); }
+.sty-swatches small { color: var(--text-2); font-size: var(--fs-12); }
+.sty-scale { display: flex; align-items: flex-end; gap: var(--sp-3); margin-bottom: var(--sp-3); }
+.sty-scale span { background: var(--accent-jupiter); display: block; }
+.sty-icons { display: flex; flex-wrap: wrap; gap: var(--sp-3); }

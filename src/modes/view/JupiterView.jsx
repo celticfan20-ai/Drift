@@ -5,16 +5,14 @@ import { atmosphereAt, HOTSPOTS } from '../drift/jupiter.js'
 import { Ambience } from '../drift/audio/ambience.js'
 import { now as astroNow, sunAtSite, sunEvents, formatSolar12, sunWords } from '../../lib/astro/index.js'
 import { PanoramaViewer } from './PanoramaViewer.js'
+import { IconBack, IconInfo, IconSound, IconRecenter } from '../../ui/Icons.jsx'
+import { IconButton, NightButton, useIdle, SheetGrab, Section, Readout } from '../../ui/Chrome.jsx'
 import './view.css'
 import './jupiterView.css'
 
 const nf0 = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
 const nf1 = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 })
 const userTime = (d) => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
-
-function Tag({ kind }) {
-  return <span className={`v-tag ${kind.toLowerCase()}`}>{kind}</span>
-}
 
 // 4096 where the device can hold it comfortably, otherwise 2048.
 function pickSize(maxTex) {
@@ -33,12 +31,12 @@ export default function JupiterView() {
   const [ready, setReady] = useState(false)
   const [failed, setFailed] = useState(false)
   const [sheet, setSheet] = useState('closed')
-  const [tab, setTab] = useState('now')
   const [curious, setCurious] = useState(false)
   const [sound, setSound] = useState(false)
   const [tiltOn, setTiltOn] = useState(false)
   const [card, setCard] = useState(null)
   const [, tick] = useState(0)
+  const idle = useIdle(4000, sheet === 'open' || !!card)
 
   useEffect(() => {
     const v = new PanoramaViewer(canvasRef.current, place)
@@ -125,68 +123,53 @@ export default function JupiterView() {
   const go = (s) => { viewerRef.current.lookAt(s.yaw, s.pitch); setCard(s); setSheet('closed') }
 
   return (
-    <div className="v-root">
+    <div className={`v-root ${idle ? 'idle' : ''}`} style={{ '--accent': 'var(--accent-jupiter)' }}>
       <canvas ref={canvasRef} className="v-canvas" />
-      {place.lightning.map((s, i) => (
+      {place.lightning.map((_, i) => (
         <div key={i} className="jv-flash" ref={(el) => (flashRefs.current[i] = el)} />
       ))}
-      {!ready && !failed && <div className="jv-loading"><span>Descending…</span></div>}
-      {failed && <div className="jv-loading"><span>The image could not be loaded.</span></div>}
+      <div className="v-scrim" />
+      {!ready && !failed && <div className="jv-loading"><span className="loading-note">Descending…</span></div>}
+      {failed && <div className="jv-loading"><span className="loading-note">The image could not be loaded.</span></div>}
 
       <div className="v-top">
-        <div>
-          <div className="v-place">{place.name}</div>
-          <div className="v-time">{place.line} <span className="v-dot">·</span> {sun.state}</div>
+        <div className="v-bar">
+          <IconButton label="Home" onClick={() => navigate('/')}><IconBack /></IconButton>
+          <div className="v-buttons">
+            <IconButton label="Things to look for" on={curious} onClick={() => { setCurious(!curious); setSheet(curious ? 'closed' : 'open') }}><IconInfo /></IconButton>
+            <IconButton label={sound ? 'Sound off' : 'Sound on'} on={sound} onClick={toggleSound}><IconSound off={!sound} /></IconButton>
+            <IconButton label="Tilt to look" on={tiltOn} onClick={toggleTilt}><IconRecenter /></IconButton>
+            <NightButton />
+          </div>
         </div>
-        <div className="v-buttons">
-          <button onClick={() => navigate('/')} aria-label="Home">‹</button>
-          <button className={curious ? 'on' : ''} onClick={() => { setCurious(!curious); setSheet(curious ? 'closed' : 'open'); setTab('look') }} aria-label="Things to look for"><span className="glyph">i</span></button>
-          <button className={sound ? 'on' : ''} onClick={toggleSound} aria-label="Sound">♪</button>
-          <button className={tiltOn ? 'on' : ''} onClick={toggleTilt} aria-label="Tilt to look">⟲</button>
-        </div>
+        <h1 className="v-place t-display">{place.name}</h1>
+        <div className="v-time t-mono">{place.line} <span className="v-dot">·</span> {sun.state}</div>
       </div>
 
       {card && (
-        <div className="v-card" onClick={() => setCard(null)}>
-          <div className="v-card-title">{card.title}</div>
+        <div className="v-card glass" onClick={() => setCard(null)}>
+          <div className="v-card-title t-display">{card.title}</div>
           <div className="v-card-body">{card.note}</div>
         </div>
       )}
 
-      <div className={`v-sheet ${sheet}`}>
-        <button className="v-grab" onClick={() => setSheet(sheet === 'open' ? 'closed' : 'open')} aria-label="Toggle details">
-          <span className="v-grab-bar" />
-        </button>
+      <div className={`v-sheet glass ${sheet}`}>
+        <SheetGrab open={sheet === 'open'} setOpen={(o) => setSheet(o ? 'open' : 'closed')} />
         {sheet === 'open' && (
           <div className="v-body">
-            <div className="v-tabs">
-              {[['now', 'Now'], ['look', 'Look for'], ['about', 'About']].map(([id, t]) => (
-                <button key={id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{t}</button>
-              ))}
-            </div>
-            {tab === 'now' && (
-              <>
-                <div className="v-row">
-                  <div className="v-row-head"><span className="v-row-label">Altitude</span><Tag kind="TYPICAL" /></div>
-                  <div className="v-row-body">≈ {alt} km above the 1-bar level (the usual “cloud-top” reference)</div>
-                  <div className="v-sub">{place.station.caption}</div>
-                </div>
-                <div className="v-row">
-                  <div className="v-row-head"><span className="v-row-label">Air here</span><Tag kind="TYPICAL" /></div>
-                  <div className="v-row-body">{nf1.format(atm.pressureBar)} bar · {nf0.format(atm.tempC)} °C ({nf0.format(atm.tempF)} °F) · winds ≈ {nf0.format(atm.windMph)} mph</div>
-                  <div className="v-sub">A Galileo-probe-like profile, not a live reading from this spot.</div>
-                </div>
-                <div className="v-row">
-                  <div className="v-row-head"><span className="v-row-label">Sun</span><Tag kind="LIVE" /></div>
-                  <div className="v-row-body">{sunWords(sun.alt, sun.az)}</div>
-                  {next.map(([name, e]) => (
-                    <div key={name} className="v-sub">{name} at the Great Red Spot’s latitude: {formatSolar12(e.solarHours)} Jupiter time · {userTime(e.date)} your time</div>
-                  ))}
-                  <div className="v-sub">The picture shows golden hour, the one time of day rendered so far.</div>
-                </div>
-              </>
-            )}
-            {tab === 'look' && (
+            <Section title="Here">
+              <Readout label="Altitude" tag="TYPICAL" sub={place.station.caption}>
+                <span className="t-mono">≈ {alt}<span className="unit"> km</span></span> above the 1-bar level
+              </Readout>
+              <Readout label="Air" tag="TYPICAL" sub="A Galileo-probe-like profile, not a live reading from this spot.">
+                <span className="t-mono">{nf1.format(atm.pressureBar)}<span className="unit"> bar</span> · {nf0.format(atm.tempC)}<span className="unit"> °C</span> · {nf0.format(atm.windMph)}<span className="unit"> mph</span></span>
+              </Readout>
+            </Section>
+
+            <Section title="Sky now">
+              <Readout label="Sun" tag="LIVE" sub={`${next.map(([name, e]) => `${name} ${formatSolar12(e.solarHours)} Jupiter time · ${userTime(e.date)} your time`).join('  ·  ')}. The picture shows golden hour, the one time of day rendered so far.`}>
+                {sunWords(sun.alt, sun.az)}
+              </Readout>
               <div className="v-list">
                 {spots.map((s) => (
                   <button key={s.id} className="v-look" onClick={() => go(s)}>
@@ -194,15 +177,14 @@ export default function JupiterView() {
                   </button>
                 ))}
               </div>
-            )}
-            {tab === 'about' && (
-              <div className="v-about">
-                <p>{place.about}</p>
-                <p className="v-sub">{place.credit}</p>
-                <p className="v-sub">Lightning flashes and thunder are added live on top of the still image. LIVE values come from the real Jupiter rotation and Sun position; TYPICAL values are long-term averages.</p>
-                <button className="v-chip" onClick={() => navigate('/drift')}>Try the real-time version (Drift)</button>
-              </div>
-            )}
+            </Section>
+
+            <Section title="Why it looks like this">
+              <p>{place.about}</p>
+              <p className="v-small">{place.credit}</p>
+              <p className="v-small">Lightning flashes and thunder are added live on top of the still image. Live values come from the real Jupiter rotation and Sun position; typical values are long-term averages.</p>
+              <button className="v-chip" onClick={() => navigate('/drift')}>Try the real-time version (Drift)</button>
+            </Section>
           </div>
         )}
       </div>

@@ -71,3 +71,12 @@ per-column edge colour fill; `SkyViewer.js` draws the computed sky.
 - **C (in progress):** Jupiter View from pre-rendered Blender panoramas (hero golden-hour image done; 4 stations x 4 times of day = batch to run on a GPU PC, see `render/README.md`).
 - **D:** Venus, Titan, Saturn.
 - **E:** Daily postcard.
+
+## Design system ("an observatory at night")
+
+- **Tokens**: `src/styles/tokens.css` (imported once from `src/main.jsx`) holds fonts, type scale, colours, glass, spacing (4/8), radius (8/16/24), shadow/glow and motion (200/400/800 ms, one easing). No hardcoded fonts/colours in the shell; scenes are untouched.
+- **Fonts** (self-hosted, `@fontsource`): Instrument Serif (display, place names, section titles), Geist 400/500 (UI/body), Geist Mono (live numbers, tabular).
+- **Colour**: ink `#07080c`; text `#f1e9da` / `#aba59c` / `#8a867e` (all AA); per-place accents (Jupiter `#e0a96d`, Mars `#c8673f`, Moon, Venus, Titan, Saturn) used only for small details via `--accent`.
+- **Night mode**: `src/ui/theme.jsx`; auto after 9 pm local, toggle overrides, `localStorage` (`drift.night`, `drift.night.strength`). Retints UI tokens and multiplies a warm veil over scenes (strength adjustable in Home → More).
+- **Shared UI**: `src/ui/Icons.jsx` (one SVG set), `src/ui/Chrome.jsx` (glass 44px buttons, auto-fading chrome, sheet handle, Section/Readout). `/style` shows every token.
+- Mars card art is generated from the real Sun altitude/azimuth (`src/home/PlaceArt.jsx`).

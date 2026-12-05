@@ -1,11 +1,15 @@
 import { useEffect, useState } from 'react'
 import { navigate } from '../lib/router.js'
 import { sunAtSite, marsLocalTime, distanceFromEarth, now } from '../lib/astro/index.js'
+import { NightButton } from '../ui/Chrome.jsx'
+import { IconArrow, IconChevron } from '../ui/Icons.jsx'
+import { setNightPref, setNightStrength, useNight } from '../ui/theme.jsx'
+import PlaceArt from './PlaceArt.jsx'
 import './home.css'
 
-// Home: windows into other worlds. Every "live" line is computed now from real
-// ephemerides (src/lib/astro). Clocks show local MEAN solar time (the mission
-// convention, same as Right Now); Day/Night comes from the real Sun position. Photo cards for Mars wait for NASA panoramas.
+// Home: windows into other worlds. Every live line is computed now from real
+// ephemerides (src/lib/astro). Mars clocks show local MEAN solar time (mission
+// convention, same as Right Now); Day/Night comes from the real Sun position.
 function useTick(ms) {
   const [t, setT] = useState(() => now())
   useEffect(() => {
@@ -16,76 +20,124 @@ function useTick(ms) {
 }
 
 const million = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
+const userClock = (d) => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
 
-function Card({ onClick, image, tone, kicker, title, line, soon, tag }) {
-  const Tag = onClick ? 'button' : 'div'
+function Art({ place, sun }) {
+  return place.image
+    ? <img className="art" src={place.image} alt="" loading="lazy" />
+    : <PlaceArt site={place.site} sun={sun} />
+}
+
+function PlaceCard({ place, sun, i, hero, line, onOpen }) {
   return (
-    <Tag className={`h-card ${soon ? 'soon' : ''} ${tone || ''}`} onClick={onClick}>
-      {image && <img className="h-img" src={image} alt="" loading="lazy" />}
-      <div className="h-shade" />
-      <div className="h-text">
-        {kicker && <div className="h-kicker">{kicker}</div>}
-        <div className="h-title">{title}</div>
-        <div className="h-line">{line}</div>
+    <button className={`pc ${hero ? 'hero' : ''}`} style={{ '--accent': `var(--accent-${place.world})`, '--i': i }} onClick={onOpen}>
+      <Art place={place} sun={sun} />
+      <div className="pc-shade" />
+      <div className="pc-text">
+        <div className="t-eyebrow">{hero ? 'Best view right now' : place.world === 'mars' ? 'Mars' : 'Jupiter'}</div>
+        <div className="pc-name t-display">{place.title}</div>
+        <div className="pc-line t-mono">{line}</div>
       </div>
-      {tag && <div className="h-tag">{tag}</div>}
-    </Tag>
+      <div className="pc-state glass t-mono"><span className="dot" />{sun.state}</div>
+    </button>
   )
 }
 
+const SOON = [['Moon', 'moon'], ['Venus', 'venus'], ['Titan', 'titan'], ['Saturn', 'saturn']]
+
 export default function Home() {
   const t = useTick(15000)
-  const jez = sunAtSite('jezero', t)
-  const gal = sunAtSite('gale', t)
-  const jup = sunAtSite('jupiter', t)
+  const night = useNight()
   const earthKm = distanceFromEarth('mars', t).km
+  const jupKm = distanceFromEarth('jupiter', t).km
+  const sunOf = (s) => sunAtSite(s, t)
+
+  const places = [
+    { id: 'jupiter', world: 'jupiter', site: 'jupiter', title: 'Among Jupiter’s clouds', image: '/home/jupiter.webp', path: '/view/jupiter' },
+    { id: 'jezero', world: 'mars', site: 'jezero', title: 'Jezero Crater', path: '/view/jezero' },
+    { id: 'gale', world: 'mars', site: 'gale', title: 'Gale Crater', path: '/view/gale' },
+  ].map((p) => ({ ...p, sun: sunOf(p.site) }))
+
+  // best view now: the Sun low over the horizon beats full day beats night
+  const rank = (p) => (p.sun.state === 'Golden hour' ? 0 : p.sun.state === 'Twilight' ? 1 : p.sun.state === 'Day' ? 2 : 3)
+  const best = [...places].sort((a, b) => rank(a) - rank(b) || (a.id === 'jupiter' ? -1 : 1))[0]
+  const rest = places.filter((p) => p !== best)
+
+  const lineFor = (p) => {
+    if (p.world === 'jupiter') {
+      const a = Math.round(p.sun.alt)
+      return `Sun ${a >= 0 ? `${a}° above the clouds` : `${-a}° below the clouds`} · ${million.format(Math.round(jupKm / 1e6))} million km away`
+    }
+    const m = marsLocalTime(p.site, t).text12
+    const a = Math.round(p.sun.alt)
+    return `${m} · Sun ${a >= 0 ? `${a}° up` : `${-a}° below`}`
+  }
+  const heroLine = best.world === 'jupiter'
+    ? lineFor(best)
+    : `Sun ${Math.round(best.sun.alt)}° ${best.sun.alt >= 0 ? 'above the horizon' : 'below the horizon'} · ${million.format(Math.round(earthKm / 1e6))} million km away`
 
   return (
     <div className="home">
-      <header className="h-head">
-        <div className="h-brand">Drift</div>
-        <div className="h-sub">Windows into other worlds, in real time.</div>
-      </header>
+      <div className="home-stars" aria-hidden="true" />
+      <div className="home-col">
+        <header className="h-head" style={{ '--i': 0 }}>
+          <div>
+            <h1 className="h-brand t-display">Drift</h1>
+            <p className="h-sub">Windows into other worlds, in real time.</p>
+            <div className="h-clock t-mono">{userClock(t)} <span className="unit">your time</span></div>
+          </div>
+          <NightButton />
+        </header>
 
-      <Card
-        onClick={() => navigate('/view/jupiter')}
-        image="/home/jupiter.webp"
-        kicker="View · Jupiter"
-        title="Among Jupiter’s clouds"
-        line={`Over the Great Red Spot’s latitude · ${jup.state}`}
-        tag="Rendered"
-      />
-      <Card
-        onClick={() => navigate('/view/jezero')}
-        tone="mars"
-        kicker="View · Mars"
-        title="Jezero Crater"
-        line={`${marsLocalTime('jezero', t).text12} · ${jez.state}`}
-        tag="Perseverance"
-      />
-      <Card
-        onClick={() => navigate('/view/gale')}
-        tone="mars2"
-        kicker="View · Mars"
-        title="Gale Crater"
-        line={`${marsLocalTime('gale', t).text12} · ${gal.state}`}
-        tag="Curiosity"
-      />
-      <Card
-        onClick={() => navigate('/now')}
-        tone="now"
-        kicker="Right now"
-        title="What’s happening up there"
-        line={`Mars clock ${marsLocalTime('jezero', t).text12} · Mars is ${million.format(Math.round(earthKm / 1e6))} million km away`}
-      />
+        <PlaceCard hero place={best} sun={best.sun} i={1} line={heroLine} onOpen={() => navigate(best.path)} />
 
-      <div className="h-soon-label">Coming soon</div>
-      {['Moon', 'Venus', 'Titan', 'Saturn'].map((n) => (
-        <Card key={n} soon title={n} line="Coming soon" />
-      ))}
-      <button className="h-lab" onClick={() => navigate('/drift')}>Drift · real-time Jupiter clouds (wind down)</button>
-      <button className="h-lab" onClick={() => navigate('/drift-lab')}>Lab · Jupiter clouds experiment</button>
-      <div className="h-foot">Times are computed live from NASA/JPL-style ephemerides. Photos: NASA/JPL.</div>
+        <section className="h-grid">
+          {rest.map((p, k) => (
+            <PlaceCard key={p.id} place={p} sun={p.sun} i={2 + k} line={lineFor(p)} onOpen={() => navigate(p.path)} />
+          ))}
+        </section>
+
+        <button className="h-now glass" style={{ '--i': 4, '--accent': 'var(--accent-mars)' }} onClick={() => navigate('/now')}>
+          <div>
+            <div className="t-eyebrow">Right now</div>
+            <div className="h-now-line t-mono">{marsLocalTime('jezero', t).text12} <span className="unit">on Mars</span></div>
+            <div className="h-now-sub">Mars is {million.format(Math.round(earthKm / 1e6))} million km away</div>
+          </div>
+          <IconArrow />
+        </button>
+
+        <section className="h-soon" style={{ '--i': 5 }}>
+          <h2 className="h-h2 t-display">Coming soon</h2>
+          <ul>
+            {SOON.map(([n, k]) => (
+              <li key={k}>
+                <span className={`disc ${k}`} style={{ '--accent': `var(--accent-${k})` }} />
+                <span>{n}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="h-more" style={{ '--i': 6 }}>
+          <h2 className="h-h2 t-display">More</h2>
+          <button className="row" onClick={() => navigate('/drift')}><span><b>Drift</b><small>Real-time Jupiter clouds, wind down</small></span><IconChevron /></button>
+          <button className="row" onClick={() => navigate('/drift-lab')}><span><b>Lab</b><small>Jupiter clouds experiment</small></span><IconChevron /></button>
+          <div className="row night-row">
+            <span><b>Night mode</b><small>Red light for dark rooms · auto after 9 pm</small></span>
+            <div className="seg" role="group" aria-label="Night mode">
+              {['auto', 'on', 'off'].map((p) => (
+                <button key={p} className={night.pref === p ? 'on' : ''} onClick={() => setNightPref(p)}>{p}</button>
+              ))}
+            </div>
+          </div>
+          <label className="row warm">
+            <span><b>Warmth</b></span>
+            <input type="range" min="0" max="1" step="0.05" value={night.strength} onChange={(e) => setNightStrength(Number(e.target.value))} aria-label="Night warmth" />
+          </label>
+        </section>
+
+        <p className="h-foot">Times are computed live from NASA/JPL-style ephemerides. Photos: NASA/JPL.</p>
+      </div>
     </div>
   )
 }

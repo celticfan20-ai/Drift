@@ -1,12 +1,6 @@
 import NowScreen from './NowScreen.jsx'
-import { navigate } from '../../lib/router.js'
 
-// Route wrapper: NowScreen itself has no routing.
+// Route wrapper: NowScreen itself carries its own header and back button.
 export default function NowMode() {
-  return (
-    <>
-      <NowScreen />
-      <button className="now-close" onClick={() => navigate('/')} aria-label="Home">Home</button>
-    </>
-  )
+  return <NowScreen />
 }

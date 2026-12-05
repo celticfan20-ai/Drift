@@ -1,7 +1,6 @@
-.lab { position: fixed; inset: 0; background: #000; color: rgba(255,246,232,.9); font-family: -apple-system, system-ui, sans-serif; overflow: hidden; touch-action: none; }
+.lab { position: fixed; inset: 0; background: var(--ink); color: var(--text-1); overflow: hidden; touch-action: none; }
 .lab-canvas { position: absolute; inset: 0; display: block; touch-action: none; }
-.lab-top { position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: center; justify-content: space-between; padding: calc(env(safe-area-inset-top) + 14px) 16px 0; pointer-events: none; }
-.lab-top button { pointer-events: auto; font: inherit; font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: rgba(255,240,220,.75); background: rgba(20,14,10,.45); border: 1px solid rgba(255,235,210,.18); border-radius: 999px; padding: 8px 14px; cursor: pointer; }
-.lab-top button.on { color: #fff; border-color: rgba(255,220,170,.55); }
-.lab-title { font-size: 11px; letter-spacing: .3em; text-transform: uppercase; color: rgba(255,240,220,.5); }
-.lab-perf { position: absolute; left: 12px; bottom: calc(env(safe-area-inset-bottom) + 12px); font: 11px/1.45 ui-monospace, Menlo, monospace; color: #cfe; background: rgba(0,0,0,.55); padding: 6px 8px; border-radius: 6px; pointer-events: none; }
+.lab-top { position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: center; justify-content: space-between; padding: calc(var(--safe-top) + var(--sp-3)) var(--gutter) 0; pointer-events: none; }
+.lab-top .ibtn { pointer-events: auto; }
+.lab-title { font-family: var(--font-display); font-style: italic; font-size: var(--fs-16); color: var(--text-2); }
+.lab-perf { position: absolute; left: 12px; bottom: calc(var(--safe-bottom) + 12px); font: var(--fs-12)/1.45 var(--font-mono); color: var(--text-1); background: var(--glass-strong); padding: 6px 8px; border-radius: var(--r-1); pointer-events: none; }

@@ -6,27 +6,13 @@ import {
   distanceFromEarth, lightTime, formatDuration, formatSolar12, sunWords, compassWord,
 } from '../../lib/astro/index.js'
 import { SkyViewer } from './SkyViewer.js'
+import { IconBack, IconInfo, IconRecenter } from '../../ui/Icons.jsx'
+import { IconButton, NightButton, useIdle, SheetGrab, Section, Readout } from '../../ui/Chrome.jsx'
 import './view.css'
 
 const DAY_MS = 88775244 // one Mars sol in ms
 const nf0 = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
 const userTime = (d) => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
-
-function Tag({ kind }) {
-  return <span className={`v-tag ${kind.toLowerCase()}`}>{kind}</span>
-}
-
-function Row({ label, kind, children }) {
-  return (
-    <div className="v-row">
-      <div className="v-row-head">
-        <span className="v-row-label">{label}</span>
-        <Tag kind={kind} />
-      </div>
-      <div className="v-row-body">{children}</div>
-    </div>
-  )
-}
 
 export default function ViewMode({ placeId }) {
   const place = MARS_PLACES[placeId]
@@ -36,10 +22,10 @@ export default function ViewMode({ placeId }) {
   const [offset, setOff] = useState(0)
   const [, tick] = useState(0)
   const [sheet, setSheet] = useState('closed') // closed | open
-  const [tab, setTab] = useState('now')
-  const [curious, setCurious] = useState(false)
+    const [curious, setCurious] = useState(false)
   const [tiltOn, setTiltOn] = useState(false)
   const [card, setCard] = useState(null)
+  const idle = useIdle(4000, sheet === 'open' || !!card)
 
   const moment = astroNow()
 
@@ -100,7 +86,7 @@ export default function ViewMode({ placeId }) {
   if (!place) {
     return (
       <div className="v-missing">
-        <button onClick={() => navigate('/')}>‹ Home</button>
+        <button onClick={() => navigate('/')}>Home</button>
         <p>No such place yet.</p>
       </div>
     )
@@ -125,9 +111,11 @@ export default function ViewMode({ placeId }) {
   const goLook = (l) => { viewerRef.current.lookAt(l.az, Math.max(l.alt, 3)); setCard(l); setSheet('closed') }
   const sliderVal = Math.round((offset / DAY_MS) * 100)
 
+  const short = place.name.split(' ')[0]
   return (
-    <div className="v-root">
+    <div className={`v-root ${idle ? 'idle' : ''}`} style={{ '--accent': 'var(--accent-mars)' }}>
       <canvas ref={canvasRef} className="v-canvas" />
+      <div className="v-scrim" />
 
       {['sun', 'earth'].map((id) => (
         <button key={id} ref={(el) => (pinRefs.current[id] = el)} className={`v-pin ${curious || sheet === 'open' ? 'show' : ''} ${id}`} onClick={() => setCard(looks.find((l) => l.id === id))}>
@@ -137,92 +125,73 @@ export default function ViewMode({ placeId }) {
       ))}
 
       <div className="v-top">
-        <div>
-          <div className="v-place">{place.name}</div>
-          <div className="v-time">
-            {lm.text12} <span className="v-dot">·</span> {sun.state}
+        <div className="v-bar">
+          <IconButton label="Home" onClick={() => navigate('/')}><IconBack /></IconButton>
+          <div className="v-buttons">
+            <IconButton label="Show what to look for" on={curious} onClick={() => setCurious(!curious)}><IconInfo /></IconButton>
+            <IconButton label="Tilt to look" on={tiltOn} onClick={toggleTilt}><IconRecenter /></IconButton>
+            <NightButton />
           </div>
         </div>
-        <div className="v-buttons">
-          <button onClick={() => navigate('/')} aria-label="Home">‹</button>
-          <button className={curious ? 'on' : ''} onClick={() => setCurious(!curious)} aria-label="Show what to look for"><span className="glyph">i</span></button>
-          <button className={tiltOn ? 'on' : ''} onClick={toggleTilt} aria-label="Tilt to look">⟲</button>
-        </div>
+        <h1 className="v-place t-display">{place.name}</h1>
+        <div className="v-time t-mono">{lm.text12} <span className="v-dot">·</span> {sun.state}</div>
       </div>
 
-      {!place.photo && <div className="v-pending">Photo panorama pending — showing the real sky over bare ground.</div>}
-
       {card && (
-        <div className="v-card" onClick={() => setCard(null)}>
-          <div className="v-card-title">{card.title}</div>
+        <div className="v-card glass" onClick={() => setCard(null)}>
+          <div className="v-card-title t-display">{card.title}</div>
           <div className="v-card-body">{card.where}. {card.note}</div>
         </div>
       )}
 
-      <div className={`v-sheet ${sheet}`}>
-        <button className="v-grab" onClick={() => setSheet(sheet === 'open' ? 'closed' : 'open')} aria-label="Toggle details">
-          <span className="v-grab-bar" />
-        </button>
+      <div className={`v-sheet glass ${sheet}`}>
+        <SheetGrab open={sheet === 'open'} setOpen={(o) => setSheet(o ? 'open' : 'closed')} />
 
         <div className="v-scrub">
           <input type="range" min={-100} max={100} step={1} value={sliderVal} onChange={(e) => setOff((Number(e.target.value) / 100) * DAY_MS)} aria-label="Scrub time within one local day" />
-          <div className="v-scrub-row">
-            <span>{live ? (isOverridden() ? 'Test time' : 'Live') : `Viewing ${userTime(moment)} your time · ${lm.text12} Mars`}</span>
+          <div className="v-scrub-row t-mono">
+            <span>{live ? (isOverridden() ? 'Test time' : 'Live') : `${userTime(moment)} your time · ${lm.text12} Mars`}</span>
             {!live && <button className="v-chip" onClick={() => setOff(0)}>Back to live</button>}
           </div>
         </div>
 
         {sheet === 'open' && (
           <div className="v-body">
-            <div className="v-tabs">
-              {[['now', 'Now'], ['look', 'Look for'], ['about', 'About']].map(([id, t]) => (
-                <button key={id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{t}</button>
-              ))}
-            </div>
+            <Section title="Here">
+              <Readout label="Local time" tag="LIVE" sub={`Mean solar time at ${place.name}, sol ${nf0.format(lm.sol)} for the rover. Sun-clock time: ${formatSolar12(sun.solarHours)}.`}>
+                <span className="big t-mono">{lm.text12}</span>
+              </Readout>
+              <Readout label="Gravity" tag="TYPICAL"><span className="t-mono">{MARS_FACTS.gravity}</span></Readout>
+              <Readout label="Temperature" tag="TYPICAL" sub={`A planet-wide average, not a reading from ${place.name}. ${MARS_FACTS.temperatureNote}.`}>
+                <span className="t-mono">{MARS_FACTS.temperature}</span>
+              </Readout>
+            </Section>
 
-            {tab === 'now' && (
-              <>
-                <Row label="Local time" kind="LIVE">
-                  <div className="v-big">{lm.text12}</div>
-                  <div className="v-sub">Mean solar time at {place.name}, sol {nf0.format(lm.sol)} for the rover. Sun-clock (true solar) time: {formatSolar12(sun.solarHours)}.</div>
-                </Row>
-                <Row label="Sun" kind="LIVE">
-                  <div>{sunWords(sun.alt, sun.az)}</div>
-                  {next.map(([name, e]) => (
-                    <div key={name} className="v-sub">{name} in {place.name.split(' ')[0]}: {formatSolar12(e.solarHours)} Mars time · {userTime(e.date)} your time</div>
-                  ))}
-                </Row>
-                <Row label="Earth from here" kind="LIVE">
-                  <div>{nf0.format(Math.round(dist.km / 1e6))} million km away · light takes {formatDuration(delay.seconds)}</div>
-                  <div className="v-sub">{earth.alt > 0 ? `In the sky now, ${Math.round(earth.alt)}° up in the ${compassWord(earth.az)}.` : 'Below the horizon right now.'} Brightness ≈ magnitude {earth.magnitude.toFixed(1)} <Tag kind="ESTIMATED" /></div>
-                </Row>
-                <Row label="Gravity" kind="TYPICAL"><div>{MARS_FACTS.gravity}</div></Row>
-                <Row label="Temperature" kind="TYPICAL">
-                  <div>{MARS_FACTS.temperature}</div>
-                  <div className="v-sub">A planet-wide average, not a reading from {place.name}. {MARS_FACTS.temperatureNote}.</div>
-                </Row>
-              </>
-            )}
-
-            {tab === 'look' && (
+            <Section title="Sky now">
+              <Readout label="Sun" tag="LIVE" sub={next.map(([name, e]) => `${name} ${formatSolar12(e.solarHours)} Mars time · ${userTime(e.date)} your time`).join('  ·  ')}>
+                {sunWords(sun.alt, sun.az)}
+              </Readout>
+              <Readout label="Earth from here" tag="LIVE" sub={`${earth.alt > 0 ? `In the sky now, ${Math.round(earth.alt)}° up in the ${compassWord(earth.az)}.` : 'Below the horizon right now.'} Brightness ≈ magnitude ${earth.magnitude.toFixed(1)} (estimated).`}>
+                <span className="t-mono">{nf0.format(Math.round(dist.km / 1e6))}<span className="unit"> million km</span></span> · light takes {formatDuration(delay.seconds)}
+              </Readout>
               <div className="v-list">
                 {looks.map((l) => (
                   <button key={l.id} className="v-look" onClick={() => goLook(l)}>
                     <span className="v-look-title">{l.title}</span>
-                    <span className="v-look-where">{l.where}</span>
+                    <span className="v-look-where t-mono">{l.where}</span>
                   </button>
                 ))}
-                <div className="v-sub">Rover-photo hotspots (rocks, ridges, crater rim) arrive with the real panorama.</div>
               </div>
-            )}
+            </Section>
 
-            {tab === 'about' && (
-              <div className="v-about">
-                <p>{place.about}</p>
-                <p className="v-sub">Everything labelled LIVE is computed now from planetary ephemerides and each world’s IAU spin axis: the Sun and Earth positions use astronomy-engine (MIT); Mars time follows NASA GISS Mars24 (Allison &amp; McEwen 2000); stars are from the Hipparcos catalogue via d3-celestial (BSD-3). TYPICAL values are long-term averages, not measurements from this spot.</p>
-                <p className="v-sub">Panorama credit: pending (NASA/JPL-Caltech imagery to be added).</p>
-              </div>
-            )}
+            <Section title="Why it looks like this">
+              {!place.photo && (
+                <p className="v-note">Photo panorama coming. You’re seeing the real sky above {short} right now.</p>
+              )}
+              <p>{place.about}</p>
+              <p className="v-small">Everything marked live is computed now from planetary ephemerides and each world’s IAU spin axis: Sun and Earth positions use astronomy-engine (MIT); Mars time follows NASA GISS Mars24 (Allison &amp; McEwen 2000); stars are from the Hipparcos catalogue via d3-celestial (BSD-3). Typical values are long-term averages, not measurements from this spot.</p>
+              <p className="v-small">Panorama credit: pending (NASA/JPL-Caltech imagery to be added).</p>
+            </Section>
           </div>
         )}
       </div>

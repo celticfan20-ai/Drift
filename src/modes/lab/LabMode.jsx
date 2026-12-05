@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { IconBack, IconRecenter } from '../../ui/Icons.jsx'
+import { IconButton } from '../../ui/Chrome.jsx'
 import { navigate } from '../../lib/router.js'
 import { JupiterLab } from './JupiterLab.js'
 import './lab.css'
@@ -40,9 +42,9 @@ export default function LabMode() {
     <div className="lab">
       <canvas ref={canvasRef} className="lab-canvas" />
       <div className="lab-top">
-        <button onClick={() => navigate('/')} aria-label="Home">Home</button>
+        <IconButton label="Home" onClick={() => navigate('/')}><IconBack /></IconButton>
         <div className="lab-title">Drift lab · takram clouds</div>
-        <button className={tilt ? 'on' : ''} onClick={toggleTilt} aria-label="Tilt to look">⟲</button>
+        <IconButton label="Tilt to look" on={tilt} onClick={toggleTilt}><IconRecenter /></IconButton>
       </div>
       {perf && stats && (
         <div className="lab-perf">

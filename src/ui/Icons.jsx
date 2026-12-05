@@ -1,0 +1,13 @@
+// One consistent icon set: 24px grid, 1.5 stroke, round caps. Colour = currentColor.
+const base = { width: 22, height: 22, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true }
+export const IconBack = (p) => <svg {...base} {...p}><path d="M14.5 5.5 8 12l6.5 6.5" /></svg>
+export const IconInfo = (p) => <svg {...base} {...p}><circle cx="12" cy="12" r="8.5" /><path d="M12 11v5.2" /><circle cx="12" cy="7.9" r="0.6" fill="currentColor" /></svg>
+export const IconSound = ({ off, ...p }) => (
+  <svg {...base} {...p}><path d="M4.5 9.5v5h3.2L12 18V6L7.7 9.5Z" />{off ? <path d="m16 9.5 4 5m0-5-4 5" /> : <><path d="M15.3 9.3a4 4 0 0 1 0 5.4" /><path d="M17.8 7a7.2 7.2 0 0 1 0 10" /></>}</svg>
+)
+export const IconRecenter = (p) => <svg {...base} {...p}><circle cx="12" cy="12" r="3" /><path d="M12 3.5v3M12 17.5v3M3.5 12h3M17.5 12h3" /></svg>
+export const IconNight = ({ on, ...p }) => (
+  <svg {...base} {...p}><path d="M19.5 14.2A7.8 7.8 0 0 1 9.8 4.5a7.8 7.8 0 1 0 9.7 9.7Z" fill={on ? 'currentColor' : 'none'} fillOpacity={on ? 0.25 : 0} /></svg>
+)
+export const IconChevron = (p) => <svg {...base} {...p}><path d="M9.5 6l6 6-6 6" /></svg>
+export const IconArrow = (p) => <svg {...base} {...p}><path d="M5 12h14M13 6l6 6-6 6" /></svg>
