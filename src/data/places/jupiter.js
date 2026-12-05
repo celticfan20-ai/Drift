@@ -17,7 +17,7 @@ export const JUPITER_PLACE = {
   u0: 0.5,
   startYaw: 12,
   startPitch: 6,
-  startFov: 70,
+  startFov: 78,
   zenith: [0.03, 0.04, 0.2],
   nadir: [0.5, 0.4, 0.38],
   // Fixed spots (image u,v) far below, in gaps in the cloud, where lightning flashes

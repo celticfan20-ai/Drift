@@ -8,7 +8,11 @@ Everything is driven by a config dict so the same scene makes every station / ti
 (see render.py and batch.py).  No external assets: noise is world-space procedural noise
 (Geometry > Position), NOT object coordinates (those smear when the box is scaled).
 """
+import hashlib
+import json
 import math
+import os
+import time
 import bpy
 from mathutils import Vector
 
@@ -152,7 +156,7 @@ def defaults():
         low_base=-7.0,
         tower_top=-4.0,
         tower_height=19.0,
-        tower_scale=55.0, tower_taper=0.7, deck_glow=1.4,
+        km_per_deg=45.0, tower_scale=55.0, tower_taper=0.7, deck_glow=1.4,
         top_var=5.0, billow=0.85,
         cover=0.50,           # fraction of area with low cumulus (higher = more cover)
         tower_cover=0.66,
@@ -161,7 +165,8 @@ def defaults():
         lightning=[],         # list of dict(az, el, dist_km, power)
         stars=0.0,
         # render
-        near_half=110.0, far_half=420.0, zmin=-9.0, zmax=24.0, vox_near=0.5, vox_far=1.6,
+        grids=[(16.0, 0.08), (50.0, 0.2), (140.0, 0.5), (450.0, 1.6)], vox_scale=1.0, zmin=-12.0, zmax=24.0,
+        edge_lo=0.10, edge_hi=0.22, erode=0.42,
         res=(1024, 512),
         samples=32,
         step_rate=1.0,
@@ -427,7 +432,7 @@ def build_deck(cfg):
     pos = g.node('ShaderNodeNewGeometry').outputs['Position']
     # artistic latitude scale: 1 deg of belt/zone structure per KM_PER_DEG km, so the
     # bands are resolved within the ~2,400 km the camera can see (real: 1,248 km/deg)
-    KM_PER_DEG = 330.0
+    KM_PER_DEG = cfg['km_per_deg']
     px, py, pz = g.separate(pos)
     # domain-warp the latitude with noise: ragged, jet-driven belt edges
     warp = g.noise(g.mapped(pos, 260.0, 260.0, 1e5, 3.1, 7.7, 0), 1.0, 5, 0.55)
@@ -471,10 +476,11 @@ def build_deck(cfg):
     ob.data.materials.append(m)
 
 
-def cloud_density(g, pos, cfg, zone):
-    """Cloud density field (km^-1 before sigma) at world position `pos`.
-    zone = (r_in0, r_in1, r_out0, r_out1): horizontal-distance fade band(s) so a fine near
-    grid and a coarse far grid blend; r_in* fade IN, r_out* fade OUT (None = no fade)."""
+def cloud_density(g, pos, cfg, zone, vox):
+    """Cloud density field (0..1) at world position `pos`, for a grid of voxel size `vox`.
+    zone = (in0, in1, out0, out1): horizontal-distance fade band(s) so nested grids blend
+    (they sum to the same field): in* fade IN (coarser grid, outside the finer one), out* fade OUT.
+    Detail finer than ~3 voxels is left out of a grid (it would only alias)."""
     px, py, pz = g.separate(pos)
     s = cfg['seed']
     hv = g.combine(px, py, 0.0)
@@ -485,28 +491,40 @@ def cloud_density(g, pos, cfg, zone):
     if zone[2] is not None:
         fade = g.mul(fade, g.sub(1.0, g.smooth(r, zone[2], zone[3])))
 
-    # ----- coverage maps (2D noise = 3D noise with z squashed)
-    covn = g.noise(g.mapped(pos, 45.0, 45.0, 1e5, s, s * 2.1, 0), 1.0, 4, 0.5)
-    covmid = g.noise(g.mapped(pos, 22.0, 22.0, 1e5, s * 3.3, 5.0, 0), 1.0, 3, 0.5)
-    c = cfg['cover']
-    A = g.smooth(g.add(covn, g.mul(g.sub(covmid, 0.5), 0.25)), 0.62 - c * 0.5, 0.80 - c * 0.5 + 0.05)
+    # ----- coverage: clusters and REAL clear gaps (threshold near the median of the noise)
+    covn = g.noise(g.mapped(pos, 48.0, 48.0, 1e5, s, s * 2.1, 0), 1.0, 4, 0.5)
+    covmid = g.noise(g.mapped(pos, 17.0, 17.0, 1e5, s * 3.3, 5.0, 0), 1.0, 3, 0.5)
+    c = cfg['cover']                      # 0..1: higher = more of the sky-view covered
+    lo = 0.62 - c * 0.30
+    A = g.smooth(g.add(covn, g.mul(g.sub(covmid, 0.5), 0.22)), lo, lo + 0.10)
     topn = g.noise(g.mapped(pos, 16.0, 16.0, 1e5, 11.0 + s, 3.0, 0), 1.0, 3, 0.5)
     ztop = g.add(cfg['low_top'], g.mul(g.sub(topn, 0.5), cfg['top_var']))
     zb = cfg['low_base']
     f = g.div(g.sub(pz, zb), g.mx(g.sub(ztop, zb), 2.0))      # 0 at the base, 1 at the top
 
-    # ----- low cumulus: big smooth billows + a little mid detail + fine erosion
+    # ----- shared fine erosion (rims only matter: it is added to the shape field, so it only
+    # shows where the field crosses the density threshold)
+    fine = g.noise(g.mapped(pos, 0.9, 0.9, 0.9, 2.0, 2.0, s), 1.0, 3, 0.55)
+    er = g.mul(g.sub(fine, 0.5), 0.34)
+    if vox <= 0.26:
+        e1 = g.noise(g.mapped(pos, 0.42, 0.42, 0.42, 7.0, 1.0, s), 1.0, 4, 0.6)
+        er = g.add(er, g.mul(g.sub(e1, 0.5), cfg['erode']))
+    if vox <= 0.11:
+        e2 = g.noise(g.mapped(pos, 0.16, 0.16, 0.16, 3.0, 9.0, s), 1.0, 3, 0.6)
+        er = g.add(er, g.mul(g.sub(e2, 0.5), cfg['erode'] * 0.7))
+
+    # ----- low cumulus: big smooth billows + mid billows + erosion
     b_big = g.noise(g.mapped(pos, 9.0, 9.0, 6.0, s, 0, 0), 1.0, 2, 0.5)
     b_mid = g.noise(g.mapped(pos, 2.8, 2.8, 2.4, 5.0, s, 0), 1.0, 2, 0.5)
-    fine = g.noise(g.mapped(pos, 0.7, 0.7, 0.7, 2.0, 2.0, s), 1.0, 3, 0.55)
     s1 = g.add(g.mul(A, 1.15), g.mul(g.sub(b_big, 0.5), cfg['billow']))
     s1 = g.add(s1, g.mul(g.sub(b_mid, 0.5), 0.40))
     s1 = g.sub(s1, g.mul(g.pw(g.sat(f), 1.6), 1.1))
-    s1 = g.add(s1, g.mul(g.sub(fine, 0.5), 0.30))
-    d1 = g.smooth(s1, 0.05, 0.42)
+    s1 = g.add(s1, er)
+    d1 = g.smooth(s1, cfg['edge_lo'], cfg['edge_hi'])           # steep: empty -> dense quickly
     d1 = g.mul(d1, g.smooth(pz, zb - 0.8, zb + 1.8))
 
-    # ----- convective towers: isolated, tall, tapering, cauliflower tops
+    # ----- convective towers: round, billowing, tapering unevenly; a few spread into anvils.
+    # The height term is NOT clamped (a clamped one made columns run on to the grid top = flat stumps).
     tn = g.noise(g.mapped(pos, cfg['tower_scale'], cfg['tower_scale'], 1e5, s * 1.7, s * 0.4, 0), 1.0, 3, 0.5)
     tn2 = g.noise(g.mapped(pos, 11.0, 11.0, 1e5, 4.4, s, 0), 1.0, 2, 0.5)
     T = g.smooth(g.add(tn, g.mul(g.sub(tn2, 0.5), 0.20)), cfg['tower_cover'] - 0.06, cfg['tower_cover'] + 0.16)
@@ -514,38 +532,44 @@ def cloud_density(g, pos, cfg, zone):
     ft = g.div(g.sub(pz, zt0), cfg['tower_height'])
     tb_big = g.noise(g.mapped(pos, 10.0, 10.0, 7.0, 8.0, s, 0), 1.0, 3, 0.55)
     tb_mid = g.noise(g.mapped(pos, 3.4, 3.4, 2.8, s, 3.0, 1.0), 1.0, 3, 0.55)
+    tb_lump = g.noise(g.mapped(pos, 1.5, 1.5, 1.3, 2.2, s, 5.0), 1.0, 3, 0.55)   # cauliflower lumps on the crown
+    # uneven taper: the taper rate varies sideways, so the crowns lean and bulge
+    tap = g.add(cfg['tower_taper'], g.mul(g.sub(tb_big, 0.5), 0.5))
     s2 = g.mul(T, 1.25)
-    s2 = g.sub(s2, g.mul(g.sat(ft), cfg['tower_taper']))
-    s2 = g.add(s2, g.mul(g.sub(tb_big, 0.5), 0.7))
-    s2 = g.add(s2, g.mul(g.sub(tb_mid, 0.5), 0.34))
-    s2 = g.add(s2, g.mul(g.sub(fine, 0.5), 0.22))
-    d2 = g.smooth(s2, 0.06, 0.38)
+    s2 = g.sub(s2, g.mul(g.mx(ft, 0.0), tap))
+    s2 = g.add(s2, g.mul(g.sub(tb_big, 0.5), 0.55))
+    s2 = g.add(s2, g.mul(g.sub(tb_mid, 0.5), 0.38))
+    s2 = g.add(s2, g.mul(g.sub(tb_lump, 0.5), 0.30))
+    # anvil: where a second sparse noise is high, a horizontal sheet spreads at the tower's crown height
+    an = g.smooth(g.noise(g.mapped(pos, 60.0, 60.0, 1e5, 9.0, s, 0), 1.0, 2, 0.5), 0.58, 0.70)
+    zan = g.add(cfg['tower_top'] + cfg['tower_height'] * 1.05, g.mul(g.sub(tb_big, 0.5), 3.0))
+    anv = g.math('EXPONENT', g.mul(g.pw(g.div(g.sub(pz, zan), 1.4), 2.0), -1.0))
+    s2 = g.add(s2, g.mul(g.mul(an, anv), g.mul(g.add(T, 0.35), 0.85)))
+    s2 = g.add(s2, er)
+    d2 = g.smooth(s2, cfg['edge_lo'], cfg['edge_hi'])
     d2 = g.mul(d2, g.smooth(pz, zt0 - 3.0, zt0 + 1.0))
 
-    # ----- thin high wisps overhead (stretched, thin in z)
+    # ----- thin high wisps overhead: isotropic (stretched noise made radial fans), fading with distance
     wz = cfg['wisp_z']
-    wn = g.noise(g.mapped(pos, 55.0, 9.0, 1.4, 1.0, 9.0, s), 1.0, 4, 0.55, dist=0.35)
-    wmask = g.noise(g.mapped(pos, 90.0, 90.0, 1e5, 6.0, 1.0, 0), 1.0, 2, 0.5)
+    wn = g.noise(g.mapped(pos, 24.0, 24.0, 1.4, 1.0, 9.0, s), 1.0, 4, 0.55, dist=0.9)
+    wmask = g.noise(g.mapped(pos, 60.0, 60.0, 1e5, 6.0, 1.0, 0), 1.0, 2, 0.5)
     wprof = g.math('EXPONENT', g.mul(g.pw(g.div(g.sub(pz, wz), 1.7), 2.0), -1.0))
-    d3 = g.mul(g.mul(g.smooth(wn, 0.50, 0.78), g.smooth(wmask, 0.42, 0.6)), wprof)
-    d3 = g.mul(d3, 0.28 * cfg['wisp_amount'])
+    d3 = g.mul(g.mul(g.smooth(wn, 0.50, 0.76), g.smooth(wmask, 0.40, 0.58)), wprof)
+    d3 = g.mul(d3, g.mul(0.30 * cfg['wisp_amount'], g.sub(1.0, g.smooth(r, 25.0, 70.0))))
 
     dens = g.add(g.add(d1, d2), d3)
-    cz = cfg['cam_z']
-    dc = g.vmath('LENGTH', g.vmath('SUBTRACT', pos, (0, 0, cz)).outputs[0]).outputs['Value']
-    dens = g.mul(dens, g.smooth(dc, 1.0, 2.6))      # clear bubble around the camera
     return g.mul(dens, fade)
 
 
 def baked_grid(name, cfg, half, z0, z1, vox, zone):
     """A Volume object whose density grid is baked by a Geometry Nodes 'Volume Cube', so
-    Cycles does cheap grid lookups instead of ~20 noise evaluations per step."""
+    Cycles does cheap grid lookups instead of ~25 noise evaluations per step."""
     tree = bpy.data.node_groups.new(name, 'GeometryNodeTree')
     tree.interface.new_socket('Geometry', in_out='OUTPUT', socket_type='NodeSocketGeometry')
     g = N(tree)
     out = tree.nodes.new('NodeGroupOutput')
     pos = g.node('GeometryNodeInputPosition').outputs['Position']
-    dens = cloud_density(g, pos, cfg, zone)
+    dens = cloud_density(g, pos, cfg, zone, vox)
     vc = g.node('GeometryNodeVolumeCube')
     g.link(dens, vc.inputs['Density'])
     vc.inputs['Min'].default_value = (-half, -half, z0)
@@ -562,6 +586,19 @@ def baked_grid(name, cfg, half, z0, z1, vox, zone):
     return ob
 
 
+CLOUD_KEYS = ('seed', 'cover', 'low_top', 'low_base', 'top_var', 'billow', 'tower_top', 'tower_height', 'tower_cover',
+              'tower_scale', 'tower_taper', 'wisp_z', 'wisp_amount', 'edge_lo', 'edge_hi', 'erode', 'grids', 'vox_scale',
+              'zmin', 'zmax')
+CACHE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cache')
+
+
+def cloud_cache_dir(cfg):
+    """The baked density only depends on these keys (NOT camera, sun or time of day), so every station /
+    time-of-day image of the same cloud field shares one bake."""
+    key = hashlib.sha1(json.dumps({k: cfg[k] for k in CLOUD_KEYS}, sort_keys=True).encode()).hexdigest()[:12]
+    return os.path.join(CACHE, key)
+
+
 def build_clouds(cfg):
     m = bpy.data.materials.new('cloud')
     m.use_nodes = True
@@ -572,18 +609,39 @@ def build_clouds(cfg):
     at = g.node('ShaderNodeAttribute', attribute_name='density')
     sc = g.node('ShaderNodeVolumeScatter')
     # white, forward-scattering ice: no absorption, so the shading comes from the sun,
-    # the sky and the warm bounce
+    # the sky and the deck bounce
     sc.inputs['Color'].default_value = (1.0, 0.985, 0.96, 1)
     sc.inputs['Anisotropy'].default_value = cfg['cloud_g']
-    g.link(g.mul(at.outputs['Fac'], cfg['cloud_sigma']), sc.inputs['Density'])
+    pos = g.node('ShaderNodeNewGeometry').outputs['Position']
+    dc = g.vmath('LENGTH', g.vmath('SUBTRACT', pos, (0, 0, cfg['cam_z'])).outputs[0]).outputs['Value']
+    dens = g.mul(g.mul(at.outputs['Fac'], cfg['cloud_sigma']), g.smooth(dc, 1.0, 2.6))   # clear bubble around the camera
+    g.link(dens, sc.inputs['Density'])
     g.link(sc.outputs[0], out.inputs['Volume'])
     m.cycles.volume_step_rate = cfg['step_rate']
     m.cycles.volume_interpolation = 'LINEAR'
-    nh, fh = cfg['near_half'], cfg['far_half']
+    # nested grids: (half-width km, voxel km). Each fades out at its edge while the next coarser one fades in.
+    k = cfg['vox_scale']
+    grids = [(h, v * k) for h, v in cfg['grids']]
     z0, z1 = cfg['zmin'], cfg['zmax']
-    near = baked_grid('cloud_near', cfg, nh, z0, z1, cfg['vox_near'], (None, None, nh * 0.72, nh * 0.96))
-    far = baked_grid('cloud_far', cfg, fh, z0, z1, cfg['vox_far'], (nh * 0.72, nh * 0.96, fh * 0.7, fh * 0.97))
-    for ob in (near, far):
+    cdir = cloud_cache_dir(cfg)
+    os.makedirs(cdir, exist_ok=True)
+    for i, (half, vox) in enumerate(grids):
+        path = os.path.join(cdir, f'g{i}.vdb')
+        if not os.path.exists(path):
+            fin = (grids[i - 1][0] * 0.72, grids[i - 1][0] * 0.96) if i > 0 else (None, None)
+            fout = (half * 0.72, half * 0.96) if i < len(grids) - 1 else (None, None)
+            t0 = time.time()
+            ob = baked_grid(f'bake_{i}', cfg, half, z0, z1, vox, (*fin, *fout))
+            ev = ob.evaluated_get(bpy.context.evaluated_depsgraph_get())
+            ev.data.grids.save(path + '.tmp')
+            os.replace(path + '.tmp', path)
+            print(f'baked grid {i}: half {half} km, voxel {vox} km, {time.time() - t0:.0f} s', flush=True)
+            bpy.data.objects.remove(ob)
+        vol = bpy.data.volumes.new(f'cloud_{i}')
+        vol.filepath = path
+        vol.grids.load()
+        ob = bpy.data.objects.new(f'cloud_{i}', vol)
+        bpy.context.scene.collection.objects.link(ob)
         ob.data.materials.append(m)
 
 
@@ -644,6 +702,12 @@ def configure_render(cfg):
         pass
     sc.view_settings.exposure = cfg['exposure']
     sc.view_settings.gamma = cfg['gamma']
+    if cfg.get('border'):
+        x0, y0, x1, y1 = cfg['border']          # fractions of the image, y from the TOP
+        r.use_border = True
+        r.use_crop_to_border = True
+        r.border_min_x, r.border_max_x = x0, x1
+        r.border_min_y, r.border_max_y = 1 - y1, 1 - y0
     sc.render.filepath = cfg['out']
 
 

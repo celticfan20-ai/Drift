@@ -45,7 +45,7 @@ def run(station, tod, res, samples, device, flash=None, extra=()):
     sets = {**STATIONS[station], **TOD[tod]}
     sets.pop('name', None)
     cmd = [sys.executable, os.path.join(HERE, 'render.py'), '--preset', 'hero', '--res', res, '--samples', str(samples),
-           '--device', device, '--out', raw, '--set', 'near_half=90.0', '--set', 'vox_near=0.25', '--set', 'vox_far=1.2', '--set', 'step_rate=1.0']
+           '--device', device, '--out', raw, '--set', 'step_rate=1.0']
     for k, v in sets.items():
         cmd += ['--set', f'{k}={v!r}']
     if flash is not None:
@@ -62,8 +62,8 @@ def finish(raw, tag):
     subprocess.run([sys.executable, os.path.join(HERE, 'grade.py'), raw, graded, '--neutral'], check=True)
     os.makedirs(PUB, exist_ok=True)
     im = Image.open(graded)
-    im.save(os.path.join(PUB, f'{tag}-4096.webp'), quality=80, method=6)
-    im.resize((2048, 1024), Image.LANCZOS).save(os.path.join(PUB, f'{tag}-2048.webp'), quality=82, method=6)
+    im.save(os.path.join(PUB, f'{tag}-4096.webp'), quality=90, method=6)
+    im.resize((2048, 1024), Image.LANCZOS).save(os.path.join(PUB, f'{tag}-2048.webp'), quality=90, method=6)
 
 
 if __name__ == '__main__':

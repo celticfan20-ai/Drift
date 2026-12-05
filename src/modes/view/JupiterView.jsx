@@ -91,7 +91,7 @@ export default function JupiterView() {
         }
         const p = a > 0.01 ? v.project(v.dirFromImage(s.u, s.v)) : null
         el.style.opacity = p ? a : 0
-        if (p) el.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -50%) scale(${(70 * Math.PI) / 180 / v.fov})`
+        if (p) el.style.transform = `translate(${p.x}px, ${p.y}px) translate(-50%, -50%) scale(${(78 * Math.PI) / 180 / v.fov})`
       })
     }
     raf = requestAnimationFrame(loop)
