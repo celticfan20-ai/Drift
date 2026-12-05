@@ -156,7 +156,7 @@ def defaults():
         low_base=-7.0,
         tower_top=-4.0,
         tower_height=19.0,
-        km_per_deg=45.0, tower_scale=55.0, tower_taper=0.7, deck_glow=1.4,
+        km_per_deg=45.0, deck_albedo=0.35, tower_scale=55.0, tower_taper=0.7, deck_glow=1.4,
         top_var=5.0, billow=0.85,
         cover=0.50,           # fraction of area with low cumulus (higher = more cover)
         tower_cover=0.66,
@@ -169,7 +169,7 @@ def defaults():
         edge_lo=0.10, edge_hi=0.22, erode=0.42,
         res=(1024, 512),
         samples=32,
-        step_rate=1.0, adaptive=0.02,
+        step_rate=1.0, adaptive=0.02, clamp=20.0, guiding=True,
         max_steps=1024,
         bounces=5,
         denoise=True,
@@ -343,45 +343,41 @@ def build_world(cfg, sd):
 
 
 def build_haze(cfg):
-    """Aerial perspective: a big sphere of thin, height-falling haze around the camera (a
-    world volume would run to infinity and blacken the sky)."""
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=cfg.get('haze_radius', 1500.0), segments=48, ring_count=24, location=(0, 0, cfg['cam_z']))
+    """Aerial perspective as a HOMOGENEOUS slab of Rayleigh haze from below the deck up to the camera's
+    level (homogeneous volumes are analytic = fast; the sky node already holds the air above the camera).
+    Density = the mean of the real exp(-z/H) profile over the slab."""
+    deck_z, cz = cfg['deck_z'], cfg['cam_z']
+    z0, z1 = deck_z - 3.0, cz + 0.5
+    bpy.ops.mesh.primitive_cube_add(size=1.0)
     ob = bpy.context.active_object
     ob.name = 'haze'
+    ob.scale = (3000.0, 3000.0, z1 - z0)
+    ob.location = (0, 0, (z0 + z1) / 2)
+    bpy.ops.object.transform_apply(location=True, scale=True)
     m = bpy.data.materials.new('haze')
     m.use_nodes = True
     t = m.node_tree
     t.nodes.clear()
     g = N(t)
     out = t.nodes.new('ShaderNodeOutputMaterial')
-    pos = g.node('ShaderNodeNewGeometry').outputs['Position']
-    _, _, pz = g.separate(pos)
     if cfg['physical']:
-        # Rayleigh scattering by the H2/He air: tau(550nm) = 0.12 per bar looking straight down
-        # (same order as Earth's 0.10 per bar), scale height 27 km, wavelength dependence
-        # lambda^-4 -> (R,G,B) = (0.51, 1, 2.2) x the 550 nm value. Pressure at height z is
-        # exp(-(z - z_1bar) / H) bar.
+        # Rayleigh scattering by the H2/He air: tau(550nm) = 0.12 per bar looking straight down (same order as
+        # Earth's 0.10), scale height 27 km, lambda^-4 colours (R,G,B) = (0.51, 1, 2.2) x the 550 nm value.
         H = 27.0
-        zbar = cfg['cam_z'] - cfg['bar_alt']
-        sigma550 = 0.12 / H
-        dens = g.mul(g.math('EXPONENT', g.div(g.sub(zbar, pz), H)), sigma550 * 2.2)
-        # the sky node already holds the whole air column for rays that leave to space, so the
-        # haze volume only acts at and below the camera's level (aerial perspective on clouds / deck)
-        dens = g.mul(dens, g.sub(1.0, g.smooth(pz, cfg['cam_z'] + 1.0, cfg['cam_z'] + 12.0)))
+        zbar = cz - cfg['bar_alt']
+        mean = (math.exp(-(z1 - zbar) / H) - math.exp(-(z0 - zbar) / H)) / (-(z1 - z0) / H)
+        sigma550 = 0.12 / H * mean
         sc = g.node('ShaderNodeVolumeScatter', phase='RAYLEIGH')
         sc.inputs['Color'].default_value = (0.51 / 2.2, 1.0 / 2.2, 1.0, 1)
-        g.link(dens, sc.inputs['Density'])
+        sc.inputs['Density'].default_value = sigma550 * 2.2
         g.link(sc.outputs[0], out.inputs['Volume'])
     else:
-        H = 28.0
-        dens = g.mul(g.math('EXPONENT', g.div(g.sub(cfg['deck_z'], pz), H)), cfg['haze_density'])
         pv = g.node('ShaderNodeVolumePrincipled')
         pv.inputs['Color'].default_value = (*cfg['haze_color'], 1)
         pv.inputs['Anisotropy'].default_value = 0.5
-        g.link(dens, pv.inputs['Density'])
+        pv.inputs['Density'].default_value = cfg['haze_density']
         g.link(pv.outputs[0], out.inputs['Volume'])
     ob.data.materials.append(m)
-    m.cycles.volume_step_rate = 4.0
 
 
 def polar_grid(name, rmax, z0, nr=220, ns=240, rmin=0.2, curvature=True):
@@ -441,6 +437,7 @@ def build_deck(cfg):
     lat = g.add(lat0, g.div(py, KM_PER_DEG))
     lat = g.add(lat, g.mul(g.sub(warp, 0.5), 3.2))
     lat = g.add(lat, g.mul(g.sub(warp2, 0.5), 1.4))
+    lat = g.math('WRAP', lat, -38.0, -7.0)   # tile the belt/zone sequence so stripes appear wherever you look
     # belts/zones: real edges (deg), s -> n: STB | STrZ | STB| ...  1 = zone (bright) 0 = belt
     edges = [-38.0, -33.0, -28.0, -20.0, -7.0]
     zone = g.val(0.0)
@@ -454,20 +451,23 @@ def build_deck(cfg):
     zone = g.sat(g.add(g.mul(acc, 0.5), 0.5))
     streak = g.noise(g.mapped(pos, 700.0, 28.0, 1e5, 1.0, 2.0, 0), 1.0, 5, 0.6, dist=0.2)
     puff = g.noise(g.mapped(pos, 90.0, 90.0, 1e5, 4.0, 0.0, 0), 1.0, 4, 0.55)
-    belt = fac_rgb(g, [(0.0, (0.10, 0.045, 0.025)), (0.5, (0.27, 0.12, 0.06)), (1.0, (0.50, 0.26, 0.13))])   # the deeper NH4SH layer seen through gaps: dark rust
+    belt = fac_rgb(g, [(0.0, (0.05, 0.022, 0.012)), (0.5, (0.14, 0.06, 0.03)), (1.0, (0.30, 0.15, 0.07))])   # the deeper NH4SH layer seen through gaps: dark rust
     g.link(streak, belt.inputs[0])
-    zonec = fac_rgb(g, [(0.0, (0.40, 0.27, 0.15)), (0.6, (0.62, 0.46, 0.28)), (1.0, (0.80, 0.66, 0.46))])
+    zonec = fac_rgb(g, [(0.0, (0.45, 0.29, 0.15)), (0.6, (0.66, 0.47, 0.27)), (1.0, (0.85, 0.68, 0.45))])
     g.link(g.add(g.mul(streak, 0.6), g.mul(puff, 0.4)), zonec.inputs[0])
     albedo = g.node('ShaderNodeMix', data_type='RGBA')
     g.link(zone, albedo.inputs[0])
     g.link(belt.outputs[0], albedo.inputs[6])
     g.link(zonec.outputs[0], albedo.inputs[7])
+    dark = g.vmath('SCALE', albedo.outputs[2])           # the deeper layer sits under the haze and the cloud field: darker
+    dark.inputs['Scale'].default_value = cfg['deck_albedo']
+    albedo = dark
     diff = g.node('ShaderNodeBsdfDiffuse')
-    g.link(albedo.outputs[2], diff.inputs['Color'])
+    g.link(albedo.outputs[0], diff.inputs['Color'])
     # the deck is also lit from within the haze layer above it: a warm self-glow keeps
     # it from going black under cloud shadow (this is the "bounce" for the clouds above)
     em = g.node('ShaderNodeEmission')
-    g.link(albedo.outputs[2], em.inputs['Color'])
+    g.link(albedo.outputs[0], em.inputs['Color'])
     em.inputs['Strength'].default_value = cfg['deck_glow']
     add = g.node('ShaderNodeAddShader')
     g.link(diff.outputs[0], add.inputs[0])
@@ -684,6 +684,8 @@ def configure_render(cfg):
     c.adaptive_min_samples = 8
     c.use_denoising = cfg['denoise']
     c.denoiser = 'OPENIMAGEDENOISE'
+    c.denoising_quality = 'HIGH'
+    c.denoising_prefilter = 'ACCURATE'
     c.volume_step_rate = cfg['step_rate']
     c.volume_preview_step_rate = cfg['step_rate']
     c.volume_max_steps = cfg['max_steps']
@@ -693,7 +695,8 @@ def configure_render(cfg):
     c.glossy_bounces = 0
     c.transmission_bounces = 0
     c.transparent_max_bounces = 8
-    c.sample_clamp_indirect = 20.0
+    c.sample_clamp_indirect = cfg['clamp']
+    c.use_volume_guiding = cfg['guiding']
     c.filter_width = 1.2
     sc.view_settings.view_transform = cfg['view']
     try:
