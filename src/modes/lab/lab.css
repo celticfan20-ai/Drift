@@ -1,0 +1,6 @@
+.lab { position: fixed; inset: 0; background: var(--ink); color: var(--text-1); overflow: hidden; touch-action: none; }
+.lab-canvas { position: absolute; inset: 0; display: block; touch-action: none; }
+.lab-top { position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: center; justify-content: space-between; padding: calc(var(--safe-top) + var(--sp-3)) var(--gutter) 0; pointer-events: none; }
+.lab-top .ibtn { pointer-events: auto; }
+.lab-title { font-family: var(--font-display); font-style: italic; font-size: var(--fs-16); color: var(--text-2); }
+.lab-perf { position: absolute; left: 12px; bottom: calc(var(--safe-bottom) + 12px); font: var(--fs-12)/1.45 var(--font-mono); color: var(--text-1); background: var(--glass-strong); padding: 6px 8px; border-radius: var(--r-1); pointer-events: none; }

@@ -13,3 +13,219 @@
 
 ## Next
 Start Phase 2 in BRIEF.md (make Jupiter stunning).
+
+## 2026-12-03 — Phase 2 (make Jupiter stunning), 4 polish rounds
+Screens: `docs/screens/before-grid.png` and `after-grid.png` (rows = day / sunset / night,
+columns = stations 0–3; per-shot files in `docs/screens/before/` and `after/`). "Before"
+shots include the UI overlay; "after" shots hide it and use `?noflash` so lightning
+doesn't wash out a frame.
+
+### What changed
+- **Sky/day:** sky is now deep blue overhead fading to warm haze at the horizon. The old
+  washed-out look came from bright, desaturated colours going through ACES *and* a gamma
+  curve, so sky/haze values were lowered, deck sun-light scaled down, and a little
+  contrast/saturation grade added at the end.
+- **Deck (layer 4):** belt/zone profile built from several sines (uneven stripe widths),
+  domain-warped, with extra warp at band edges for festoon/swirl shapes. Stripes fade to
+  broad bands with distance (sub-pixel guard). Rust/ochre belts vs cream zones, dark
+  "barges" on band edges. Stripes now run toward the horizon at station 0.
+- **Station 1:** new layer 3 of billowy, sunlit cloud tops at +4.2 km (only when you are
+  within ~30 km of it, so it doesn't clutter the high view), plus bigger, brighter wisps
+  at +12 / +22 km that drift at different speeds for parallax. The deck gets lumpy up close.
+- **Station 3:** warm-brown "deep glow" that grows with depth (heat from below), water
+  clouds rebuilt as dark ridged towers with higher-frequency detail, lightning glow in the
+  direction of the storm, and lightning bursts about 3x as frequent and longer at depth.
+- **Curvature:** layers drop by t²/2R with R = 70,000 km (`layerT` in the shader), which
+  lowers the limb ~1° at 50 km. Rays past the limb still meet the layer far away.
+- **Sun glow:** wide bloom, a glow hugging the horizon, and crepuscular rays fanning from
+  the sun, strongest at sunset and fading with depth.
+- **Sound:** drone is now a detuned low chord with a slow filter swell; wind pitch,
+  strength and gustiness follow depth (random gusts, more frequent and harder deeper down);
+  thunder arrives later, muffled, as slow rolls through a generated reverb.
+- Debug: `?noflash` disables random lightning (for screenshots).
+
+### Still weak
+- Station 0 mid-distance deck is mottled cream blobs rather than clean stripes; the near
+  field reads well, the far field needs another pass.
+- Up-close stripes show zig-zag festoons that are a bit too regular.
+- Stations 2–3 ceilings (deck underside) show wedge-shaped stripe edges converging overhead.
+- Night at stations 0–1 is clean but flat and bluish; station 3 night stays fairly bright
+  because the deep glow is independent of the sun.
+- Not tested on a real phone GPU: the deck shader now has more noise lookups than before
+  (adaptive pixel ratio should compensate, but check frame rate on device).
+- Sound is untested by ear (written blind; no audio device here).
+
+## Right Now mode (branch `now-mode`)
+- **Library** `src/lib/astro/` (astronomy-engine, all local, no API keys). Reusable by other modes:
+  `distanceFromEarth`, `lightTime`, `moonPhase`, `marsLocalTime` / `marsSol` (Jezero, Gale), `whatsUpTonight`,
+  `voyagerDistance`, `getObserverLocation` (falls back to Long Island, NY). 18 vitest tests (`npm test`).
+- **Screen** `src/modes/now/NowScreen.jsx` (single component, no routing): Mars clock (ticks each second) and sol
+  counts for Perseverance/Curiosity, Moon phase disc, Jupiter distance + light time, Voyager 1 (and 2) distance,
+  tonight's planets with a small sky-direction map. Every card has a tap-to-expand "Why?". Distances refresh each minute.
+- **Wiring:** main had no Home/routing yet, so I added a small ✦ button to the Jupiter top bar (opens `NowScreen` in an
+  overlay, lazy-loaded; "Jupiter" button closes it). `?now` opens it directly. When the Home/routing work lands, replace
+  the overlay with a `/now` route and a Home entry; `NowScreen` itself needs no change.
+- **How the numbers were checked** (tests in `src/lib/astro/astro.test.js`):
+  - Mars time: Curiosity touchdown = 15:03 LMST at 2012-08-06 05:17:57 UTC (NASA PDS MSL catalog); Perseverance
+    touchdown = 15:53 LMST (NASA press kit, 3:53 p.m.). Sol 0 = landing sol, sols turn over at local mean midnight.
+    Sol milestones match NASA: Perseverance sol 1000 began 12 Dec 2023 and sol 1500 = 9 May 2025; Curiosity sol 1000 =
+    30/31 May 2015, sol 3980 = 17 Oct 2023 (NASA), sol 4000 = 6 Nov 2023, sol 5000 = 30 Aug 2026.
+  - Voyager: NASA says Voyager 1 hit one light-day (25.902 billion km) on 2026-11-18 10:16:07 UTC; the model reproduces
+    that, plus JPL Horizons figures (relayed by third-party sites) for both probes. Good to about 0.1 %; always shown as ≈.
+    Directions were fitted to those distances (Ophiuchus / Pavo, as NASA describes).
+  - Moon: next full moon 24 Dec 2026 01:28 UTC. Jupiter at the Jan 2026 opposition ≈ 4.2 AU.
+  - JPL Horizons itself was unreachable from this sandbox, so no live Horizons comparison for today's planet distances;
+    astronomy-engine's planet positions are accurate to a fraction of an arcminute.
+- **Note for View mode:** if it computes Mars time itself, it could switch to `marsLocalTime` from `src/lib/astro` later.
+- **Weak spots:** Voyager figures are estimates from third-party relays of JPL data plus NASA's one-light-day point; the
+  Moon disc is drawn for northern-hemisphere orientation; the tonight list uses civil-twilight dark (Sun below −6°)
+  and the device time zone, not the observer's; location is asked once on open.
+
+## 2026-12-03 — Modes restructure (partial; Mars imagery blocked)
+Done: Drift moved to `src/modes/drift/` (unchanged look; small ‹ Home button added), tiny path
+router (`src/lib/router.js`), routes `/`, `/view/:placeId`, `/drift` (debug URLs still work),
+`vercel.json` SPA rewrite, text-only Home, `PanoramaViewer.js` (cylindrical map, edge-colour
+fill above/below, drag/pinch/tilt, eased), `src/lib/mars.js` (Mars24 local time, Earth–Mars
+distance; checked against the 2003 and 2025 oppositions), `src/data/places/mars.js` skeleton.
+Blocked: NASA hosts are not reachable from the build container, and Wikimedia Commons
+(public-domain copies, e.g. "Mastcam-Z's First 360-Degree Panorama", NASA/JPL-Caltech/ASU/MSSS)
+began returning HTTP 429. No panoramas shipped yet; View mode is a placeholder.
+
+### Home + routing merged (Right Now wired in)
+- Merged the router/Home restructure (`claude/bold-planck-59r4aa`) into main; the app now starts at Home (`/`).
+  Routes: `/` Home, `/drift` Jupiter, `/view/:id` View mode, `/now` Right Now.
+- Right Now: new Home card + `src/modes/now/NowMode.jsx` (route wrapper with a Home button). The temporary ✦ top-bar
+  button/overlay from the earlier wiring was dropped with the old App.jsx.
+- Fixed Home cards overflowing the right edge (`box-sizing`).
+- View mode computes Mars time in `src/lib/mars.js`; it could switch to `src/lib/astro` later (left alone).
+
+## 2026-12-03 — Cleanup + Jupiter fix (Mars imagery still blocked)
+- Mars maths now lives only in `src/lib/astro`; duplicate `src/lib/mars.js` deleted. Place data
+  refers to `MARS_SITES` instead of repeating coordinates. `npm test` passes (18).
+- Drift station 0: near deck no longer smeared. Added soft roundish cloud detail resolved
+  wherever pixels are small, and reduced the x-stretch of the streak noise.
+- Drift station 3: water layer has stronger ridged/billowy structure plus dim glowing rifts.
+- Mars panoramas NOT added. Reachable: upload.wikimedia.org, commons.wikimedia.org (but the
+  original file download returns HTTP 429 persistently). Unreachable (proxy 403/000):
+  photojournal.jpl.nasa.gov, science.nasa.gov, mars.nasa.gov, assets.science.nasa.gov.
+- Stale remote branches could not be deleted from here (git push --delete and the GitHub
+  refs API are refused by the proxy): claude/jupiter-polish-vercel-hiqm6y, claude/bold-planck-59r4aa, now-mode.
+
+## 2026-12-03 — Real-time sky engine, View UI, Home, Drift on real time
+Done:
+- `src/lib/astro/site.js`: sun/Earth/stars/sunrise-sunset for any site from IAU spin axes;
+  `clock.js` (`?at=` override); stars from Hipparcos-derived d3-celestial (BSD-3) rather than
+  the Yale BSC (the BSC host was not reachable; the Hipparcos list is public data). 19 new tests
+  (37 total). Mars sun time matches an independent Mars24 implementation to <1 s; Mars's pole
+  RA/Dec checked to the IAU values and sits ~10° from Deneb.
+- View mode now shows the real computed sky (twilight gradient with the blue sunset glow around
+  the Sun, true-size Sun disc, stars, Earth as a bluish point) over bare ground; pull-up sheet
+  (Now / Look for / About), LIVE/TYPICAL/ESTIMATED tags, time slider ±1 local day + Back to live.
+- Home: full-bleed cards with live lines, Jupiter frame; Right Now + Drift near the top.
+- Drift: sun follows real Jupiter time at a GRS-latitude spot (`?at=` and `?sun=` both work).
+- Screens: `docs/screens/realtime-grid.png`.
+Not done / blocked (NASA hosts unreachable; Wikimedia 429):
+- Mars panoramas, headings, sky masks, photo grading, photo hotspots, credits, wind audio.
+  Mars Home cards are colour fields, not photos; View shows "Photo panorama pending".
+- Stale remote branches could not be deleted (proxy refuses).
+Known weak: day sky is a flat butterscotch gradient; ground is procedural, not terrain; Earth
+brightness uses a Lambert-sphere model (estimated); View clock shows mean solar time while the
+sky uses true sun position (both shown in the sheet); Jupiter's sun uses one east-west arc angle.
+
+## Drift: volumetric cumulus (Flight-Simulator-style depth)
+Layer 3 (2.6–9 km) is now a short ray-marched cumulus slab (8 steps, sun-tap self-shadow, early-out on clear sky, distance fade) instead of a flat sheet; it also casts shadows on the banded deck. Only one layer is volumetric so phones stay cheap; adaptive pixel ratio still applies. Weak: faint dither pattern when flying inside the slab (station 1); no cloud shadows on layers other than the deck.
+
+## Drift: realistic belt/zone structure
+Deck bands now follow Jupiter's real layout (planetographic degrees, belts/zones with unequal widths: broad bright Equatorial Zone ±7°, dark NEB/SEB, thinner temperate belts) instead of evenly repeating sine stripes. Added: jet-driven wavy, Kelvin-Helmholtz-style ragged edges; per-latitude zonal shear of the streaks; blue-grey festoons slanting off the NEB's southern edge; dark barges in the NEB and a white oval in the southern temperate zone, placed irregularly. Weak: Great Red Spot is still placed by hand (not tied to the -22° latitude), and the deck is mostly hidden behind the cumulus slab at stations 0-1, so the pattern shows best through gaps and from below.
+
+## Drift: real cloud depth (volumetric pass)
+**What changed**
+- New half-res (tier-scaled 0.3-0.5) volumetric cloud pass, MRT target (colour+alpha, mean depth). IGN-jittered ray start that changes every frame, temporal accumulation (reprojection by camera rotation, camera height, and the field's own drift; history weight 0.92), depth-aware 2x2 upsample in the main pass. Sun, UI, grain and god rays stay full-res.
+- Two-rate ray march (coarse strides in clear air, ~0.4 km strides in/just past cloud), up to 40 steps (tier 0) down to 18 (tier 3).
+- Lighting: Beer-Lambert march toward the Sun (3-5 taps) + a dimmer multiple-scatter term, dual-lobe Henyey-Greenstein phase (silver linings toward the Sun), powder term, sky-coloured ambient from above and a warm bounce from the deck below, occluded by an upward tap and by height in the cloud. Clouds shade each other along the Sun direction (long at low sun).
+- Structure: one weather map drives low cumulus fields (tops ~8 km), clustered convective towers (up to ~22 km above the base) and four "hero" masses that are always 8-18 km from the start point and drift past slowly (80 m/s). A clearing keeps the camera out of cloud.
+- Deck shadows now come from a small baked top-down shadow map (192x192, +-48 km, refreshed every 3rd frame) rather than per-pixel marching; low sun stretches them (see docs/screens/depth-grid.png).
+- Aerial perspective inside the cloud pass: distance fades toward haze, strips saturation, softens detail (LOD). Sun is a small sharp disc (drawn ~2x its true 0.1 deg so it stays visible) with a separate bloom; god rays via a radial march through the cloud alpha at low sun.
+- Station 3: a second volume (water clouds, -60..-29 km): dark columns lit by the hot deep from below (occluded by cloud beneath each lump), cool dim light from above, and lightning from inside (30-70 km away now when you are down there, so the light spreads through the columns). The camera sits above most tops.
+- Adaptive quality: tiers first (fewer steps, smaller buffer), pixel ratio only after that; recovery after two good windows. `?perf` shows frame ms, GPU ms where the browser offers a timer, tier, buffer size. `?perf&sync` times each pass by blocking on a 1px readback.
+- Curious text: pop-up clouds (JunoCam, NASA/JPL PIA24041) added to the ammonia-deck hotspot; the heights quoted in code come from an EGU 2024 abstract and are not shown as fact in the UI.
+
+**Frame time** (honest): there is no phone or real GPU in this environment. Headless swiftshader runs on the CPU and caps near 10 fps, so absolute numbers mean nothing for an iPhone. Relative numbers (swiftshader, tier 1, 390x844): cloud pass ~45 ms at station 0, ~130 ms at station 3 / near towers; main pass fell from ~300 ms to ~180 ms after moving deck shadows into the baked map. Tier cost scales roughly with buffer area x steps (tier 3 ~ 0.45x tier 1 cloud pass). The adaptive system is the safety net; **please check `?perf` on a real phone and tell me the numbers.**
+
+**Judged against the 6 diagnosis points** (docs/screens/depth-grid.png, before above after):
+1. Light/shadow contrast: yes now. Lit tops vs shaded sides and bellies, long deck shadows at low sun.
+2. Vertical scale: yes at stations 1-2. Towers rise far above the cumulus; from station 0 (50 km) they read more as lumps than spires.
+3. Near field: yes. Masses 8-18 km away, some half out of frame; turning 90 degrees shows a different scene (parallax).
+4. Haze: near crisp/warm, far soft. Modest; the overall frame is still warm and low-contrast at the horizon.
+5. Sun: small, sharp, separate bloom.
+6. Station 3: dark columns with warm underglow and flash light. Better, but near columns are smooth blocks.
+
+**Still weak:** towers are pillar-like (too uniform in width, no anvils/overhangs); silhouettes against the sky shimmer slightly from jitter noise (temporal); near water columns lack fine detail; no cloud shadows on the cumulus-to-wisp layers; god rays are subtle; two of the three polish rounds went into noise/step-size fixes rather than shapes.
+
+### Pixelation fix
+Cause: the cloud pass ran at 0.3-0.5 scale with a 2x2 upsample (visible texel blocks on cloud edges), the pixel-ratio floor was 0.6 (soft/blocky whole frame on slow phones), and the deck's lump detail smeared into hard horizontal blocks at grazing angles. Now: tiers are 0.75/0.62/0.52/0.44 scale, the upsample is a smooth 3x3 tent with depth weighting, pixel ratio no longer drops below 0.85 (steps and cloud resolution are shed first), and deck lump detail fades out at grazing angles. Cost: the cloud pass is ~2x the pixels of before at tier 0-1, so the adaptive tiers matter more; check `?perf` on a real phone.
+
+
+## Drift Lab: takram clouds experiment (`/drift-lab`)
+
+A side-by-side test of `@takram/three-clouds` 0.7.6 + `@takram/three-atmosphere` 0.19.1 (+ pmndrs `postprocessing`) against the hand-written ray-marcher in `/drift`. `/drift` is untouched apart from the station 3 night fix below. Code: `src/modes/lab/`. Debug URL params: `?sun=<deg> ?alt=<km> ?yaw ?pitch ?quality=low|low+|medium|high ?perf ?freeze`. A "Lab" link sits at the bottom of Home.
+
+**Library limitations that matter for a non-Earth setup** (README "Limitations" + what we hit):
+- Max 4 cloud layers (one weather-texture channel each). We use 3: low cumulus, towers, wisps.
+- It assumes Earth. `cameraHeight` is measured against the WGS84 ellipsoid, no matter which sphere/atmosphere you pass. A planet radius other than 6,378,137 m makes the camera "sink" under the clouds and every layer is skipped (we got a fully empty cloud buffer). Fix: keep R = 6,378,137 m (the atmosphere is re-run with that bottom radius).
+- Atmosphere is re-runnable: `AtmosphereParameters` (sun irradiance, Rayleigh/Mie/absorption, scale heights) feeds `PrecomputedTexturesGenerator`, so a Jupiter-like atmosphere is real physics, not a recolour. The precompute is ~1 s on a phone-class GPU, but **~85 s on this container's CPU rasteriser**; the lab holds the render loop until it finishes (the generator works in `requestIdleCallback` slices that a busy rAF loop starves).
+- Temporal upscaling is "basic and prone to ghosting" (library README); visible as noise/shimmer on thin clouds.
+- The STBN blue-noise texture is not shipped in the npm package; we download it from the repo (pinned commit) into `public/lab/`.
+
+**Hacks needed to get a picture**
+1. R = 6,378,137 m (see above).
+2. The cloud shader's beer-shadow-map lookup returns NaN once the sun is below roughly 17° elevation, poisoning every pixel it touches (and the temporal history): black deck. We patch the lookup out of the cloud fragment shader at startup (`sampleShadowOpticalDepth` returns 0). Clouds still self-shadow through the secondary march to the sun. Not attached to aerial perspective: the cloud shadow cascade also rendered white on the deck, so cloud shadows on the deck are off.
+3. Sun is ~27x dimmer (solar irradiance x 1/27.04), so a custom exposure effect (x26) sits before tone mapping (AgX).
+4. The banded deck is not a library feature: we reuse the belt/zone shading GLSL from `src/modes/drift/scene/jupiterShader.js` (sliced by marker) on a curved polar-grid mesh that outputs albedo; the library's aerial perspective then lights it.
+5. Custom procedural weather texture (`weather.js`): r = broad cumulus, g = clustered towers with clear gaps, b = thin wisps.
+6. A library bug: disabling ground bounce while powder is on still sets the `GROUND_BOUNCE` define (`CloudsMaterial.ts` checks `nextPowder`). Harmless here.
+
+**Performance**: temporal upscaling on, quality presets low / low+ / medium / high picked from measured frame time (`?perf` overlay shows ms, tier, pixel ratio, cloud scale, LUT time; `?quality=` pins a tier). No real GPU here: all numbers in screenshots (about 10 fps at 0.75 pixel ratio, cloud scale 0.6) are CPU rasteriser numbers, only good for composition and colour.
+
+**Station 3 night fix in `/drift`**: the lightning flash terms (`lightning()` in `shaderCommon.js`, the flash term in the water-cloud march, and the deck glow in `jupiterShader.js`) were wide, near-white and unbounded, so a close strike clipped the whole deck to a grey-white wash. They are now tight, blue-violet and soft-saturated: the scene is dark with a pocket of lit cloud around each strike.
+
+**Comparison**: `docs/screens/lab-vs-current.png` (lab on the left, current /drift on the right; day = sun 10°, sunset = sun 1°, look 0° and 180°).
+
+**Verdict (honest)**: the library *can* be bent to Jupiter (real atmosphere re-precompute, custom weather, three layers, banded deck under it, real sun, temporal upscaling) but at the end of this pass **the current `/drift` still looks better**. The lab has the right structure (cumulus floor, clustered towers with clear air between them, thin wisps, indigo-to-tan sky, a believable sunset) but it is dim, grey and flat on the sun side, the clouds read as soft grainy blobs rather than cream towers, and it needs ~85 s of LUT time on a CPU rasteriser (~1 s on a real GPU, untested here). `/drift` has bolder, brighter, more sculpted towers. Not enough to replace `/drift`; kept at `/drift-lab` for now. Things worth trying next on a real device: exposure/sun colour retune, a denser/brighter tower layer, re-enabling shadows once the low-sun NaN is understood, and judging smoothness on a phone GPU (CPU screenshots cannot show that).
+
+## Jupiter pre-rendered View (direction change): Blender pipeline + `/view/jupiter`
+**Pipeline** (`render/`, see `render/README.md`): `pip install bpy` (Blender 5.3 as a module) works here. `jupiter_scene.py` builds everything from a config dict; `render.py` renders one image; `grade.py` is a light post grade; `batch.py` is the full batch (not run). Cycles + adaptive sampling + OpenImageDenoise, CPU.
+Findings that mattered: (1) world-space noise (as briefed) gives real 3D cumulus; (2) a *world* volume for haze blackens the sky (infinite path), so haze is a big sphere volume with height-falling density; (3) the deck is a polar-grid mesh dropped by r²/2R (a UV sphere of Jupiter's radius is far too coarse); (4) procedural noise per ray step was the cost: baking the density into a voxel grid with a Geometry Nodes *Volume Cube* (near fine grid + far coarse grid) made renders ~3.6x faster; volume step-rate had no measurable effect on time; (5) in the Mix node, `inputs['A']` is the float socket, use the RGBA indices.
+**Render time on this machine** (4 vCPU, 15 GB, no GPU): 1024x512 @14 spp ≈ 2.7 min; 640x320 @16 ≈ 2 min; **hero 4096x2048 @20 spp, 0.25 km near voxels ≈ 70 min** (4,209 s), ~3.5 GB RAM. Before baking, a 1024x512 @16 preview took ~12.6 min.
+**Hero** (`docs/screens/render-iterations/07-hero-final-graded.png`, iterations 01-06 beside it). Honest verdict vs JunoCam PIA24041 / flight-sim golden hour: **not there yet, maybe 50 % of the way.** What works: indigo-to-warm-haze sky, low sun with long cloud shadows, 3D billowy cumulus with lit and shadowed sides, towers standing above the field, thin high wisps, cream tops with violet shadows. What doesn't: the image is soft (0.25 km voxels + denoiser at 20 spp; near clouds look smoky rather than crisp, no fine erosion), the cloud floor is a milky near-white blanket (too uniform, not enough clear gaps, so the banded belt/zone deck is almost never seen), far towers read as flat-topped stumps, shadows are grey-violet more than warm brown, the sun glow and wisps show radial streaks. Next: sharper detail (finer near grid / second near grid), real gaps showing the deck, more tone separation, more spp, on a GPU.
+**App**: `/view/jupiter` (`JupiterView.jsx`, `src/data/places/jupiter.js`): PanoramaViewer full sphere (new `uPole` uniform for full-sphere images), calm "Descending…" loader + 2.2 s fade-in, 4096 / 2048 WebP picked by max texture size + `deviceMemory` (`?res=2048|4096` forces), lightning = additive glow bursts at 5 fixed spots below, thunder from the Drift `Ambience` (sound button), readout (altitude / air TYPICAL, Sun LIVE), About + credit, tilt, `?noflash`, `?yaw=&pitch=`. Home Jupiter card now opens it, with a crop of the hero; a small link keeps `/drift` and `/drift-lab` reachable. Screens: `docs/screens/jupiter-view/` (home + 3 look directions, `scripts/shoot-jupiter-view.mjs`). Not done: the optional drifting wisp layer; lightning spots were placed by eye, not tied to cloud gaps; image WebP sizes are small (54 KB / 127 KB) because the render is soft.
+**Batch plan** (`render/batch.py`: 4 stations x 4 times of day + 5 night lightning passes at half samples): on this CPU about 16 x 70 min + 5 x 35 min ≈ **21 hours**, so not started here. On a home PC with an NVIDIA RTX (OptiX) Cycles is typically ~10-20x faster than 4 CPU cores for this kind of scene, so roughly **1.5-3 hours** (estimate, not measured; the voxel bake is CPU and ~1 min per image; ~4 GB VRAM). Stations 0/2/3 and the day/sunset/night presets are untested first guesses: preview each at 1024x512 before the long run. Exact commands in `render/README.md`.
+
+## Jupiter hero, sharpness pass (Dec 2026)
+**What changed** (all in `render/`): (1) four nested baked density grids, finest 0.08 km out to 16 km, then 0.2 / 0.5 / 1.6 km (was 0.25 / 1.2), cached as VDB so a bake (~7 min, ~3 GB RAM peak, well under the 12 GB cap) is paid once per cloud field, not per image/crop; (2) steep density edges (smoothstep 0.10-0.22 instead of 0.05-0.42) plus edge-only erosion noise (0.9 / 0.42 / 0.16 km octaves, the finer ones only in the finer grids); (3) the **flat-topped stumps were a bug**: the tower height term was clamped, so columns ran on to the grid top and were cut off flat. Now unclamped, with unevenly tapering billowing crowns and a few anvils; (4) real clear gaps (coverage threshold at the noise median); the belt/zone deck is now ~13 km below the camera (it was 42 km, i.e. buried in haze), tiled so stripes appear wherever a gap is, darker (it is the deeper layer), with dark rust belts; (5) the radial streaks came from the high wisp sheet: stretched noise on a plane converges to vanishing points in a panorama. Wisps are now isotropic and fade with distance; (6) the biggest noise fix: the Sun disc caused bright fireflies in the volume that the denoiser smeared into mush. Indirect clamp 3, volume guiding, OIDN HIGH + accurate prefilter. Compare crops in `docs/screens/render-iterations/` (`cb_*`/`cd_*` were scratch; see `compare-sharpness.png`); (7) haze is a homogeneous Rayleigh slab (analytic, ~25 % faster than the old height-profile sphere); (8) grade: S-curve + warm amber shadows + cream highlights + unsharp (art direction, not physics; `--neutral` skips it); (9) export WebP q100 for 4096 (0.8 MB) and lossless for 2048 (1.5 MB); the old files were q80 of a blurred image (127 KB). Viewer start FOV 78 (was 70), pinch zoom unchanged.
+**Render time** on this machine (4 vCPU, no GPU): **hero 4096x2048 @ 24 spp, adaptive 0.04 = 7,947 s (2 h 12 min)**, after a one-time 7 min bake. Full-scale 410x205 border crops take 1-1.5 min, 1280x640 previews ~13 min. Raising to 48-64 spp (as asked) would be 4.5-6 h here; I stopped at 24 because the clamp / guiding fix gave more than extra samples did.
+**Honest score vs the references (JunoCam PIA24041, golden-hour flight-sim clouds): before ~50 %, now ~65 %.** Sharpness is the big gain (see `compare-sharpness.png`, same crop at 100 %: the old one is smeared, the new one has crisp rims, cauliflower crowns, silver edges and real structure). Towers have round tops and anvils, and there is a real clear gap with deck stripes. What is still weak: the cloud bodies are dark grey-brown and a bit dirty (multiple-scattering energy is lost at 5 bounces plus the clamp, and the grade pushes the dark tones warm); the deck is mostly pale beige with only a little rust; sunlit tops are cream but the overall frame is low-saturation next to JunoCam's contrast; the foreground mass on the left is big and heavy; deck bands are compressed ~500x (2.5 km per degree of latitude) so they can be seen at all, which is artistic not real; the 100 % crop still shows some denoiser waxiness in the dark interiors. A real fix for those needs more bounces and samples (a GPU), and a lighter, more varied cloud-body albedo.
+**Batch estimate with the new settings:** 16 images x ~2.2 h + 5 night flash passes at half samples ≈ **~41 h on this CPU**; the cloud bake is shared by all (camera/time-of-day changes don't need a re-bake), so it is paid once. On an NVIDIA RTX with OptiX, Cycles is typically 10-20x faster than 4 cores for volumes like this, so **roughly 2-4 h** (an estimate: I have no GPU here). Stations 0, 2, 3 and the day / sunset / night exposures in `render/batch.py` are still untested first guesses.
+
+## Visual redesign (app shell)
+Done: tokens + fonts, night mode, Home (hero "best view now", generated Mars art, coming-soon discs, More), View screens (scrim, SVG icons, auto-fading chrome, glass sheet with Here / Sky now / Why it looks like this, Mars photo note), Right Now (mono numbers, "Why this number" rows), Drift/Lab overlays tokenised, PWA icon + iOS splash + theme-color, hidden `/style`. Screens in `docs/screens/redesign/` (`before-after.png`, `night-mode.png`). Scenes, astro math and Jupiter render untouched.
+Known gaps: no Android-size iOS splash set (only 390x844@3x); Jupiter portrait framing unchanged; night veil is a multiply overlay, not per-scene grading.
+
+
+## Alive: Phase 1, living sky (SkyViewer)
+**Done**
+- **Twinkle**: per-star random phase attribute, two-frequency sine scintillation in the vertex shader (alpha + a hint of size), x2.2 near the horizon, gentle overall (16 %). `prefers-reduced-motion` drops it to 18 %. `uTwTime` is its own clock so the sleep timer can slow it (`setCalm`).
+- **Persistent buffers**: `setTime` now only writes into the existing `BufferAttribute`s (`needsUpdate`); no geometry or material is rebuilt. Stars are a fixed catalogue-ordered list (all stars to mag 4.8), so indices are stable.
+- **Earth alpha bug**: the old `* 0.0` term disabled a daylight fade. Decision: every star, planet, moon and Earth now goes through one `visibility(mag, limitingMagnitude(sunAlt))`: the faintest visible magnitude falls from 6.4 (Sun below -18) to about -3.2 (full day), so faint things vanish first, Earth (about -2.5) is gone by day but shows at dusk, Venus can survive into the day. (Phase 3 replaces the Sun-altitude proxy with the sky's own luminance.)
+- **Milky Way**: built in galactic coordinates in the background shader (disc, bulge, patchy fbm structure, the Great Rift dark lane, unresolved-star grain, warm centre / cool arms, brighter toward Sagittarius). Orientation: `galacticRowsAtSite` rotates the Hipparcos galactic axes through the same IAU `RotationAxis` path as `starsAtSite` and hands the shader a horizon->galactic matrix; it fades with the Sun via the limiting magnitude and with haze near the horizon.
+- **Bright stars**: the 15 brightest catalogue stars get subtle 4-point diffraction spikes and a soft bloom (separate point layer), tinted by the existing B-V colours. Planets and Earth get bloom only.
+- **Planets**: Venus, Jupiter, Saturn from Mars via astronomy-engine `HelioVector`; magnitudes from Mallama & Hilton (2018) (Saturn with ring tilt). Checked against astronomy-engine's own Earth-side magnitudes in the tests (within 0.6). Labelled in the view (quiet labels always, ring + full label in "look for" mode); listed in the sheet.
+- **Phobos and Deimos** (`src/lib/astro/skyobjects.js`): circular, slightly inclined orbits in Mars's equatorial frame, topocentric (parallax matters: Phobos is only ~6,000 km up), real size, albedo-based magnitude (Phobos about -9 at best), real phase from the Sun-moon-observer angle drawn as a lit disc with the terminator on the Sun's side, Mars-shadow eclipses. Rise/set direction and rates are physical: Phobos rises in the west, sets in the east, every ~11.1 h (2-3 times a sol); Deimos rises in the east and stays up ~2.7 days. They are recomputed every frame so they move smoothly.
+- **Phobos/Deimos transits**: when a moon overlaps the Sun's disc it is drawn as a dark disc in front of it and a "crossing the Sun" pill appears. `findTransits()` scans for them (analytic fast path, then re-checked with the exact model); a Mars year scans in a couple of seconds.
+- **Tests**: `skyobjects.test.js` (Phobos/Deimos rise/set direction and synodic periods, distances/sizes, transit finder, planet magnitudes, Milky Way: Sirius/Antares/Vega/Deneb land at their published galactic l,b within 0.3 degrees; the galactic centre sits 17.7 degrees from Antares as the catalogue says) and `sky.test.js` (limiting magnitude). 49 tests total.
+- Screens: `docs/screens/alive/p1-*.png` (Milky Way, Phobos in the sky and zoomed with phase, Phobos crossing the Sun). Debug URL params for the Mars view: `?yaw=&pitch=&fov=` plus the existing `?at=`. Helpers: `scripts/shoot-alive.mjs`, `scripts/find-moments.mjs`.
+
+**Honest limits**
+- **Moon positions are modelled, not ephemeris-exact.** No ephemeris is available offline (JPL Horizons was unreachable here), so each moon's phase at J2000 is arbitrary, eccentricity and orbit precession are ignored. The geometry, speed and direction are right; *when* Phobos is where is not. Everything involving them is tagged MODELLED in the UI. A transit shown is a transit of this model, not a prediction of a real one.
+- The Milky Way is procedural, shaped from what the real one looks like, not a survey image. Orientation and the galactic centre position are real, the clumps are not.
+- The star "spikes" are an art choice (real bright stars on a camera sensor, not to the eye).

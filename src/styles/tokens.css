@@ -1,0 +1,145 @@
+/* Drift design tokens — "an observatory at night".
+   Imported once (src/main.jsx). Every colour, font, size, space, radius, shadow
+   and motion value in the app shell comes from here. Scenes are untouched. */
+@import '@fontsource/instrument-serif/400.css';
+@import '@fontsource/instrument-serif/400-italic.css';
+@import '@fontsource/geist/400.css';
+@import '@fontsource/geist/500.css';
+@import '@fontsource/geist-mono/400.css';
+@import '@fontsource/geist-mono/500.css';
+
+:root {
+  /* type families */
+  --font-display: 'Instrument Serif', 'Iowan Old Style', Georgia, serif;
+  --font-ui: 'Geist', system-ui, -apple-system, 'Helvetica Neue', sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+
+  /* type scale: size / line-height / tracking */
+  --fs-12: 0.75rem;   --lh-12: 1.4;  --ls-12: 0.02em;
+  --fs-14: 0.875rem;  --lh-14: 1.5;  --ls-14: 0;
+  --fs-16: 1rem;      --lh-16: 1.5;  --ls-16: 0;
+  --fs-20: 1.25rem;   --lh-20: 1.35; --ls-20: -0.005em;
+  --fs-28: 1.75rem;   --lh-28: 1.15; --ls-28: -0.01em;
+  --fs-40: 2.5rem;    --lh-40: 1.05; --ls-40: -0.015em;
+  --fs-56: 3.5rem;    --lh-56: 1;    --ls-56: -0.02em;
+  --ls-eyebrow: 0.14em;
+
+  /* colour: ink + warm starlight. text-2/3 are solid blends of #f1e9da over ink
+     (≈70% / ≈55%) so they stay AA (8.1:1 and 5.3:1 on --ink). */
+  --ink: #07080c;
+  --ink-raised: #0d0f15;
+  --text-1: #f1e9da;
+  --text-2: #aba59c;
+  --text-3: #8a867e;
+  --on-accent: #1a1209;
+  --hairline: rgba(241, 233, 218, 0.08);
+  --hairline-strong: rgba(241, 233, 218, 0.16);
+
+  /* per-place accents: small details only (eyebrow, active state, slider, glow) */
+  --accent-jupiter: #e0a96d;
+  --accent-mars: #c8673f;
+  --accent-moon: #c9ccd3;
+  --accent-venus: #d9c27a;
+  --accent-titan: #d98a3f;
+  --accent-saturn: #e6cf94;
+  --accent: var(--accent-jupiter);
+
+  /* semantic */
+  --live: #a8d9b4;
+  --typical: #e3cf9f;
+  --estimated: #b3c8e6;
+
+  /* glass */
+  --glass: rgba(14, 15, 21, 0.6);
+  --glass-strong: rgba(10, 11, 16, 0.78);
+  --glass-blur: blur(18px) saturate(1.1);
+
+  /* spacing (4/8 scale) */
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px;
+  --sp-6: 32px; --sp-7: 48px; --sp-8: 64px;
+  --gutter: 20px;
+
+  /* radius */
+  --r-1: 8px; --r-2: 16px; --r-3: 24px; --r-pill: 999px;
+
+  /* shadow + glow */
+  --shadow-1: 0 8px 24px -12px rgba(0, 0, 0, 0.8);
+  --shadow-2: 0 24px 56px -24px rgba(0, 0, 0, 0.95);
+  --glow: 0 0 32px -4px color-mix(in srgb, var(--accent) 45%, transparent);
+
+  /* motion: one calm easing, three durations */
+  --ease: cubic-bezier(0.22, 0.7, 0.2, 1);
+  --dur-1: 200ms; --dur-2: 400ms; --dur-3: 800ms;
+
+  /* night ("red light") veil, set by src/ui/theme.js */
+  --night-strength: 0.4;
+
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+}
+
+/* Night mode: the whole UI turns soft red-amber, accents muted. */
+:root[data-night='on'] {
+  --text-1: #f0b48a;
+  --text-2: #b9805f;
+  --text-3: #a07050;
+  --hairline: rgba(240, 180, 138, 0.1);
+  --hairline-strong: rgba(240, 180, 138, 0.2);
+  --accent-jupiter: #b9825a; --accent-mars: #a8573a; --accent-moon: #a89a8a;
+  --accent-venus: #b09468; --accent-titan: #a8693a; --accent-saturn: #b99f78;
+  --live: #c9a27a; --typical: #c9a27a; --estimated: #b8957a;
+  --ink: #060507;
+  --ink-raised: #0c0908;
+  --glass: rgba(16, 10, 8, 0.66);
+}
+
+*, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body, #root {
+  margin: 0; height: 100%;
+  background: var(--ink);
+  color: var(--text-1);
+  font-family: var(--font-ui);
+  font-size: 16px; line-height: var(--lh-16);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden; overscroll-behavior: none;
+  user-select: none; -webkit-user-select: none;
+}
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+/* shared type roles */
+.t-display { font-family: var(--font-display); font-weight: 400; letter-spacing: var(--ls-28); }
+.t-mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: 0; }
+.t-eyebrow { font-size: var(--fs-12); letter-spacing: var(--ls-eyebrow); text-transform: uppercase; color: var(--accent); }
+.unit { color: var(--text-2); }
+
+/* glass surface */
+.glass {
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--hairline);
+}
+
+/* night veil: multiplies a warm tone over everything incl. WebGL scenes */
+.night-veil {
+  position: fixed; inset: 0; z-index: 1000; pointer-events: none;
+  background: rgb(255, 120, 60); mix-blend-mode: multiply;
+  opacity: 0; transition: opacity var(--dur-3) var(--ease);
+}
+:root[data-night='on'] .night-veil { opacity: calc(0.25 + var(--night-strength) * 0.7); }
+
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes page-in { from { opacity: 0; transform: scale(1.012); } to { opacity: 1; transform: none; } }
+.page { position: fixed; inset: 0; animation: page-in var(--dur-2) var(--ease) backwards; }
+
+.boot { position: fixed; inset: 0; background: var(--ink); display: grid; place-items: center; }
+.loading-note { font-family: var(--font-display); font-style: italic; font-size: var(--fs-20); color: var(--text-2); animation: breathe 3s ease-in-out infinite; }
+@keyframes breathe { 0%, 100% { opacity: 0.6; } 50% { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}

@@ -1,0 +1,89 @@
+.app { position: fixed; inset: 0; }
+.scene { position: absolute; inset: 0; display: block; touch-action: none; }
+
+/* intro */
+.intro { position: absolute; inset: 0; display: grid; place-items: center; background: radial-gradient(ellipse at 50% 70%, rgba(7,8,12,0) 0%, rgba(7,8,12,0.6) 80%); animation: fade 2.5s var(--ease) both; cursor: pointer; }
+.intro-inner { text-align: center; padding: var(--sp-5); }
+.brand { font-family: var(--font-display); font-style: italic; font-size: var(--fs-20); color: var(--accent-jupiter); }
+.intro h1 { font-family: var(--font-display); font-weight: 400; font-size: var(--fs-56); line-height: 1; letter-spacing: var(--ls-56); margin: var(--sp-3) 0 var(--sp-2); }
+.intro p { color: var(--text-2); margin: 0 0 var(--sp-7); font-size: var(--fs-16); }
+.begin { font-family: var(--font-mono); font-size: var(--fs-12); color: var(--text-2); animation: breathe 4s ease-in-out infinite; }
+
+/* top bar */
+.top { position: absolute; left: 0; right: 0; top: 0; padding: calc(var(--safe-top) + var(--sp-3)) var(--gutter) 0; display: flex; justify-content: space-between; align-items: flex-start; opacity: 0; transition: opacity 1.2s var(--ease); pointer-events: none; text-shadow: 0 1px 12px rgba(0,0,0,0.6); }
+.top.show { opacity: 1; pointer-events: auto; }
+.place-world { font-size: var(--fs-12); color: var(--accent-jupiter); }
+.place-station { font-family: var(--font-display); font-size: var(--fs-28); line-height: var(--lh-28); margin-top: var(--sp-1); }
+.buttons { display: flex; gap: var(--sp-2); }
+
+/* readout */
+.readout {
+  position: absolute; left: 20px; top: calc(var(--safe-top) + 84px);
+  display: grid; gap: 9px;
+  animation: fade 0.8s ease both;
+  text-shadow: 0 1px 8px rgba(0,0,0,0.6);
+}
+.stat-label { font-size: var(--fs-12); color: var(--text-2); }
+.stat-value { font-family: var(--font-mono); font-size: var(--fs-14); font-variant-numeric: tabular-nums; }
+.stat-sub { color: var(--text-2); font-size: var(--fs-12); }
+
+/* hotspots */
+.spot {
+  position: absolute; left: 0; top: 0;
+  display: flex; align-items: center; gap: 8px;
+  margin: -9px 0 0 -9px;
+  opacity: 0; transition: opacity 0.6s ease;
+  will-change: transform;
+}
+.spot-dot {
+  width: 18px; height: 18px; border-radius: 50%;
+  border: 1.5px solid var(--text-1);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent-jupiter) 60%, transparent);
+  animation: pulse 3s ease-in-out infinite;
+}
+.spot-label {
+  font-size: var(--fs-12);
+  padding: 6px 12px; border-radius: var(--r-pill);
+  background: var(--glass); border: 1px solid var(--hairline);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  white-space: nowrap;
+}
+
+/* caption + card */
+.caption, .card {
+  position: absolute; left: 50%; transform: translateX(-50%);
+  bottom: calc(var(--safe-bottom) + 108px);
+  width: min(88vw, 440px);
+  padding: 18px 20px;
+  border-radius: var(--r-2);
+  background: var(--glass);
+  border: 1px solid var(--hairline);
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+}
+.caption { animation: captionLife 9s ease both; pointer-events: none; }
+.card { animation: fade 0.5s ease both; }
+.caption-title, .card-title { font-family: var(--font-display); font-size: var(--fs-20); margin-bottom: 6px; }
+.caption-body, .card-body { font-size: var(--fs-14); line-height: 1.5; color: var(--text-2); }
+.card-close { margin-top: var(--sp-3); font-size: var(--fs-12); color: var(--text-3); }
+
+/* depth control */
+.depth {
+  position: absolute; left: 50%; transform: translateX(-50%);
+  bottom: calc(var(--safe-bottom) + 28px);
+  display: flex; align-items: center; gap: 16px;
+  padding: 8px 10px; border-radius: 30px;
+  background: var(--glass); border: 1px solid var(--hairline);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  opacity: 0; pointer-events: none; transition: opacity 1.2s ease;
+}
+.depth.show { opacity: 1; pointer-events: auto; }
+.depth button { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; }
+.depth button:disabled { opacity: 0.25; }
+.depth-track { display: flex; gap: 9px; }
+.depth-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text-3); transition: all 0.6s; }
+.depth-dot.cur { background: var(--accent-jupiter); box-shadow: 0 0 8px var(--accent-jupiter); }
+
+@keyframes pulse { 0%, 100% { transform: scale(0.85); opacity: 0.7 } 50% { transform: scale(1.05); opacity: 1 } }
+@keyframes captionLife {
+  0% { opacity: 0 } 10% { opacity: 1 } 85% { opacity: 1 } 100% { opacity: 0 }
+}

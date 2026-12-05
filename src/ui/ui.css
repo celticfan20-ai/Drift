@@ -1,0 +1,3 @@
+.ibtn { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: var(--text-1); transition: background var(--dur-1) var(--ease), color var(--dur-1), border-color var(--dur-1), transform var(--dur-1) var(--ease); }
+.ibtn:active { transform: scale(0.94); }
+.ibtn.on { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, transparent); background: color-mix(in srgb, var(--accent) 14%, var(--glass)); }
