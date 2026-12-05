@@ -711,6 +711,9 @@ def configure_render(cfg):
         r.use_crop_to_border = True
         r.border_min_x, r.border_max_x = x0, x1
         r.border_min_y, r.border_max_y = 1 - y1, 1 - y0
+    if cfg.get('film_transparent'):
+        r.film_transparent = True        # alpha = cloud + haze opacity; used to cut the sky out for grading (render/grade.py --mask)
+        r.image_settings.color_mode = 'RGBA'
     sc.render.filepath = cfg['out']
 
 

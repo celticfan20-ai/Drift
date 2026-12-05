@@ -279,3 +279,8 @@ Tap-a-star card and next-event strip are NOT built; see "Future phases" in BRIEF
 - **Next up** in the sheet: sunrise, sunset, Earthrise/set (scanned + bisected), next Phobos transit (120-sol scan, modelled) and conjunctions between Venus, Jupiter, Saturn and Earth as seen from Mars (< 4 degrees, next 700 days), each with a live mono countdown (`events.js`, tests in `events.test.js`). Screen: `sheet-next-up.png`.
 - Honest limits: star distances are a hand-typed table of rounded literature values for ~60 bright stars (others show "not listed"); Phobos transits are the modelled moon, so a shown transit is not a prediction of a real one; conjunctions are geometric closest approach seen from Mars (no horizon/daylight check); countdowns are in Earth hours.
 - Ideas for the discovery journal, daily postcard and PWA notifications are in BRIEF.md under "Future phases" (not built).
+
+
+## Polish 2: Jupiter hero (NOT finished)
+- Tooling only, no new image shipped. `render/grade.py --mood [--mask alpha.png]` recolours the sky (indigo -> lavender -> tan) and warms/lifts cloud shadows; `render/jupiter_scene.py` gained `film_transparent` so a cheap alpha render (`--set film_transparent=True`, ~3 min at 1280x640) can cut the sky out. On a 1280x640 test this fixed the grey smoke and Earth-blue sky by grading alone.
+- Remaining: a full 4096 raw re-render (~1.5 h here), grade with the mask, export 4096 + 2048 WebP, update the Home crop and `docs/screens/render-iterations/compare-v3.png`. Raw renders were not kept, so it must be re-rendered.
