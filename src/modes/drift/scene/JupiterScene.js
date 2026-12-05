@@ -5,6 +5,9 @@ import { IceParticles } from './particles.js'
 import { STATIONS, SUN_DEG_PER_SEC, SUN_START_DEG } from '../jupiter.js'
 import { sunAtSite } from '../../../lib/astro/site.js'
 import { now as astroNow } from '../../../lib/astro/clock.js'
+import { startLoop, pixelCap, isSaver, getFpsCap } from '../../../lib/perf/power.js'
+import { probe } from '../../../lib/perf/probe.js'
+import { makeNoiseTextures } from './noiseTex.js'
 
 const DEG = Math.PI / 180
 const LAYER_ALTS = [42, 22, 12, 4.2, 2, -20, -50]
@@ -28,10 +31,14 @@ export class JupiterScene {
     this.canvas = canvas
     this.onFlash = onFlash
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' })
-    this.pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5)
+    this.pixelRatio = pixelCap(1.5)
     this.renderer.setPixelRatio(this.pixelRatio)
 
+    this.noise = makeNoiseTextures(this.renderer) // baked 3D cloud noise: generated once on the GPU
     this.uniforms = {
+      uShapeTex: { value: this.noise.shape },
+      uDetailTex: { value: this.noise.detail },
+      uWeatherTex: { value: this.noise.weather },
       uRes: { value: new THREE.Vector2(1, 1) },
       uTime: { value: 0 },
       uYaw: { value: 0 },
@@ -91,7 +98,9 @@ export class JupiterScene {
     })
     this.uniforms.uShadowTex.value = this.shadowRT.texture
     this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)
-    this.tier = debug.tier ?? 1
+    this.tier = debug.tier ?? (isSaver() ? 2 : 1)
+    this._touched = performance.now() // last time the user did anything (drives the idle cloud rate)
+    this._cloudFrame = 0
     this.water = false
     this.rt = [null, null]
     this.rtIdx = 0
@@ -143,19 +152,22 @@ export class JupiterScene {
     this._resize()
     this._last = performance.now()
     this._loop = this._loop.bind(this)
-    this._raf = requestAnimationFrame(this._loop)
+    // one frame loop for everything: capped rate, stopped while hidden / locked, clean resume
+    this._stopLoop = startLoop(this._loop, { gl: this.renderer.getContext(), onResume: () => { this._last = performance.now(); this.uniforms.uReset.value = 1 } })
   }
 
   dispose() {
-    cancelAnimationFrame(this._raf)
+    this._stopLoop?.()
     window.removeEventListener('resize', this._resize)
     this._unbindInput()
     window.removeEventListener('deviceorientation', this._onOrient)
     this.rt.forEach((t) => t?.dispose())
     this.shadowRT.dispose()
+    this.noise.dispose()
     this.particles.dispose()
     this.perf?.el.remove()
     this.renderer.dispose()
+    this.renderer.forceContextLoss() // free the GPU context now (iOS keeps a few at most)
   }
 
   // Convert the engine's sun position into this scene's sunDeg: the sun's angle in
@@ -292,10 +304,12 @@ export class JupiterScene {
     let down = null
     this._onDown = (e) => {
       if (e.target !== this.canvas) return
+      this._touched = performance.now()
       down = { x: e.clientX, y: e.clientY, yaw: this.dragYaw, pitch: this.dragPitch }
     }
     this._onMove = (e) => {
       if (!down) return
+      this._touched = performance.now()
       const k = this.uniforms.uFov.value / window.innerHeight
       this.dragYaw = down.yaw - (e.clientX - down.x) * k
       this.dragPitch = clamp(down.pitch + (e.clientY - down.y) * k, -80 * DEG, 75 * DEG)
@@ -327,6 +341,7 @@ export class JupiterScene {
     let base = null
     this._onOrient = (e) => {
       if (e.alpha == null || e.beta == null) return
+      this._touched = performance.now()
       if (!base) base = { alpha: e.alpha, beta: e.beta }
       let da = e.alpha - base.alpha
       if (da > 180) da -= 360
@@ -412,7 +427,7 @@ export class JupiterScene {
 
   // ---- frame -------------------------------------------------------------
   _loop(now) {
-    this._raf = requestAnimationFrame(this._loop)
+    if (!this._reported) this._reportTier('start')
     const dt = Math.min(0.1, (now - this._last) / 1000)
     this._last = now
     this.time += dt
@@ -431,6 +446,12 @@ export class JupiterScene {
     const bf = this.buffet
     const sway = Math.sin(this.time * 0.071) * 0.012 + bf * 0.01 * Math.sin(this.time * 6.1)
     const swayP = Math.sin(this.time * 0.113) * 0.007 + bf * 0.007 * Math.sin(this.time * 8.3 + 1.0)
+    if (probe.autoPan) {
+      // performance test: a slow simulated drag, back and forth
+      this.dragYaw += 0.105 * dt
+      this.dragPitch = -0.17 + 0.25 * Math.sin(this.time * 0.35)
+      this._touched = performance.now()
+    }
     const tYaw = this.dragYaw + this.tiltYaw + sway
     const tPitch = clamp(this.dragPitch + this.tiltPitch + swayP, -82 * DEG, 78 * DEG)
     const ease = 1 - Math.exp(-dt * 5)
@@ -477,24 +498,36 @@ export class JupiterScene {
 
     this._perfBegin()
     const sync = this.perf && this.perf.sync
-    const gl0 = sync ? this.renderer.getContext() : null
     const tA = sync ? performance.now() : 0
-    // deck shadow map: refreshed every 3rd frame (the field only drifts at 80 m/s)
-    if (!this.water && u.uFrame.value % 3 === 0) {
-      this.renderer.setRenderTarget(this.shadowRT)
-      this.renderer.render(this.shadowScene, this.camera)
+    // The cloud pass is the expensive one. While you are not touching anything and no lightning is
+    // flashing, the view barely moves, so it is refreshed only every 2nd (after 15 s every 3rd)
+    // frame and the last result is reused. Touch, a descent or a flash brings it back to every frame.
+    const sinceTouch = performance.now() - this._touched
+    const calm = !this.isMoving() && sinceTouch > 1500 && u.uFlash.value < 0.02 && !this.flashQueue.length && !u.uReset.value && this.buffet < 0.08 && !this.tiltOn
+    const every = calm ? (sinceTouch > 15000 ? 3 : 2) : 1
+    const runClouds = every === 1 || this._cloudFrame % every === 0
+    this._cloudFrame++
+    let cur
+    if (runClouds) {
+      // deck shadow map: refreshed every 3rd cloud frame (the field only drifts at 80 m/s)
+      if (!this.water && u.uFrame.value % 3 === 0) {
+        this.renderer.setRenderTarget(this.shadowRT)
+        this.renderer.render(this.shadowScene, this.camera)
+        this.renderer.setRenderTarget(null)
+      }
+      cur = this.rt[this.rtIdx]
+      const prev = this.rt[1 - this.rtIdx]
+      u.uHistC.value = prev.textures[0]
+      u.uHistD.value = prev.textures[1]
+      this.renderer.setRenderTarget(cur)
+      this.renderer.render(this.cloudScene, this.camera)
       this.renderer.setRenderTarget(null)
-    }
-    const cur = this.rt[this.rtIdx]
-    const prev = this.rt[1 - this.rtIdx]
-    u.uHistC.value = prev.textures[0]
-    u.uHistD.value = prev.textures[1]
-    this.renderer.setRenderTarget(cur)
-    this.renderer.render(this.cloudScene, this.camera)
-    this.renderer.setRenderTarget(null)
-    if (sync) {
-      this._syncGpu(cur)
-      this.perf.cloudMs = performance.now() - tA
+      if (sync) {
+        this._syncGpu(cur)
+        this.perf.cloudMs = performance.now() - tA
+      }
+    } else {
+      cur = this.rt[1 - this.rtIdx] // the newest cloud result, reused
     }
     const tB = sync ? performance.now() : 0
     u.uCloudTex.value = cur.textures[0]
@@ -505,13 +538,15 @@ export class JupiterScene {
       this._syncGpu(null)
       this.perf.mainMs = performance.now() - tB
     }
-    this.rtIdx = 1 - this.rtIdx
-    u.uPYaw.value = this.yaw
-    u.uPPitch.value = this.pitch
-    u.uPAlt.value = u.uCamAlt.value
-    u.uPTime.value = this.time
-    u.uFrame.value = (u.uFrame.value + 1) % 4096
-    u.uReset.value = 0
+    if (runClouds) {
+      this.rtIdx = 1 - this.rtIdx
+      u.uPYaw.value = this.yaw
+      u.uPPitch.value = this.pitch
+      u.uPAlt.value = u.uCamAlt.value
+      u.uPTime.value = this.time
+      u.uFrame.value = (u.uFrame.value + 1) % 4096
+      u.uReset.value = 0
+    }
     this._perfEnd(dt)
     this._adaptQuality(dt)
   }
@@ -608,19 +643,22 @@ export class JupiterScene {
     if (this.frameTimes.length < 90) return
     const avg = this.frameTimes.reduce((a, b) => a + b, 0) / this.frameTimes.length
     this.frameTimes = []
-    const maxPr = Math.min(window.devicePixelRatio || 1, 1.5)
+    // thresholds are relative to the frame rate we are aiming for (30 by default, not 60)
+    const target = 1 / getFpsCap()
+    const maxPr = pixelCap(1.5)
+    const minTier = isSaver() ? 2 : 0
     let pr = this.pixelRatio
     let tier = this.tier
-    if (avg > 1 / 40) {
+    if (avg > target * 1.5) {
       this._good = 0
       if (tier < TIERS.length - 1) tier++
       else if (pr > 0.85) pr = Math.max(0.85, pr * 0.9)
-    } else if (avg < 1 / 57) {
+    } else if (avg < target * 1.12) {
       this._good = (this._good || 0) + 1
       if (this._good >= 2) {
         this._good = 0
         if (pr < maxPr) pr = Math.min(maxPr, pr * 1.1)
-        else if (tier > 0) tier--
+        else if (tier > minTier) tier--
       }
     }
     const tierChanged = tier !== this.tier
@@ -628,11 +666,25 @@ export class JupiterScene {
       this.tier = tier
       this._applyTier()
     }
-    if (Math.abs(pr - this.pixelRatio) > 0.01) {
+    const prChanged = Math.abs(pr - this.pixelRatio) > 0.01
+    if (prChanged) {
       this.pixelRatio = pr
       this.renderer.setPixelRatio(pr)
       this._resize()
     }
+    if (tierChanged || prChanged) this._reportTier(tierChanged ? 'tier' : 'pixel-ratio')
+    probe.info(this._renderInfo())
+  }
+
+  _renderInfo() {
+    const c = this.uniforms.uCRes.value
+    const r = this.uniforms.uRes.value
+    return { pixelRatio: +this.pixelRatio.toFixed(2), canvas: `${r.x}x${r.y}`, cloudBuf: `${c.x}x${c.y}`, tier: this.tier, steps: TIERS[this.tier].steps, lightSteps: TIERS[this.tier].light, fpsCap: getFpsCap() }
+  }
+
+  _reportTier(why) {
+    this._reported = true
+    probe.tier({ why, ...this._renderInfo() })
   }
 }
 

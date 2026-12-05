@@ -15,6 +15,7 @@ import { useSleepTimer, SleepVeil, SleepButton, SleepSheet } from '../../audio/s
 import { listenerFromLook } from '../../audio/synth.js'
 import { IconButton, NightButton, useIdle, SheetGrab, Section, Readout } from '../../ui/Chrome.jsx'
 import './view.css'
+import { startLoop } from '../../lib/perf/power.js'
 
 const PIN_IDS = ['sun', 'earth', 'venus', 'jupiter', 'saturn', 'phobos', 'deimos']
 const PIN_NAMES = { sun: 'Sun', earth: 'Earth', venus: 'Venus', jupiter: 'Jupiter', saturn: 'Saturn', phobos: 'Phobos', deimos: 'Deimos' }
@@ -98,9 +99,7 @@ export default function ViewMode({ placeId }) {
 
   // pins follow the view
   useEffect(() => {
-    let raf
     const loop = () => {
-      raf = requestAnimationFrame(loop)
       const v = viewerRef.current
       if (!v || !v.sky) return
       const { sun, objects } = v.sky
@@ -116,8 +115,7 @@ export default function ViewMode({ placeId }) {
         if (p) el.style.transform = `translate(${p.x}px, ${p.y}px)`
       }
     }
-    raf = requestAnimationFrame(loop)
-    return () => cancelAnimationFrame(raf)
+    return startLoop(loop)
   }, [])
 
   // slower scans (Phobos transit, conjunctions) run once when the sheet opens, off the render path

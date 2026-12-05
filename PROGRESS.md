@@ -280,6 +280,11 @@ Tap-a-star card and next-event strip are NOT built; see "Future phases" in BRIEF
 - Honest limits: star distances are a hand-typed table of rounded literature values for ~60 bright stars (others show "not listed"); Phobos transits are the modelled moon, so a shown transit is not a prediction of a real one; conjunctions are geometric closest approach seen from Mars (no horizon/daylight check); countdowns are in Earth hours.
 - Ideas for the discovery journal, daily postcard and PWA notifications are in BRIEF.md under "Future phases" (not built).
 
+## Performance test + first heat fixes
+- **/perf** (Home > More > Performance test): six real-scene tests (Drift idle 5 min, Drift looking around 5, Drift deep + lightning 5, Jupiter still 3, Mars night 3, Home idle 2), each runnable alone or all in sequence. Each test is a fresh page load of the real route with a small timer + Stop pill; the screen is kept awake with the Wake Lock API. Per test: avg fps, 1% low, p50/p95 frame ms, GPU ms (EXT_disjoint_timer_query where present; not on iOS Safari), long frames (>50 ms), fps per 30 s slice, tier / pixel-ratio / cloud-buffer changes with timestamps; battery % and warmth 1-5 before and after; device info (UA, screen, DPR, WebGL renderer, max texture, Low Power Mode guess from the animation-frame rate). Results table, "Copy report" (plain text), Share, history in localStorage. A throttling verdict (fps falling >20% over a run) offers Battery saver.
+- Headless end-to-end run: `node scripts/perf-e2e.mjs 14` (example in `docs/perf/example-report.txt`; software GL, so absolute fps are meaningless there).
+- Heat fixes: see the numbers in `docs/perf/heat-fixes.md`.
+
 
 ## Polish 2: Jupiter hero (NOT finished)
 - Tooling only, no new image shipped. `render/grade.py --mood [--mask alpha.png]` recolours the sky (indigo -> lavender -> tan) and warms/lifts cloud shadows; `render/jupiter_scene.py` gained `film_transparent` so a cheap alpha render (`--set film_transparent=True`, ~3 min at 1280x640) can cut the sky out. On a 1280x640 test this fixed the grey smoke and Earth-blue sky by grading alone.

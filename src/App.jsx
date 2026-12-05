@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { usePath } from './lib/router.js'
 import Home from './home/Home.jsx'
+import Runner from './modes/perf/Runner.jsx'
 import StylePage from './ui/StylePage.jsx'
 import { NightVeil } from './ui/theme.jsx'
 import './base.css'
@@ -12,6 +13,7 @@ const ViewMode = lazy(() => import('./modes/view/ViewMode.jsx'))
 const JupiterView = lazy(() => import('./modes/view/JupiterView.jsx'))
 const NowMode = lazy(() => import('./modes/now/NowMode.jsx'))
 const LabMode = lazy(() => import('./modes/lab/LabMode.jsx'))
+const PerfScreen = lazy(() => import('./modes/perf/PerfScreen.jsx'))
 
 // /  = Home   /view/:placeId = View mode   /drift = Drift mode   /now = Right now
 export default function App() {
@@ -24,9 +26,11 @@ export default function App() {
   else if (path === '/now') page = <NowMode />
   else if (path === '/drift-lab') page = <LabMode />
   else if (path === '/style') page = <StylePage />
+  else if (path === '/perf') page = <PerfScreen />
   else page = <Home />
   return (
     <>
+      <Runner />
       <Suspense fallback={<div className="boot"><span className="loading-note">Descending…</span></div>}>
         <div className="page" key={path}>{page}</div>
       </Suspense>
