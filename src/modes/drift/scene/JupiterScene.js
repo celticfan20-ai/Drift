@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { vertexShader, fragmentShader } from './jupiterShader.js'
 import { cloudVertex, cloudFragment, shadowFragment } from './cloudShader.js'
+import { IceParticles } from './particles.js'
 import { STATIONS, SUN_DEG_PER_SEC, SUN_START_DEG } from '../jupiter.js'
 import { sunAtSite } from '../../../lib/astro/site.js'
 import { now as astroNow } from '../../../lib/astro/clock.js'
@@ -97,6 +98,13 @@ export class JupiterScene {
     this.perf = debug.perf ? this._makePerfOverlay() : null
     this.flashHold = !!debug.flashHold
 
+    // life in the air: ice crystals streaming past, gust buffeting, and a storm cell that has a life
+    this.particles = new IceParticles()
+    this.buffet = 0
+    this.audioSeen = -1e9
+    this.nextGust = 6 + Math.random() * 6
+    this.stormYaw = STORM.yaw
+
     // look state
     this.dragYaw = (debug.yawDeg ?? 0) * DEG
     this.dragPitch = -10 * DEG
@@ -145,6 +153,7 @@ export class JupiterScene {
     window.removeEventListener('deviceorientation', this._onOrient)
     this.rt.forEach((t) => t?.dispose())
     this.shadowRT.dispose()
+    this.particles.dispose()
     this.perf?.el.remove()
     this.renderer.dispose()
   }
@@ -352,13 +361,20 @@ export class JupiterScene {
     return this.descentT < 1
   }
 
+  // A gust of wind hits: a short buffeting of the view. Called by the audio when it plays a gust
+  // (fromAudio), or by the scene's own timer when sound is off.
+  gust(k = 1, fromAudio = false) {
+    if (fromAudio) this.audioSeen = performance.now()
+    this.buffet = Math.min(1.6, this.buffet + 0.5 * k)
+  }
+
   // ---- hotspots: direction vectors in world space -------------------------
   hotspotDirs() {
     const a = this.alt
     const dirs = {}
     const s = this.uniforms.uSunDir.value
     if (s.y > -0.04) dirs.sun = [s.x, s.y, s.z]
-    dirs.storm = norm([Math.cos(STORM.yaw) * STORM.dist, STORM.alt - a, Math.sin(STORM.yaw) * STORM.dist])
+    dirs.storm = norm([Math.cos(this.stormYaw) * STORM.dist, STORM.alt - a, Math.sin(this.stormYaw) * STORM.dist])
     if (a > -5) dirs.grs = norm([0, (2 - a) / 3200, -1])
     dirs.below = norm([Math.cos(-12 * DEG), -0.8, Math.sin(-12 * DEG)])
     dirs.above = norm([Math.cos(-25 * DEG), 1.1, Math.sin(-25 * DEG)])
@@ -403,9 +419,18 @@ export class JupiterScene {
     const u = this.uniforms
     u.uTime.value = this.time
 
-    // look: drag + tilt + a slow breathing sway, all eased
-    const sway = Math.sin(this.time * 0.071) * 0.012
-    const swayP = Math.sin(this.time * 0.113) * 0.007
+    // look: drag + tilt + a slow breathing sway, all eased; gusts add a short buffeting on top
+    this.buffet *= Math.exp(-dt * 0.55)
+    if (performance.now() - this.audioSeen > 30000) {
+      this.nextGust -= dt
+      if (this.nextGust <= 0) {
+        this.gust(0.4 + Math.random() * 0.6)
+        this.nextGust = 8 + Math.random() * 14
+      }
+    }
+    const bf = this.buffet
+    const sway = Math.sin(this.time * 0.071) * 0.012 + bf * 0.01 * Math.sin(this.time * 6.1)
+    const swayP = Math.sin(this.time * 0.113) * 0.007 + bf * 0.007 * Math.sin(this.time * 8.3 + 1.0)
     const tYaw = this.dragYaw + this.tiltYaw + sway
     const tPitch = clamp(this.dragPitch + this.tiltPitch + swayP, -82 * DEG, 78 * DEG)
     const ease = 1 - Math.exp(-dt * 5)
@@ -475,6 +500,7 @@ export class JupiterScene {
     u.uCloudTex.value = cur.textures[0]
     u.uCloudDepth.value = cur.textures[1]
     this.renderer.render(this.scene, this.camera)
+    this._renderParticles(dt)
     if (sync) {
       this._syncGpu(null)
       this.perf.mainMs = performance.now() - tB
@@ -490,29 +516,76 @@ export class JupiterScene {
     this._adaptQuality(dt)
   }
 
+  // Ice crystals and ammonia snow streaming past, strongest where you are among the clouds.
+  _renderParticles(dt) {
+    const u = this.uniforms
+    const deepF = clamp((10 - this.alt) / 45, 0, 1)
+    const band = clamp(1 - Math.abs(this.alt - 4) / 40, 0, 1)
+    const amount = clamp(0.25 + 0.75 * band + u.uInCloud.value, 0, 1.2)
+    const day = clamp(u.uSunDir.value.y * 4 + 0.3, 0, 1) * (1 - 0.7 * deepF)
+    this.particles.render(this.renderer, {
+      yaw: this.yaw,
+      pitch: this.pitch,
+      fov: u.uFov.value,
+      aspect: u.uRes.value.x / u.uRes.value.y,
+      time: this.time,
+      dt,
+      speed: 0.08 * (1 + 0.5 * deepF) * (1 + this.buffet * 0.6),
+      amount,
+      day,
+      px: u.uRes.value.y / 800,
+    })
+  }
+
   _updateLightning(dt) {
     const u = this.uniforms
+    // the storm cell has a life: it wanders a little and swells and fades over a few minutes
+    const life = 0.5 + 0.5 * Math.sin(this.time * 0.018 + 1.3)
+    const intensity = 0.2 + 0.8 * life * life
+    this.stormYaw = STORM.yaw + 0.3 * Math.sin(this.time * 0.0045)
     this.nextStorm -= dt
     if (this.nextStorm <= 0) {
-      // a burst: 1-4 flickers close together in one cell
-      const deep = clamp((10 - this.alt) / 45, 0, 1) // 0 up high, 1 at the water clouds
-      // among the water clouds the storm is close enough (30-70 km) to light the columns you can see
-      const near = deep > 0.8
-      const sy = near ? STORM.yaw + (Math.random() - 0.5) * 1.4 : STORM.yaw
-      const sd = near ? 30 + Math.random() * 40 : STORM.dist
-      const jit = near ? 12 : 70
-      const cx = Math.cos(sy) * sd + (Math.random() - 0.5) * jit
-      const cz = Math.sin(sy) * sd + (Math.random() - 0.5) * jit
-      const n = 1 + Math.floor(Math.random() * (4 + deep * 3))
-      let at = 0
-      for (let i = 0; i < n; i++) {
-        at += 0.05 + Math.random() * 0.25
-        this.flashQueue.push({ at, x: cx + (Math.random() - 0.5) * 10, z: cz + (Math.random() - 0.5) * 10, k: 0.6 + Math.random() * 0.6 })
+      const shallowZone = this.alt < 14 && this.alt > -20
+      if (shallowZone && Math.random() < 0.5) {
+        // "shallow lightning" (found by Juno): quick flashes inside the ammonia-water clouds,
+        // much closer than the deep storm and with no thunder you could hear
+        const ang = Math.random() * Math.PI * 2
+        const sd = 14 + Math.random() * 30
+        const sx = Math.cos(ang) * sd
+        const sz = Math.sin(ang) * sd
+        const m = 1 + Math.floor(Math.random() * 2)
+        let t = 0
+        for (let i = 0; i < m; i++) {
+          t += 0.06 + Math.random() * 0.2
+          this.flashQueue.push({ at: t, x: sx + (Math.random() - 0.5) * 6, z: sz + (Math.random() - 0.5) * 6, k: 0.6 + Math.random() * 0.4 })
+        }
+        this.nextStorm = 3 + Math.random() * 8
+      } else {
+        // a burst: 1-4 flickers close together in one cell
+        const deep = clamp((10 - this.alt) / 45, 0, 1) // 0 up high, 1 at the water clouds
+        // among the water clouds the storm is close enough (30-70 km) to light the columns you can see
+        const near = deep > 0.8
+        const sy = near ? this.stormYaw + (Math.random() - 0.5) * 1.4 : this.stormYaw
+        const sd = near ? 30 + Math.random() * 40 : STORM.dist
+        const jit = near ? 12 : 70
+        const cx = Math.cos(sy) * sd + (Math.random() - 0.5) * jit
+        const cz = Math.sin(sy) * sd + (Math.random() - 0.5) * jit
+        const n = 1 + Math.floor(Math.random() * (4 + deep * 3))
+        let at = 0
+        for (let i = 0; i < n; i++) {
+          at += 0.05 + Math.random() * 0.25
+          this.flashQueue.push({
+            at,
+            x: cx + (Math.random() - 0.5) * 10,
+            z: cz + (Math.random() - 0.5) * 10,
+            k: (0.6 + Math.random() * 0.6) * (0.55 + 0.45 * intensity),
+          })
+        }
+        const strength = this.flashQueue.reduce((mx, f) => Math.max(mx, f.k), 0)
+        const dist = Math.hypot(cx, cz, STORM.alt - this.alt)
+        this.onFlash?.({ strength, dist })
+        this.nextStorm = Math.min(60, ((4 + Math.random() * 11) * (1 - 0.7 * deep)) / intensity)
       }
-      const strength = this.flashQueue.reduce((m, f) => Math.max(m, f.k), 0)
-      const dist = Math.hypot(cx, cz, STORM.alt - this.alt)
-      this.onFlash?.({ strength, dist })
-      this.nextStorm = (4 + Math.random() * 11) * (1 - 0.7 * deep)
     }
     let flash = u.uFlash.value * Math.exp(-dt * 9)
     for (const f of this.flashQueue) f.at -= dt
