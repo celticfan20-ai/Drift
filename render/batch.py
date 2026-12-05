@@ -63,8 +63,8 @@ def finish(raw, tag):
     subprocess.run([sys.executable, os.path.join(HERE, 'grade.py'), raw, graded], check=True)
     os.makedirs(PUB, exist_ok=True)
     im = Image.open(graded)
-    im.save(os.path.join(PUB, f'{tag}-4096.webp'), quality=90, method=6)
-    im.resize((2048, 1024), Image.LANCZOS).save(os.path.join(PUB, f'{tag}-2048.webp'), quality=90, method=6)
+    im.save(os.path.join(PUB, f'{tag}-4096.webp'), quality=100, method=6)
+    im.resize((2048, 1024), Image.LANCZOS).save(os.path.join(PUB, f'{tag}-2048.webp'), lossless=True, method=4)
 
 
 if __name__ == '__main__':

@@ -15,7 +15,7 @@ from Python, `pip install bpy`) and shown in the same `PanoramaViewer` as Mars a
 (additive glow) with distant thunder from the Drift audio code, real Jupiter sun time and the readout
 (altitude / pressure / temperature / wind), About + credit ("Rendered visualization based on Juno and
 Galileo data", not a photo). The real-time `/drift` (and `/drift-lab`) stay as the fallback / wind-down mode
-until the batch of stations x times of day exists. Plan for the batch: `render/README.md`.
+until the batch of stations x times of day exists. Light is physically based (Rayleigh sky + Sun disc, Sun at 1/27 with the exposure adapted, Rayleigh haze); cloud shapes are artistic. Clouds are baked into nested voxel grids (cached VDB) with sharp edges + erosion; judge sharpness on full-scale border crops. Hero: 4096 q100 WebP + lossless 2048, start FOV 78. Plan for the batch: `render/README.md`.
 
 ## Modes
 - **View** (main): a still, user-driven look around a place. Not a video. Movement stays
