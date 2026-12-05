@@ -15,6 +15,7 @@ from PIL import Image, ImageFilter
 
 src, dst = sys.argv[1], sys.argv[2]
 MOOD = '--mood' in sys.argv
+SOFT = '--soft' in sys.argv   # input was already graded once (the shipped v2): gentler cloud pass
 MASK = sys.argv[sys.argv.index('--mask') + 1] if '--mask' in sys.argv else None
 im = Image.open(src).convert('RGB')
 sharp = im.filter(ImageFilter.UnsharpMask(radius=1.4, percent=90, threshold=1))
@@ -30,6 +31,15 @@ if MOOD:
         al = np.ones((H, W, 1), np.float32)
     sk = 1.0 - np.clip((al - 0.12) / 0.5, 0, 1)                      # 1 = open sky
     sk = sk * sk * (3 - 2 * sk)
+    if '--refine' in sys.argv:
+        # the alpha came from a low-res render, so its edges are soft; snap them to the full-res image: inside a dilated sky region,
+        # a pixel is sky only if it is actually blue (b - r), clouds being cream or grey-brown
+        k = int(W / 130) | 1
+        dil = np.asarray(Image.fromarray((sk[..., 0] * 255).astype(np.uint8)).filter(IF.MaxFilter(k))).astype(np.float32)[..., None] / 255.0
+        d = a[..., 2:3] - a[..., 0:1]
+        colsky = np.clip((d - 0.04) / 0.10, 0, 1)
+        sk = np.where(sk > 0.97, sk, dil * colsky)
+        sk = np.asarray(Image.fromarray((sk[..., 0] * 255).astype(np.uint8)).filter(IF.GaussianBlur(0.9))).astype(np.float32)[..., None] / 255.0
     def blur(x, r):
         c = x.shape[-1]
         return np.stack([np.asarray(Image.fromarray((x[..., i] * 255).astype(np.uint8)).filter(IF.GaussianBlur(r))) for i in range(c)], -1).astype(np.float32) / 255.0
@@ -57,19 +67,20 @@ if MOOD:
     cl = np.where(al > 0.9, a, cl)
     L = (cl * Wt).sum(-1, keepdims=True)
     t = np.clip(L, 0, 1)
-    L2 = L + (t * t * (3 - 2 * t) - L) * 0.35                               # a gentler S-curve than v2
-    L2 = np.power(np.clip(L2, 1e-4, 1), 0.78)                               # lift the shadows
+    L2 = L + (t * t * (3 - 2 * t) - L) * (0.0 if SOFT else 0.35)                    # a gentler S-curve than v2
+    L2 = np.power(np.clip(L2, 1e-4, 1), 0.92 if SOFT else 0.78)                               # lift the shadows
     cl = cl * (L2 / np.maximum(L, 1e-4))
     L = L2
     amber = np.array([1.42, 0.90, 0.46], np.float32); amber = amber / (amber * Wt).sum()
     ws = np.clip((0.72 - L) / 0.5, 0, 1); ws = ws * ws * (3 - 2 * ws)
-    cl = cl * (1 - 0.88 * ws) + 0.88 * ws * L * amber
+    k_a = 0.45 if SOFT else 0.88
+    cl = cl * (1 - k_a * ws) + k_a * ws * L * amber
     mid = np.clip(1 - np.abs(L - 0.6) / 0.3, 0, 1)
     cl = cl * (1 + mid * (np.array([1.07, 1.0, 0.86], np.float32) - 1))     # take the blue out of the mid tones
     wb = np.clip((cl[..., 2:3] / np.maximum(cl[..., 0:1], 1e-3) - 1.0) / 0.3, 0, 1) * np.clip((L - 0.35) / 0.3, 0, 1)
     cl = cl * (1 + wb * (np.array([1.10, 1.0, 0.80], np.float32) - 1))      # far blue haze over the deck goes cream, not cold
     hi = np.clip((L - 0.6) / 0.4, 0, 1) ** 1.1
-    cl = cl * (1 - 0.45 * hi) + 0.45 * hi * L * np.array([1.07, 0.99, 0.84], np.float32)
+    cl = cl * (1 - (0.15 if SOFT else 0.45) * hi) + (0.15 if SOFT else 0.45) * hi * L * np.array([1.07, 0.99, 0.84], np.float32)
     out = sky_new * sk + cl * (1 - sk)
     g = (out * Wt).sum(-1, keepdims=True)
     out = g + (out - g) * 1.08
