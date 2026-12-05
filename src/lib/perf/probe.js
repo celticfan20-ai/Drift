@@ -6,5 +6,6 @@ export const probe = {
   frameBegin(now, gl) { if (this.rec) this.rec.frame(now, gl) },
   frameEnd() { if (this.rec) this.rec.gpuEnd() },
   tier(info) { if (this.rec) this.rec.tier(info) },
+  pass(cloudMs, mainMs) { if (this.rec) this.rec.pass(cloudMs, mainMs) },
   info(info) { if (this.rec) this.rec.setInfo(info) },
 }

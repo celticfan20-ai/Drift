@@ -11,6 +11,7 @@ export class Recorder {
     this.tiers = []
     this.infoNow = {}
     this.gpu = []
+    this.passes = { cloud: [], main: [] }
     this.hiddenSec = 0
     this._hiddenAt = null
     this._q = null
@@ -59,6 +60,7 @@ export class Recorder {
     this._open = false
   }
 
+  pass(c, m) { if (c != null) this.passes.cloud.push(c); this.passes.main.push(m) }
   tier(info) { this.tiers.push({ t: Math.round(this.elapsed()), ...info }) }
   setInfo(info) { this.infoNow = { ...this.infoNow, ...info } }
 
@@ -67,6 +69,7 @@ export class Recorder {
     return {
       ...summarize(this.dts, { durationSec, sliceSec: this.sliceSec, slices: this.slices, gpu: this.gpu }),
       gpuSupported: !!this._ext,
+      passes: this.passes.main.length ? { n: this.passes.main.length, cloudMs: avg(this.passes.cloud), mainMs: avg(this.passes.main) } : null,
       durationSec: Math.round(durationSec),
       hiddenSec: Math.round(this.hiddenSec),
       tiers: this.tiers,
@@ -78,3 +81,5 @@ export class Recorder {
     document.removeEventListener('visibilitychange', this._onVis)
   }
 }
+
+const avg = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null)
