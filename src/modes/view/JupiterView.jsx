@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { navigate } from '../../lib/router.js'
 import { JUPITER_PLACE as place } from '../../data/places/jupiter.js'
 import { atmosphereAt, HOTSPOTS } from '../drift/jupiter.js'
-import { Ambience } from '../drift/audio/ambience.js'
+import { useSound, SoundHint } from '../../audio/useSound.jsx'
+import { useSleepTimer, SleepVeil, SleepButton, SleepSheet } from '../../audio/sleep.jsx'
 import { now as astroNow, sunAtSite, sunEvents, formatSolar12, sunWords } from '../../lib/astro/index.js'
 import { PanoramaViewer } from './PanoramaViewer.js'
 import { IconBack, IconInfo, IconSound, IconRecenter } from '../../ui/Icons.jsx'
@@ -27,16 +28,32 @@ export default function JupiterView() {
   const canvasRef = useRef(null)
   const viewerRef = useRef(null)
   const flashRefs = useRef([])
-  const audioRef = useRef(null)
   const [ready, setReady] = useState(false)
   const [failed, setFailed] = useState(false)
   const [sheet, setSheet] = useState('closed')
   const [curious, setCurious] = useState(false)
-  const [sound, setSound] = useState(false)
+  const [sleepOpen, setSleepOpen] = useState(false)
   const [tiltOn, setTiltOn] = useState(false)
   const [card, setCard] = useState(null)
   const [, tick] = useState(0)
-  const idle = useIdle(4000, sheet === 'open' || !!card)
+  const idle = useIdle(4000, sheet === 'open' || !!card || sleepOpen)
+
+  // sound: the shared engine with the Jupiter soundscape; the listener turns with the view
+  const sleep = useSleepTimer()
+  const soundState = useMemo(() => ({ depth: 0 }), [])
+  const getListener = useCallback(() => {
+    const v = viewerRef.current
+    if (!v) return null
+    const y = v.yaw, p = v.pitch
+    const f = [Math.cos(p) * Math.cos(y), Math.sin(p), Math.cos(p) * Math.sin(y)] // viewer frame: x forward, z right
+    const u = [-Math.sin(p) * Math.cos(y), Math.cos(p), -Math.sin(p) * Math.sin(y)]
+    return { fwd: [f[2], f[1], -f[0]], up: [u[2], u[1], -u[0]] }
+  }, [])
+  const snd = useSound({ scape: 'jupiter', state: soundState, getListener, sleepGain: 1 - sleep.fade })
+  const fireRef = useRef(snd.fire)
+  fireRef.current = snd.fire
+  useEffect(() => { viewerRef.current?.setCalm?.(sleep.fade) }, [sleep.fade])
+  useEffect(() => { if (sleep.done) snd.stopQuiet() }, [sleep.done]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const v = new PanoramaViewer(canvasRef.current, place)
@@ -70,7 +87,9 @@ export default function JupiterView() {
       const n = 1 + Math.floor(Math.random() * 3)
       fl[i].t0 = t
       fl[i].pulses = Array.from({ length: n }, (_, k) => [k * (0.11 + Math.random() * 0.1), 0.07 + Math.random() * 0.1, 0.5 + Math.random() * 0.5])
-      audioRef.current?.thunder({ strength: 1, dist: 140 + Math.random() * 160 })
+      // the thunder arrives from the flash's direction (viewer frame x forward, z right -> audio frame)
+      const d = viewerRef.current?.dirFromImage(place.lightning[i].u, place.lightning[i].v)
+      fireRef.current('thunder', { strength: 1, dist: 140 + Math.random() * 160, pos: d ? [d[2] * 9, d[1] * 9, -d[0] * 9] : null })
       timer = setTimeout(trigger, 6000 + Math.random() * 13000)
     }
     timer = setTimeout(trigger, 3500)
@@ -96,13 +115,6 @@ export default function JupiterView() {
     return () => { cancelAnimationFrame(raf); clearTimeout(timer) }
   }, [])
 
-  useEffect(() => () => audioRef.current?.ctx?.close?.(), [])
-
-  const toggleSound = () => {
-    if (!audioRef.current) audioRef.current = new Ambience()
-    const a = audioRef.current
-    if (sound) { a.mute(); setSound(false) } else { a.ctx ? a.resume() : a.start(); setSound(true) }
-  }
   const toggleTilt = async () => {
     const v = viewerRef.current
     if (tiltOn) { v.disableTilt(); setTiltOn(false) } else setTiltOn(await v.enableTilt())
@@ -137,14 +149,19 @@ export default function JupiterView() {
           <IconButton label="Home" onClick={() => navigate('/')}><IconBack /></IconButton>
           <div className="v-buttons">
             <IconButton label="Things to look for" on={curious} onClick={() => { setCurious(!curious); setSheet(curious ? 'closed' : 'open') }}><IconInfo /></IconButton>
-            <IconButton label={sound ? 'Sound off' : 'Sound on'} on={sound} onClick={toggleSound}><IconSound off={!sound} /></IconButton>
+            <IconButton label={snd.on ? 'Sound off' : 'Sound on'} on={snd.on} onClick={snd.toggle}><IconSound off={!snd.on} /></IconButton>
             <IconButton label="Tilt to look" on={tiltOn} onClick={toggleTilt}><IconRecenter /></IconButton>
+            <SleepButton on={sleep.active} onClick={() => setSleepOpen(!sleepOpen)} />
             <NightButton />
           </div>
         </div>
         <h1 className="v-place t-display">{place.name}</h1>
         <div className="v-time t-mono">{place.line} <span className="v-dot">·</span> {sun.state}</div>
       </div>
+
+      <SoundHint show={snd.hint && !snd.on} onTap={snd.start} />
+      <SleepSheet open={sleepOpen} onClose={() => setSleepOpen(false)} timer={sleep} />
+      <SleepVeil fade={sleep.fade} done={sleep.done} onWake={sleep.cancel} />
 
       {card && (
         <div className="v-card glass" onClick={() => setCard(null)}>

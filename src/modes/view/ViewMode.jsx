@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { navigate } from '../../lib/router.js'
 import { MARS_PLACES, MARS_FACTS } from '../../data/places/mars.js'
 import {
@@ -7,7 +7,10 @@ import {
 } from '../../lib/astro/index.js'
 import { planetsFromSite, moonsFromSite } from '../../lib/astro/skyobjects.js'
 import { SkyViewer } from './SkyViewer.js'
-import { IconBack, IconInfo, IconRecenter } from '../../ui/Icons.jsx'
+import { IconBack, IconInfo, IconRecenter, IconSound } from '../../ui/Icons.jsx'
+import { useSound, SoundHint } from '../../audio/useSound.jsx'
+import { useSleepTimer, SleepVeil, SleepButton, SleepSheet } from '../../audio/sleep.jsx'
+import { listenerFromLook } from '../../audio/synth.js'
 import { IconButton, NightButton, useIdle, SheetGrab, Section, Readout } from '../../ui/Chrome.jsx'
 import './view.css'
 
@@ -28,9 +31,19 @@ export default function ViewMode({ placeId }) {
     const [curious, setCurious] = useState(false)
   const [tiltOn, setTiltOn] = useState(false)
   const [card, setCard] = useState(null)
-  const idle = useIdle(4000, sheet === 'open' || !!card)
+  const [sleepOpen, setSleepOpen] = useState(false)
+  const idle = useIdle(4000, sheet === 'open' || !!card || sleepOpen)
 
   const moment = astroNow()
+
+  // sound (Mars wind follows the Sun's altitude) and the sleep timer
+  const sleep = useSleepTimer()
+  const sunAltNow = place ? Math.round(sunAtSite(place.site, moment).alt * 2) / 2 : 30
+  const soundState = useMemo(() => ({ sunAlt: sunAltNow }), [sunAltNow])
+  const getListener = useCallback(() => { const l = viewerRef.current?.getLook(); return l ? listenerFromLook(l.az, l.alt) : null }, [])
+  const snd = useSound({ scape: 'mars', state: soundState, getListener, sleepGain: 1 - sleep.fade })
+  useEffect(() => { viewerRef.current?.setCalm(sleep.fade) }, [sleep.fade])
+  useEffect(() => { if (sleep.done) snd.stopQuiet() }, [sleep.done]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // viewer lifecycle
   useEffect(() => {
@@ -147,6 +160,8 @@ export default function ViewMode({ placeId }) {
           <div className="v-buttons">
             <IconButton label="Show what to look for" on={curious} onClick={() => setCurious(!curious)}><IconInfo /></IconButton>
             <IconButton label="Tilt to look" on={tiltOn} onClick={toggleTilt}><IconRecenter /></IconButton>
+            {snd.supported && <IconButton label={snd.on ? 'Sound off' : 'Sound on'} on={snd.on} onClick={snd.toggle}><IconSound off={!snd.on} /></IconButton>}
+            <SleepButton on={sleep.active} onClick={() => setSleepOpen(!sleepOpen)} />
             <NightButton />
           </div>
         </div>
@@ -154,6 +169,10 @@ export default function ViewMode({ placeId }) {
         <div className="v-time t-mono">{lm.text12} <span className="v-dot">·</span> {sun.state}</div>
         {transit && <div className="v-event glass">{transit.name} is crossing the Sun <span className="v-event-tag t-mono">MODELLED</span></div>}
       </div>
+
+      <SoundHint show={snd.hint && !snd.on} onTap={snd.start} />
+      <SleepSheet open={sleepOpen} onClose={() => setSleepOpen(false)} timer={sleep} />
+      <SleepVeil fade={sleep.fade} done={sleep.done} onWake={sleep.cancel} />
 
       {card && (
         <div className="v-card glass" onClick={() => setCard(null)}>

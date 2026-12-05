@@ -11,3 +11,7 @@ export const IconNight = ({ on, ...p }) => (
 )
 export const IconChevron = (p) => <svg {...base} {...p}><path d="M9.5 6l6 6-6 6" /></svg>
 export const IconArrow = (p) => <svg {...base} {...p}><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+// Sleep timer: a crescent with a small "z" (the night-mode button is a plain crescent)
+export const IconMoon = (p) => (
+  <svg {...base} {...p}><path d="M14.6 15.6A6.4 6.4 0 0 1 8.4 7.4a6.4 6.4 0 1 0 6.2 8.2Z" /><path d="M14.5 4.6h4l-4 4.6h4" /></svg>
+)
