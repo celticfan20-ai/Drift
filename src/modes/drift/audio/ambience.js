@@ -3,31 +3,24 @@ import { onVisibility } from '../../../lib/perf/power.js'
 // thunder that follows the lightning. Phase 2 can layer real NASA
 // sonifications on top (see BRIEF.md).
 
-// `opts.ctx` + `opts.out` let a shared engine (src/audio) host it: it then plays into that
-// engine's chain (its limiter) instead of making its own context. `opts.makePanner` enables
-// directional thunder.
 export class Ambience {
-  constructor(opts = {}) {
-    this.ctx = opts.ctx || null
-    this.out = opts.out || null
-    this.makePanner = opts.makePanner || null
-    this.owned = !opts.ctx
+  constructor() {
+    this.ctx = null
     this.on = false
+    // called with a 0..1 strength whenever a gust of wind is played, so the picture can shake with it
+    this.onGust = null
   }
 
   start() {
-    if (this.ctx && this.master) return this.resume()
-    const ctx = this.ctx || new (window.AudioContext || window.webkitAudioContext)()
+    if (this.ctx) return this.resume()
+    const ctx = new (window.AudioContext || window.webkitAudioContext)()
     this.ctx = ctx
+    const comp = ctx.createDynamicsCompressor()
+    comp.threshold.value = -18
+    comp.ratio.value = 3
     this.master = ctx.createGain()
     this.master.gain.value = 0
-    if (this.out) this.master.connect(this.out)
-    else {
-      const comp = ctx.createDynamicsCompressor()
-      comp.threshold.value = -18
-      comp.ratio.value = 3
-      this.master.connect(comp).connect(ctx.destination)
-    }
+    this.master.connect(comp).connect(ctx.destination)
 
     // overall "depth" filter: deeper = darker sound
     this.depthLP = ctx.createBiquadFilter()
@@ -117,12 +110,22 @@ export class Ambience {
     this.ctx.resume()
     this.on = true
     this.master.gain.setTargetAtTime(0.9, this.ctx.currentTime, 1.2)
+    this._scheduleGust() // restarts the gusts if a fade-out had stopped them
   }
 
   mute() {
     if (!this.ctx) return
     this.on = false
     this.master.gain.setTargetAtTime(0, this.ctx.currentTime, 0.4)
+  }
+
+  // Slow fade to silence for the sleep wind-down. The time constant is a quarter of the length,
+  // so it is effectively silent by the end.
+  fadeOut(seconds = 45) {
+    if (!this.ctx) return
+    this.on = false
+    clearTimeout(this.gustTimer)
+    this.master.gain.setTargetAtTime(0, this.ctx.currentTime, seconds / 4)
   }
 
   // 0 = high up, 1 = deepest station
@@ -140,12 +143,6 @@ export class Ambience {
 
   // Random swells of wind. High up they are rare and soft; deep down they come
   // faster and harder.
-  dispose() {
-    clearTimeout(this.gustTimer)
-    this.on = false
-    this.ctx = this.owned ? this.ctx : null
-  }
-
   _scheduleGust() {
     clearTimeout(this.gustTimer)
     const f = this.depthF
@@ -161,13 +158,16 @@ export class Ambience {
       g.linearRampToValueAtTime(peak, t + rise)
       g.setTargetAtTime(1, t + rise, 1.6 + Math.random() * 1.8)
       this.windBP.frequency.setTargetAtTime(this.windBP.frequency.value * (1.2 + 0.3 * f), t, rise)
+      // the picture shakes as the gust arrives, strongest for the biggest gusts
+      const k = Math.min(1.2, Math.max(0.3, (peak - 1) / 1.5))
+      setTimeout(() => this.onGust?.(k), rise * 600)
       this._scheduleGust()
     }, wait * 1000)
   }
 
   // Distant thunder: it arrives late, muffled, as a few slow rolls that
   // trail off through a big soft room. Never a crack.
-  thunder({ strength = 1, dist = 150, pos = null } = {}) {
+  thunder({ strength = 1, dist = 150 } = {}) {
     if (!this.ctx || !this.on) return
     const ctx = this.ctx
     const delay = 2.2 + Math.min(dist, 300) / 55
@@ -194,14 +194,10 @@ export class Ambience {
     const wet = ctx.createGain()
     wet.gain.value = 0.9
     src.connect(lp).connect(g)
-    // the direct part comes from where the flash was (HRTF); the reverb tail is diffuse
-    const pan = pos && this.makePanner ? this.makePanner(pos) : null
-    if (pan) g.connect(dry).connect(pan).connect(this.depthLP)
-    else g.connect(dry).connect(this.depthLP)
+    g.connect(dry).connect(this.depthLP)
     g.connect(wet).connect(this.reverb)
     src.start(t0, Math.random() * 5)
     src.stop(t0 + 12)
-    src.onended = () => { try { pan?.disconnect() } catch { /* gone */ } }
   }
 }
 

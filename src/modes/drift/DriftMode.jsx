@@ -9,6 +9,8 @@ import './drift.css'
 import { startLoop } from '../../lib/perf/power.js'
 
 const HOTSPOT_IDS = ['sun', 'storm', 'grs', 'below', 'above']
+const SESSION_HOLD = 150 // seconds to rest at each station during the guided descent
+const WIND_DOWN = 45 // seconds for sound and picture to fade to black at the end
 
 export default function DriftMode() {
   // read per visit, so debug URLs work when arriving by in-app navigation too
@@ -28,6 +30,7 @@ export default function DriftMode() {
   const audioRef = useRef(new Ambience())
   const spotRefs = useRef({})
   const hideTimer = useRef(null)
+  const sessionRef = useRef({ id: 0, soundBefore: false })
 
   const [started, setStarted] = useState(AUTOSTART)
   const [uiVisible, setUiVisible] = useState(true)
@@ -37,6 +40,8 @@ export default function DriftMode() {
   const [state, setState] = useState(null)
   const [card, setCard] = useState(null)
   const [caption, setCaption] = useState(null)
+  const [session, setSession] = useState(false)
+  const [dim, setDim] = useState(0)
 
   // scene lifecycle
   useEffect(() => {
@@ -45,9 +50,15 @@ export default function DriftMode() {
       onFlash: (f) => audioRef.current.thunder(f),
     })
     sceneRef.current = s
+    // the picture shakes with each gust of wind you hear
+    const audio = audioRef.current
+    audio.onGust = (k) => s.gust(k, true)
+    const session0 = sessionRef.current
     const iv = setInterval(() => setState(s.getState()), 400)
     return () => {
       clearInterval(iv)
+      audio.onGust = null
+      session0.id++ // stops a running guided descent
       s.dispose()
     }
   }, [])
@@ -133,6 +144,44 @@ export default function DriftMode() {
     sceneRef.current.goToStation(stationIndex + dir)
   }
 
+  // Guided descent: float through all four stations with a long rest at each, then fade the
+  // sound and the picture to black so you can fall asleep or just stop. Any tap wakes it.
+  const startSession = async () => {
+    const ref = sessionRef.current
+    const run = ++ref.id
+    const alive = () => ref.id === run
+    const wait = (s) => new Promise((r) => setTimeout(r, s * 1000))
+    ref.soundBefore = soundOn
+    setSession(true)
+    setCard(null)
+    setCurious(false)
+    sceneRef.current.goToStation(0)
+    await wait(SESSION_HOLD)
+    for (let i = 1; i < STATIONS.length; i++) {
+      if (!alive()) return
+      sceneRef.current.goToStation(i)
+      await wait(SESSION_HOLD + 30)
+    }
+    if (!alive()) return
+    setDim(1)
+    audioRef.current.fadeOut(WIND_DOWN)
+    await wait(WIND_DOWN + 5)
+    if (!alive()) return
+    setSession(false)
+    setSoundOn(false)
+  }
+
+  const wake = () => {
+    const ref = sessionRef.current
+    ref.id++
+    setSession(false)
+    setDim(0)
+    if (ref.soundBefore) {
+      audioRef.current.resume()
+      setSoundOn(true)
+    }
+  }
+
   const openSpot = (id) => {
     const station = STATIONS[stationIndex].id
     const h = HOTSPOTS[id]
@@ -170,6 +219,9 @@ export default function DriftMode() {
               <IconButton label="Curious mode" on={curious} onClick={() => { setCurious(!curious); setCard(null) }}><IconInfo /></IconButton>
               <IconButton label={soundOn ? 'Sound off' : 'Sound on'} on={soundOn} onClick={toggleSound}><IconSound off={!soundOn} /></IconButton>
               <IconButton label="Tilt to look" on={tiltOn} onClick={toggleTilt}><IconRecenter /></IconButton>
+              <IconButton label={session ? 'End guided descent' : 'Guided descent'} on={session} onClick={session ? wake : startSession}>
+                <span style={{ fontSize: 16, lineHeight: 1 }}>↓</span>
+              </IconButton>
               <NightButton />
             </div>
           </div>
@@ -233,6 +285,19 @@ export default function DriftMode() {
               <IconChevron style={{ transform: 'rotate(90deg)' }} />
             </button>
           </div>
+
+          <div
+            onClick={wake}
+            style={{
+              position: 'fixed',
+              inset: 0,
+              zIndex: 50,
+              background: '#000',
+              opacity: dim,
+              transition: dim ? `opacity ${WIND_DOWN}s linear` : 'opacity 0.8s ease',
+              pointerEvents: dim ? 'auto' : 'none',
+            }}
+          />
         </>
       )}
     </div>
