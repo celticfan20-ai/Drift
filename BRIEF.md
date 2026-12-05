@@ -86,9 +86,11 @@ per-column edge colour fill; `SkyViewer.js` draws the computed sky.
 - Sound: `src/audio/` (Web Audio synth, no samples; scapes for Mars and Jupiter; HRTF; off until tapped; `drift.sound` in localStorage). Sleep timer: `src/audio/sleep.jsx`, moon button in the View chrome.
 - Debug URL params: `?at=`, `?yaw=&pitch=&fov=`, `?audiodebug`, `?sleepspeed=N`.
 
+- Tap a star, planet, Earth, moon or the Sun: `SkyViewer.pick(x,y)` -> glass card (`describeObject` in `src/lib/astro/objectinfo.js`: what it is, distance, "light left X ago"). Tap empty sky to close. Star distances come from a small rounded table of ~60 bright named stars; others show no distance.
+- Sheet > "Next up": sunrise/sunset, Earthrise/set, next Phobos transit (modelled) and conjunctions seen from Mars (`src/lib/astro/events.js`), live mono countdowns.
+
 ## Future phases (ideas, not built)
-- **Tap a star/planet card**: name, what it is, distance, "the light you see left X ago" (needs `pick(x,y)` on SkyViewer).
-- **Next-event strip**: next sunrise/sunset, Earth rise, Phobos transit (`findTransits`), conjunctions.
 - **Discovery journal**: a quiet log of what you have seen (first Phobos transit, first Milky Way night, first blue sunset), stored locally, one line each.
 - **Daily postcard**: one still per day from a place at its local time, shareable image with the sky as it is now.
 - **PWA notifications**: opt-in nudges for real events (Mars sunset at your chosen place, a transit, a conjunction); needs a service worker and push opt-in.
+- **Sunset nudge (PWA notifications)**: opt-in, per place: "Sunset at Jezero in 10 minutes", "Phobos crosses the Sun tonight", "Venus and Saturn 0.7 degrees apart". Needs a service worker, a notification permission asked only after the user has used the app a few times, and local scheduling from `events.js` (no server needed for computed events; a push server only if we want it when the app is closed).

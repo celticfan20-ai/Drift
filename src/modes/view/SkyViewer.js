@@ -249,7 +249,7 @@ export class SkyViewer {
     this._bakeSky(sun.alt)
     const lim = this.skyModel.limMag // faintest visible star against this very sky (from its luminance)
     this.limMag = lim
-    this.sky = { sun, earth, planets, date, objects: [], lim }
+    this.sky = { sun, earth, planets, date, objects: [], lim, stars }
     const u = this.bg
     u.uSun.value.set(...SkyViewer.dir(sun.alt, sun.az))
     u.uSunAlt.value = sun.alt
@@ -378,6 +378,35 @@ export class SkyViewer {
     }
   }
 
+  /**
+   * The thing nearest a screen point (CSS px), or null: a visible star, planet, Earth, moon or the Sun.
+   * Brighter things win ties, so tapping a crowded patch picks the star you most likely meant.
+   */
+  pick(x, y, radius = 30) {
+    if (!this.sky) return null
+    let best = null, bestScore = Infinity
+    const consider = (o, alt, az, weight) => {
+      const p = this.project(alt, az)
+      if (!p) return
+      const d = Math.hypot(p.x - x, p.y - y)
+      if (d > radius) return
+      const score = d - weight
+      if (score < bestScore) { bestScore = score; best = o }
+    }
+    const { sun, objects, stars } = this.sky
+    if (sun.alt > -1) {
+      const p = this.project(sun.alt, sun.az)
+      if (p && Math.hypot(p.x - x, p.y - y) < radius + 14) { best = { kind: 'sun', id: 'sun', name: 'Sun', alt: sun.alt, az: sun.az, data: sun }; bestScore = -100 }
+    }
+    for (const o of objects) if (o.vis > 0.12 && o.alt > -0.5) consider({ kind: o.kind, id: o.id, name: o.name, alt: o.alt, az: o.az, data: o.data }, o.alt, o.az, 14)
+    for (let i = 0; i < this.NS; i++) {
+      const st = stars[i]
+      if (this.attr.alpha[i] < 0.12 || st.alt < -0.5) continue
+      consider({ kind: 'star', id: `star${i}`, name: st.name, alt: st.alt, az: st.az, data: st }, st.alt, st.az, Math.max(0, 5 - st.mag) * 3)
+    }
+    return best
+  }
+
   /** 0..1: the sleep timer's calm. Slows twinkle and any drifting motion. */
   setCalm(c) { this.calm = clamp01(c) }
 
@@ -417,7 +446,8 @@ export class SkyViewer {
     this._down = (e) => {
       if (e.target !== this.canvas) return
       ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY })
-      if (ptrs.size === 1) last = { x: e.clientX, y: e.clientY }
+      if (ptrs.size === 1) { last = { x: e.clientX, y: e.clientY }; this._tap = { x: e.clientX, y: e.clientY, t: performance.now(), moved: false } }
+      else this._tap = null
       if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), fov: this.targetFov }; last = null }
     }
     this._move = (e) => {
@@ -427,13 +457,18 @@ export class SkyViewer {
         const [a, b] = [...ptrs.values()]
         this.targetFov = Math.min(95 * DEG, Math.max(28 * DEG, pinch.fov * (pinch.d / Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)))))
       } else if (last) {
+        if (this._tap && Math.hypot(e.clientX - this._tap.x, e.clientY - this._tap.y) > 9) this._tap.moved = true
         const k = this.fov / innerHeight
         this.dragYaw -= (e.clientX - last.x) * k
         this.dragPitch = Math.max(-60 * DEG, Math.min(80 * DEG, this.dragPitch + (e.clientY - last.y) * k))
         last = { x: e.clientX, y: e.clientY }
       }
     }
-    this._up = (e) => { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null; if (!ptrs.size) last = null }
+    this._up = (e) => {
+      const tp = this._tap
+      if (tp && !tp.moved && e.type === 'pointerup' && performance.now() - tp.t < 450 && this.onTap) this.onTap(tp.x, tp.y)
+      this._tap = null
+      ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null; if (!ptrs.size) last = null }
     this._wheel = (e) => { e.preventDefault(); this.targetFov = Math.min(95 * DEG, Math.max(28 * DEG, this.targetFov * Math.exp(e.deltaY * 0.0012))) }
     addEventListener('pointerdown', this._down); addEventListener('pointermove', this._move)
     addEventListener('pointerup', this._up); addEventListener('pointercancel', this._up)

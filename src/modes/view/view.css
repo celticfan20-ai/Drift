@@ -84,3 +84,19 @@
 .sleep-veil { position: fixed; inset: 0; z-index: 60; background: #000; opacity: 0; pointer-events: none; transition: opacity 1.6s linear; }
 .sleep-veil.done { pointer-events: auto; }
 @media (prefers-reduced-motion: reduce) { .sound-hint { animation-duration: 7s; } .sleep-veil { transition-duration: 3s; } }
+
+/* info card + next-up strip */
+.v-card-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-3); }
+.v-card-kind { font-size: 10px; letter-spacing: .08em; color: var(--text-3); white-space: nowrap; }
+.v-card-rows { margin: var(--sp-3) 0 0; display: grid; gap: 6px; }
+.v-card-rows > div { display: flex; justify-content: space-between; gap: var(--sp-4); align-items: baseline; }
+.v-card-rows dt { font-size: var(--fs-12); color: var(--text-3); }
+.v-card-rows dd { margin: 0; font-size: var(--fs-12); color: var(--text-1); text-align: right; }
+.v-card-note { margin-top: var(--sp-2); font-size: 11px; color: var(--text-3); }
+.v-events { display: grid; gap: 2px; }
+.v-ev { display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-3); min-height: 44px; padding: var(--sp-2) 0; border-bottom: 1px solid var(--hairline); }
+.v-ev:last-child { border-bottom: 0; }
+.v-ev-k { font-size: var(--fs-14); color: var(--text-1); display: flex; flex-direction: column; }
+.v-ev-d { font-size: 11px; color: var(--text-3); margin-top: 2px; }
+.v-cd { font-size: var(--fs-14); color: var(--accent); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.v-ev.dim .v-ev-k { color: var(--text-2); font-size: var(--fs-12); }
