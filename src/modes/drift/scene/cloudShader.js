@@ -123,6 +123,7 @@ void main() {
     float day = dayFactor();
     vec3 sc = sunColor();
     int nSteps = int(uSteps);
+    if (uCamAlt > 30.0) nSteps = min(nSteps, 26); // from high above the tops are seen at a distance: fewer steps hold up
     int nLight = int(uLightSteps);
     // Two-rate march: big strides through clear air (stride grows with distance), fine strides
     // (~0.4 km up close) for as long as we are inside or just past cloud, so surfaces and
@@ -144,7 +145,7 @@ void main() {
         t += dtt;
         continue;
       }
-      fineLeft = 4;
+      fineLeft = t > 25.0 ? 2 : 4; // far surfaces need fewer fine strides
       dtt = 0.35 + 0.014 * t;
 
       vec3 col;
@@ -156,8 +157,9 @@ void main() {
         if (sunTerm > 0.02) {
           float od = 0.0;
           float prev = 0.0;
+          int nl = t > 28.0 ? min(nLight, 3) : nLight; // distant cloud: coarser light march
           for (int k = 0; k < 5; k++) {
-            if (k >= nLight) break;
+            if (k >= nl) break;
             float lk = LK[k] * (0.85 + 0.3 * jit2);
             float hh;
             od += upperDensity(p + uSunDir * lk, 0.7 + 0.25 * lk, 0.0, hh) * (lk - prev);
@@ -168,13 +170,13 @@ void main() {
           // so deep cloud keeps a soft glow instead of going black, and thin cloud keeps its silver lining
           float cos0 = dot(rd, uSunDir);
           float aN = 1.0, bN = 1.0, cN = 1.0;
-          for (int n = 0; n < 3; n++) { litD += aN * exp(-od * bN) * cloudPhaseK(cos0, cN); aN *= 0.5; bN *= 0.42; cN *= 0.5; }
+          for (int n = 0; n < 3; n++) { if (n == 2 && t > 28.0) break; litD += aN * exp(-od * bN) * cloudPhaseK(cos0, cN); aN *= 0.5; bN *= 0.42; cN *= 0.5; }
         }
         float cosT = dot(rd, uSunDir);
         // ambient: sky-coloured light from above, warm bounce from the deck below,
         // occluded in crevices and under overhangs (one tap straight up) and near the base
         float hh2;
-        float dUp = upperDensity(p + vec3(0.0, 1.8, 0.0), 0.8, 0.0, hh2);
+        float dUp = t > 45.0 ? hn * 0.8 : upperDensity(p + vec3(0.0, 1.8, 0.0), 0.8, 0.0, hh2);
         float skyVis = exp(-dUp * SIG * 1.1);
         float ao = mix(0.28, 1.0, smoothstep(0.0, 0.5, hn)) * skyVis;
         vec3 ambTop = mix(vec3(0.022, 0.028, 0.05), vec3(0.135, 0.115, 0.17), day * sunReach(p.y + 4.0));
@@ -223,7 +225,7 @@ void main() {
       tSum += T * a * t;
       T = Tn;
       t += dtt;
-      if (T < 0.02) break;
+      if (T < (t > 25.0 ? 0.06 : 0.02)) break;
     }
   }
   float alpha = 1.0 - T;
@@ -232,7 +234,7 @@ void main() {
   // aerial perspective: distance in-scatters the haze colour and strips saturation and
   // contrast, so near cloud is crisp and warm/white and far cloud is soft
   float tRef = tFirst < 1e3 ? tFirst : tStart;
-  float fogDist = water ? 70.0 : 95.0;
+  float fogDist = water ? 70.0 : 95.0 + 2.2 * max(0.0, uCamAlt - 24.0); // from high above, clear air between you and the tops
   float fog = (1.0 - exp(-tRef / fogDist)) * 0.82;
   vec3 haze = hazeColor(mix(uCamAlt, water ? -45.0 : 8.0, 0.5)) * (water ? 0.6 : 1.15);
   float lum = dot(acc, vec3(0.299, 0.587, 0.114));
