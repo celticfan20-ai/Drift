@@ -5,11 +5,14 @@ import {
   now as astroNow, setOffset, getOffset, isOverridden, sunAtSite, sunEvents, earthFromSite, starsAtSite, marsLocalTime,
   distanceFromEarth, lightTime, formatDuration, formatSolar12, sunWords, compassWord,
 } from '../../lib/astro/index.js'
+import { planetsFromSite, moonsFromSite } from '../../lib/astro/skyobjects.js'
 import { SkyViewer } from './SkyViewer.js'
 import { IconBack, IconInfo, IconRecenter } from '../../ui/Icons.jsx'
 import { IconButton, NightButton, useIdle, SheetGrab, Section, Readout } from '../../ui/Chrome.jsx'
 import './view.css'
 
+const PIN_IDS = ['sun', 'earth', 'venus', 'jupiter', 'saturn', 'phobos', 'deimos']
+const PIN_NAMES = { sun: 'Sun', earth: 'Earth', venus: 'Venus', jupiter: 'Jupiter', saturn: 'Saturn', phobos: 'Phobos', deimos: 'Deimos' }
 const DAY_MS = 88775244 // one Mars sol in ms
 const nf0 = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
 const userTime = (d) => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
@@ -38,6 +41,10 @@ export default function ViewMode({ placeId }) {
     const s0 = v.sky.sun
     // open facing the Sun while it is low enough to see, otherwise west
     if (s0.alt > -10 && s0.alt < 40) v.lookAt(s0.az, 8)
+    // debug / screenshot params: ?yaw=<deg az>&pitch=<deg>&fov=<deg>
+    const q = new URLSearchParams(window.location.search)
+    if (q.has('yaw')) v.lookAt(Number(q.get('yaw')), Number(q.get('pitch') || 10))
+    if (q.has('fov')) { v.fov = v.targetFov = Number(q.get('fov')) * Math.PI / 180 }
     return () => v.dispose()
   }, [place])
 
@@ -63,12 +70,14 @@ export default function ViewMode({ placeId }) {
       raf = requestAnimationFrame(loop)
       const v = viewerRef.current
       if (!v || !v.sky) return
-      const { sun, earth } = v.sky
-      const items = { sun: [sun.alt, sun.az], earth: [earth.alt, earth.az] }
-      for (const [id, [alt, az]] of Object.entries(items)) {
+      const { sun, objects } = v.sky
+      const items = { sun: { alt: sun.alt, az: sun.az, vis: 1 } }
+      for (const o of objects) items[o.id] = o
+      for (const id of PIN_IDS) {
         const el = pinRefs.current[id]
-        if (!el) continue
-        const p = alt > -1 ? v.project(alt, az) : null
+        const o = items[id]
+        if (!el || !o) continue
+        const p = o.alt > -1 && o.vis > 0.12 ? v.project(o.alt, o.az) : null
         el.style.opacity = p ? 1 : 0
         el.style.pointerEvents = p ? 'auto' : 'none'
         if (p) el.style.transform = `translate(${p.x}px, ${p.y}px)`
@@ -101,10 +110,18 @@ export default function ViewMode({ placeId }) {
   const delay = lightTime('mars', moment)
   const live = offset === 0
   const bright = starsAtSite(place.site, moment, { minAlt: 0, maxMag: 1.6 }).slice(0, 4)
+  const planets = planetsFromSite(place.site, moment)
+  const moons = moonsFromSite(place.site, moment)
+  const transit = moons.find((m) => m.inTransit)
+  const lookWhere = (o) => (o.alt > 0 ? `${Math.round(o.alt)}° up, ${compassWord(o.az)}` : 'below the horizon')
 
   const looks = [
     { id: 'sun', title: 'The Sun', where: sun.alt > -1 ? `${Math.round(sun.alt)}° up, ${compassWord(sun.az)}` : 'below the horizon', alt: sun.alt, az: sun.az, note: `About ${(sun.angularDiameterDeg * 60).toFixed(0)} arcminutes across from here, roughly two-thirds the size it has from Earth (NASA).` },
     { id: 'earth', title: 'Earth', where: earth.alt > 0 ? `${Math.round(earth.alt)}° up, ${compassWord(earth.az)}` : 'below the horizon', alt: earth.alt, az: earth.az, note: `${nf0.format(Math.round(earth.distanceKm / 1e6))} million km away, about ${earth.magnitude.toFixed(1)} magnitude (estimated), never more than ${earth.elongationDeg.toFixed(0)}° from the Sun in Mars's sky right now.` },
+    ...planets.map((p) => ({ id: p.id, title: p.name, where: lookWhere(p), alt: p.alt, az: p.az, note: `A planet, about magnitude ${p.magnitude.toFixed(1)} from here (estimated), ${nf0.format(Math.round(p.distanceKm / 1e6))} million km away.` })),
+    ...moons.map((m) => ({ id: m.id, title: m.name, where: lookWhere(m), alt: m.alt, az: m.az, note: m.id === 'phobos'
+      ? `Mars’s inner moon, about ${(m.angularDiameterDeg * 60).toFixed(0)} arcminutes across from here and ${Math.round(m.illuminatedFraction * 100)}% lit. It circles Mars faster than Mars spins, so it rises in the west and sets in the east, two or three times a sol. Its position here is modelled: the orbit, speed and phase geometry are real, the exact timing is not tied to an ephemeris.`
+      : `Mars’s outer moon, about ${(m.angularDiameterDeg * 60).toFixed(0)} arcminutes across, ${Math.round(m.illuminatedFraction * 100)}% lit. It is barely slower than Mars’s spin, so it hangs in the sky for days. Its position here is modelled, not ephemeris-exact.` })),
     ...bright.map((s) => ({ id: s.name || `star${s.ra}`, title: s.name || 'Bright star', where: `${Math.round(s.alt)}° up, ${compassWord(s.az)}`, alt: s.alt, az: s.az, note: `Magnitude ${s.mag.toFixed(1)}. Stars sit where they do from Earth's sky, but Mars's north pole points near Deneb, not Polaris.` })),
   ]
 
@@ -117,10 +134,10 @@ export default function ViewMode({ placeId }) {
       <canvas ref={canvasRef} className="v-canvas" />
       <div className="v-scrim" />
 
-      {['sun', 'earth'].map((id) => (
-        <button key={id} ref={(el) => (pinRefs.current[id] = el)} className={`v-pin ${curious || sheet === 'open' ? 'show' : ''} ${id}`} onClick={() => setCard(looks.find((l) => l.id === id))}>
+      {PIN_IDS.map((id) => (
+        <button key={id} ref={(el) => (pinRefs.current[id] = el)} className={`v-pin ${id === 'sun' ? '' : 'tag'} ${curious || sheet === 'open' ? 'show' : ''} ${id}`} aria-label={PIN_NAMES[id]} onClick={() => setCard(looks.find((l) => l.id === id))}>
           <span className="v-pin-dot" />
-          <span className="v-pin-label">{id === 'sun' ? 'Sun' : 'Earth'}</span>
+          <span className="v-pin-label">{PIN_NAMES[id]}</span>
         </button>
       ))}
 
@@ -135,6 +152,7 @@ export default function ViewMode({ placeId }) {
         </div>
         <h1 className="v-place t-display">{place.name}</h1>
         <div className="v-time t-mono">{lm.text12} <span className="v-dot">·</span> {sun.state}</div>
+        {transit && <div className="v-event glass">{transit.name} is crossing the Sun <span className="v-event-tag t-mono">MODELLED</span></div>}
       </div>
 
       {card && (

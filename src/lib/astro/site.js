@@ -38,27 +38,33 @@ export const SITES = {
   jupiter: { body: 'jupiter', name: 'Jupiter, over the Great Red Spot', lat: jupiterLatPc, lonEast: -60, daySeconds: 9.925 * 3600 },
 }
 
-const BODY = { mars: Astronomy.Body.Mars, jupiter: Astronomy.Body.Jupiter, moon: Astronomy.Body.Moon }
+export const BODY = { mars: Astronomy.Body.Mars, jupiter: Astronomy.Body.Jupiter, moon: Astronomy.Body.Moon }
 
-function site(id) {
+export function getSite(id) {
   const s = SITES[id]
   if (!s) throw new Error(`Unknown site: ${id}`)
   return s
 }
 
 // IAU J2000-equatorial -> body-fixed rotation, returned as a function.
-function bodyFrame(bodyKey, date) {
+// Split in two so moons can be placed in the body's (non-rotating) equatorial frame:
+// toInertial: J2000 -> body equatorial inertial (z = pole, x = ascending node on the J2000 equator),
+// toBodyFixed: that frame -> body-fixed (rotates with W).
+export function bodyFrames(bodyKey, date) {
   const ax = Astronomy.RotationAxis(BODY[bodyKey], date)
   const a = ax.ra * 15 * D2R
   const d = ax.dec * D2R
   const W = mod(ax.spin, 360) * D2R
   const r3 = (t, [x, y, z]) => [Math.cos(t) * x + Math.sin(t) * y, -Math.sin(t) * x + Math.cos(t) * y, z]
   const r1 = (t, [x, y, z]) => [x, Math.cos(t) * y + Math.sin(t) * z, -Math.sin(t) * y + Math.cos(t) * z]
-  return (v) => r3(W, r1(Math.PI / 2 - d, r3(Math.PI / 2 + a, v)))
+  const toInertial = (v) => r1(Math.PI / 2 - d, r3(Math.PI / 2 + a, v))
+  const toBodyFixed = (v) => r3(W, v)
+  return { toInertial, toBodyFixed, toBF: (v) => toBodyFixed(toInertial(v)), W }
 }
+export function bodyFrame(bodyKey, date) { return bodyFrames(bodyKey, date).toBF }
 
 // Body-fixed vector -> altitude/azimuth (azimuth clockwise from north) at a site.
-function toHorizon(v, latDeg, lonEastDeg) {
+export function toHorizon(v, latDeg, lonEastDeg) {
   const phi = latDeg * D2R
   const lam = lonEastDeg * D2R
   const up = [Math.cos(phi) * Math.cos(lam), Math.cos(phi) * Math.sin(lam), Math.sin(phi)]
@@ -71,11 +77,11 @@ function toHorizon(v, latDeg, lonEastDeg) {
   return { alt, az }
 }
 
-const vec = (v) => [v.x, v.y, v.z]
+export const vec = (v) => [v.x, v.y, v.z]
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
 
 // Direction from the site's world to the Sun / Earth, in J2000 equatorial, AU.
-function sunVector(bodyKey, date) {
+export function sunVector(bodyKey, date) {
   const h = vec(Astronomy.HelioVector(BODY[bodyKey], date))
   return [-h[0], -h[1], -h[2]]
 }
@@ -89,7 +95,7 @@ const SUN_RADIUS_KM = 695700 // IAU 2015 nominal solar radius
 
 /** Where the Sun is, and what time it is by the Sun, at a site. */
 export function sunAtSite(placeId, date = new Date()) {
-  const s = site(placeId)
+  const s = getSite(placeId)
   const R = bodyFrame(s.body, date)
   const sv = sunVector(s.body, date)
   const bf = R(sv)
@@ -122,7 +128,7 @@ export function dayState(alt) {
  * carries the local solar time on that world's clock.
  */
 export function sunEvents(placeId, date = new Date()) {
-  const s = site(placeId)
+  const s = getSite(placeId)
   const stepMs = (s.daySeconds * 1000) / 288 // 5 "minutes" of local time
   const limb = (t) => {
     const r = sunAtSite(placeId, new Date(t))
@@ -153,7 +159,7 @@ export function sunEvents(placeId, date = new Date()) {
 
 /** Earth in this site's sky: altitude/azimuth, distance, phase, and an estimated brightness. */
 export function earthFromSite(placeId, date = new Date()) {
-  const s = site(placeId)
+  const s = getSite(placeId)
   const R = bodyFrame(s.body, date)
   const ev = earthVector(s.body, date)
   const { alt, az } = toHorizon(R(ev), s.lat, s.lonEast)
@@ -187,7 +193,7 @@ const STAR_VECS = STARS.map(([ra, dec]) => {
  * away that no parallax is applied.
  */
 export function starsAtSite(placeId, date = new Date(), { minAlt = -90, maxMag = 99 } = {}) {
-  const s = site(placeId)
+  const s = getSite(placeId)
   const R = bodyFrame(s.body, date)
   const out = []
   for (let i = 0; i < STARS.length; i++) {

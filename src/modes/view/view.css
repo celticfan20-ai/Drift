@@ -18,6 +18,15 @@
 .v-pin.show .v-pin-dot { border-color: var(--text-1); animation: v-pulse 2.8s ease-in-out infinite; }
 .v-pin .v-pin-label { position: absolute; left: 18px; top: -9px; font-size: var(--fs-12); opacity: 0; transition: opacity .5s; white-space: nowrap; text-shadow: 0 1px 6px rgba(0,0,0,.8); }
 .v-pin.show .v-pin-label { opacity: .95; }
+/* planets, Earth and moons keep a quiet label even when "look for" is off */
+.v-pin.tag .v-pin-label { opacity: .58; font-size: 11px; letter-spacing: .02em; }
+.v-pin.tag.show .v-pin-label { opacity: .95; }
+.v-pin.tag .v-pin-dot { left: -3px; top: -3px; width: 6px; height: 6px; border: 0; }
+.v-pin.tag.show .v-pin-dot { left: -14px; top: -14px; width: 28px; height: 28px; border: 1px solid var(--text-1); }
+.v-pin.tag .v-pin-label { left: 10px; top: -8px; }
+.v-pin.tag.show .v-pin-label { left: 18px; top: -9px; }
+.v-event { display: inline-flex; align-items: center; gap: var(--sp-2); margin-top: var(--sp-3); padding: 8px 14px; border-radius: var(--r-pill); font-size: var(--fs-12); color: var(--text-1); pointer-events: none; animation: fade var(--dur-2) var(--ease) both; }
+.v-event-tag { font-size: 10px; color: var(--text-3); }
 @keyframes v-pulse { 0%,100% { transform: scale(.85); opacity: .7 } 50% { transform: scale(1.15); opacity: 1 } }
 
 .v-card { position: absolute; left: var(--gutter); right: var(--gutter); bottom: calc(var(--safe-bottom) + 132px); padding: var(--sp-4) var(--sp-5); border-radius: var(--r-2); animation: fade var(--dur-2) var(--ease) both; }
