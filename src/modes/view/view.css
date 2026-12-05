@@ -69,3 +69,18 @@
 .v-look-title { font-size: var(--fs-16); }
 .v-look-where { font-size: var(--fs-12); color: var(--text-2); }
 .v-missing { position: fixed; inset: 0; background: var(--ink); color: var(--text-1); padding: var(--sp-6); }
+
+/* sound hint + sleep timer */
+.sound-hint { position: absolute; left: 50%; bottom: calc(var(--safe-bottom) + 112px); transform: translateX(-50%); display: inline-flex; align-items: center; gap: var(--sp-2); padding: 10px 18px; min-height: 44px; border-radius: var(--r-pill); font-size: var(--fs-14); color: var(--text-1); animation: hint-life 7s var(--ease) both; z-index: 12; }
+@keyframes hint-life { 0% { opacity: 0; transform: translate(-50%, 6px); } 12% { opacity: 1; transform: translate(-50%, 0); } 78% { opacity: 1; } 100% { opacity: 0; } }
+.sleep-sheet { position: absolute; left: var(--gutter); right: var(--gutter); bottom: calc(var(--safe-bottom) + 112px); padding: var(--sp-5); border-radius: var(--r-3); z-index: 14; animation: fade var(--dur-2) var(--ease) both; }
+.sleep-title { font-size: var(--fs-20); margin-bottom: var(--sp-1); }
+.sleep-note { margin: 0 0 var(--sp-4); font-size: var(--fs-14); line-height: 1.5; color: var(--text-2); }
+.sleep-chips { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
+.sleep-chip { min-height: 44px; padding: 0 var(--sp-4); border-radius: var(--r-pill); border: 1px solid var(--hairline-strong); color: var(--text-1); font-size: var(--fs-14); }
+.sleep-chip.on { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 55%, transparent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.sleep-chip.off { color: var(--text-2); }
+.sleep-close { display: block; margin: var(--sp-3) 0 0 auto; min-height: 36px; padding: 0 var(--sp-2); font-size: var(--fs-12); color: var(--text-2); }
+.sleep-veil { position: fixed; inset: 0; z-index: 60; background: #000; opacity: 0; pointer-events: none; transition: opacity 1.6s linear; }
+.sleep-veil.done { pointer-events: auto; }
+@media (prefers-reduced-motion: reduce) { .sound-hint { animation-duration: 7s; } .sleep-veil { transition-duration: 3s; } }
