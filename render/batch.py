@@ -59,7 +59,7 @@ def run(station, tod, res, samples, device, flash=None, extra=()):
 def finish(raw, tag):
     from PIL import Image
     graded = raw.replace('.png', '_graded.png')
-    subprocess.run([sys.executable, os.path.join(HERE, 'grade.py'), raw, graded, '--neutral'], check=True)
+    subprocess.run([sys.executable, os.path.join(HERE, 'grade.py'), raw, graded], check=True)
     os.makedirs(PUB, exist_ok=True)
     im = Image.open(graded)
     im.save(os.path.join(PUB, f'{tag}-4096.webp'), quality=90, method=6)

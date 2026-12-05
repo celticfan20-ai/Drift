@@ -169,7 +169,7 @@ def defaults():
         edge_lo=0.10, edge_hi=0.22, erode=0.42,
         res=(1024, 512),
         samples=32,
-        step_rate=1.0,
+        step_rate=1.0, adaptive=0.02,
         max_steps=1024,
         bounces=5,
         denoise=True,
@@ -454,9 +454,9 @@ def build_deck(cfg):
     zone = g.sat(g.add(g.mul(acc, 0.5), 0.5))
     streak = g.noise(g.mapped(pos, 700.0, 28.0, 1e5, 1.0, 2.0, 0), 1.0, 5, 0.6, dist=0.2)
     puff = g.noise(g.mapped(pos, 90.0, 90.0, 1e5, 4.0, 0.0, 0), 1.0, 4, 0.55)
-    belt = fac_rgb(g, [(0.0, (0.30, 0.14, 0.07)), (0.5, (0.55, 0.28, 0.14)), (1.0, (0.78, 0.50, 0.28))])
+    belt = fac_rgb(g, [(0.0, (0.10, 0.045, 0.025)), (0.5, (0.27, 0.12, 0.06)), (1.0, (0.50, 0.26, 0.13))])   # the deeper NH4SH layer seen through gaps: dark rust
     g.link(streak, belt.inputs[0])
-    zonec = fac_rgb(g, [(0.0, (0.82, 0.66, 0.46)), (0.6, (0.93, 0.80, 0.62)), (1.0, (0.98, 0.92, 0.80))])
+    zonec = fac_rgb(g, [(0.0, (0.40, 0.27, 0.15)), (0.6, (0.62, 0.46, 0.28)), (1.0, (0.80, 0.66, 0.46))])
     g.link(g.add(g.mul(streak, 0.6), g.mul(puff, 0.4)), zonec.inputs[0])
     albedo = g.node('ShaderNodeMix', data_type='RGBA')
     g.link(zone, albedo.inputs[0])
@@ -680,7 +680,7 @@ def configure_render(cfg):
         c.device = 'CPU'
     c.samples = cfg['samples']
     c.use_adaptive_sampling = True
-    c.adaptive_threshold = 0.02
+    c.adaptive_threshold = cfg['adaptive']
     c.adaptive_min_samples = 8
     c.use_denoising = cfg['denoise']
     c.denoiser = 'OPENIMAGEDENOISE'
