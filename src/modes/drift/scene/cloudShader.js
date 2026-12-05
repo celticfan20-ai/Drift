@@ -45,27 +45,38 @@ const float SIG = 2.1;    // extinction per km at density 1
 const float LK[5] = float[5](0.5, 1.1, 2.1, 3.6, 6.0);
 
 // ---- water clouds: dark towering columns that rise from the deep ------------
-float waterDensity(vec3 pw, float oct, float detOct, out float hn) {
+// Same shape language as the upper field: round puffs carved from the baked 3D noise, domed tops,
+// a bulge and a narrower stem; no extruded columns.
+float waterDensity(vec3 pw, float fp, float detail, out float hn) {
   vec2 pp = pw.xz + vec2(uTime * WWIND, 0.0);
-  float big = fbm(vec3(pp * 0.018, 5.0), min(oct, 3.0));
-  float mid = fbm(vec3(pp * 0.045, 17.0), min(oct, 3.0));
-  float col = smoothstep(0.42, 0.7, big * (0.6 + 0.8 * mid));              // where columns stand
-  float tallN = fbm(vec3(pp * 0.03, 29.0), min(oct, 2.0));
+  vec4 W = texture(uWeatherTex, vec3((pp + vec2(-70.0, 31.0)) / WPERIOD, uTime * 0.0006));
+  float col = smoothstep(0.48, 0.78, W.r * (0.55 + 0.9 * W.b));              // where the heaps stand
+  float tallN = smoothstep(0.50, 0.86, W.g) * col;
   // most tops sit a few km BELOW the camera (-35 km); only the odd tower reaches up past it
-  float top = WB + 8.0 + 12.0 * smoothstep(0.4, 0.8, tallN) * col + 4.0 * col + 9.0 * smoothstep(0.8, 0.92, tallN) * col;
+  float top = WB + 6.0 + 9.0 * tallN + 4.0 * col;
   float h = (pw.y - WB) / max(top - WB, 0.2);
-  hn = h;
-  if (h < 0.0 || h > 1.05) return 0.0;
-  float det = ridge(fbm(vec3(pp.x, pw.y, pp.y) * 0.3 + vec3(0.0, uTime * 0.012, 0.0), detOct));
-  float d = (col * 1.15 - h * h * 0.3 - h * 0.3) * 1.8 + (det - 0.5) * (1.2 + 0.8 * h);
-  d *= smoothstep(0.0, 0.05, h + 0.02) * (1.0 - smoothstep(0.92, 1.05, h));
+  hn = clamp(h, 0.0, 1.0);
+  if (h < 0.0 || h > 1.02 || col < 0.03) return 0.0;
+  vec3 q = vec3(pp.x, pw.y, pp.y);
+  float lodS = clamp(log2(max(fp, 0.01) / 0.125), 0.0, 6.0);
+  vec4 S = textureLod(uShapeTex, q / (SPERIOD * 1.25) + vec3(0.2, uTime * 0.0012, 0.0), lodS);
+  float body = mix(0.50 * S.g + 0.32 * S.b + 0.18 * S.a, S.r, 0.3);
+  float prof = smoothstep(0.0, 0.06, h) * (1.0 - smoothstep(0.40, 1.0, h));   // round bulge, domed top
+  float thr = mix(0.78, 0.26, smoothstep(0.05, 1.0, col));
+  float d = smoothstep(thr, thr + 0.2, body * (0.55 + 0.45 * prof) * prof * 1.6);
+  if (detail > 0.5 && d > 0.002 && d < 0.96) {
+    float lodD = clamp(log2(max(fp, 0.01) / 0.15), 0.0, 4.0);
+    vec3 D = textureLod(uDetailTex, q / DPERIOD + vec3(0.6, uTime * 0.012, 0.1), lodD).rgb;
+    float e = (1.0 - (0.68 * D.r + 0.27 * D.g + 0.05 * D.b)) * 0.34 * (1.0 - smoothstep(0.05, 0.30, fp));
+    d = clamp((d - e) / (1.0 - e), 0.0, 1.0);
+  }
   float near = smoothstep(12.0, 3.0, abs(pw.y - uCamAlt));
-  d *= 1.0 - near * (1.0 - smoothstep(3.0, 7.0, length(pw.xz)));
+  d *= 1.0 - near * (1.0 - smoothstep(4.0, 15.0, length(pw.xz)));
   return clamp(d, 0.0, 1.0);
 }
 
-float density(vec3 p, float oct, float detOct, out float hn) {
-  return uWater > 0.5 ? waterDensity(p, oct, detOct, hn) : upperDensity(p, oct, detOct, hn);
+float density(vec3 p, float fp, float detail, out float hn) {
+  return uWater > 0.5 ? waterDensity(p, fp, detail, hn) : upperDensity(p, fp, detail, hn);
 }
 
 vec3 basisRay(float yaw, float pitch, vec2 uv, float th, out vec3 fw, out vec3 rt, out vec3 up) {
@@ -119,13 +130,14 @@ void main() {
     int fineLeft = 0;
     for (int i = 0; i < 44; i++) {
       if (i >= nSteps || t > t1) break;
-      float dtt = fineLeft > 0 ? 0.35 + 0.014 * t : 0.5 + 0.17 * t;
+      // coarse stride grows with distance but is capped by a vertical resolution of ~0.8 km, so a slanted ray
+      // cannot step clean over a 2-5 km cumulus layer (the ceiling seen from below, the tops seen from above)
+      float coarse = min(0.5 + 0.17 * t, 0.5 + 0.8 / max(abs(rd.y), 0.05));
+      float dtt = fineLeft > 0 ? 0.35 + 0.014 * t : coarse;
       vec3 p = ro + rd * t;
       float fp = t * pix;
-      float oct = clamp(octFor(0.04, fp), 0.8, 3.0);
-      float detOct = clamp(octFor(0.42, fp), 0.8, 4.2);
       float hn;
-      float d = density(p, oct, detOct, hn);
+      float d = density(p, fp, 1.0, hn);
       if (d < 0.012) {
         if (fineLeft > 0) fineLeft--;
         t += dtt;
@@ -140,7 +152,6 @@ void main() {
         float reach = sunReach(p.y);
         float sunTerm = day * reach;
         float litD = 0.0;
-        float litM = 0.0;
         if (sunTerm > 0.02) {
           float od = 0.0;
           float prev = 0.0;
@@ -148,29 +159,31 @@ void main() {
             if (k >= nLight) break;
             float lk = LK[k] * (0.85 + 0.3 * jit2);
             float hh;
-            od += upperDensity(p + uSunDir * lk, 1.0, 1.0, hh) * (lk - prev);
+            od += upperDensity(p + uSunDir * lk, 0.7 + 0.25 * lk, 0.0, hh) * (lk - prev);
             prev = lk;
           }
           od *= SIG;
-          litD = exp(-od);               // direct light: Beer-Lambert
-          litM = 0.26 * exp(-od * 0.25);   // multiple scattering: dimmer, travels deeper, no phase peak
+          // multiple scattering as a sum of octaves (Wrenninge): each has less extinction and a flatter phase,
+          // so deep cloud keeps a soft glow instead of going black, and thin cloud keeps its silver lining
+          float cos0 = dot(rd, uSunDir);
+          float aN = 1.0, bN = 1.0, cN = 1.0;
+          for (int n = 0; n < 3; n++) { litD += aN * exp(-od * bN) * cloudPhaseK(cos0, cN); aN *= 0.5; bN *= 0.42; cN *= 0.5; }
         }
         float cosT = dot(rd, uSunDir);
-        float phase = cloudPhase(cosT);
         // ambient: sky-coloured light from above, warm bounce from the deck below,
         // occluded in crevices and under overhangs (one tap straight up) and near the base
         float hh2;
-        float dUp = upperDensity(p + vec3(0.0, 1.8, 0.0), 0.9, 0.9, hh2);
+        float dUp = upperDensity(p + vec3(0.0, 1.8, 0.0), 0.8, 0.0, hh2);
         float skyVis = exp(-dUp * SIG * 1.1);
         float ao = mix(0.28, 1.0, smoothstep(0.0, 0.5, hn)) * skyVis;
-        vec3 ambTop = mix(vec3(0.022, 0.028, 0.05), vec3(0.10, 0.13, 0.22), day * sunReach(p.y + 4.0));
-        vec3 ambBot = mix(vec3(0.02, 0.02, 0.03), vec3(0.20, 0.125, 0.08), day * 0.8);
+        vec3 ambTop = mix(vec3(0.022, 0.028, 0.05), vec3(0.135, 0.115, 0.17), day * sunReach(p.y + 4.0));
+        vec3 ambBot = mix(vec3(0.02, 0.02, 0.03), vec3(0.25, 0.145, 0.075), day * 0.8);
         vec3 amb = mix(ambBot, ambTop, smoothstep(0.0, 0.85, hn)) * ao;
         // powder: thin edges scatter less, except looking toward the Sun (silver lining)
         float powder = 1.0 - exp(-d * 3.2);
         float fwd = smoothstep(0.5, 0.95, cosT);
         float pwd = mix(1.0, mix(0.55, 1.0, powder), 1.0 - fwd);
-        vec3 sun = sc * sunTerm * (litD * phase * pwd + litM) * 1.05;
+        vec3 sun = sc * sunTerm * (litD * pwd) * 1.2;
         col = vec3(0.97, 0.93, 0.88) * (amb + sun);
         col += lightning(p.xz, p.y) * 0.35;
       } else {
@@ -183,10 +196,10 @@ void main() {
         float odDown = 0.0;
         float odUp = 0.0;
         float hq;
-        odDown += waterDensity(p - vec3(0.0, 0.9, 0.0), 1.0, 1.0, hq) * 0.9;
-        odDown += waterDensity(p - vec3(0.0, 2.2, 0.0), 1.0, 1.0, hq) * 1.3;
-        odDown += waterDensity(p - vec3(0.0, 4.5, 0.0), 1.0, 1.0, hq) * 2.3;
-        odUp += waterDensity(p + vec3(0.0, 1.6, 0.0), 1.0, 1.0, hq) * 1.6;
+        odDown += waterDensity(p - vec3(0.0, 0.9, 0.0), 0.8, 0.0, hq) * 0.9;
+        odDown += waterDensity(p - vec3(0.0, 2.2, 0.0), 0.8, 0.0, hq) * 1.3;
+        odDown += waterDensity(p - vec3(0.0, 4.5, 0.0), 0.9, 0.0, hq) * 2.3;
+        odUp += waterDensity(p + vec3(0.0, 1.6, 0.0), 0.8, 0.0, hq) * 1.6;
         float visDown = 0.08 + 0.92 * exp(-odDown * SIG * 0.55);
         float visUp = 0.25 + 0.75 * exp(-odUp * SIG * 0.8);
         vec3 glow = vec3(0.30, 0.12, 0.04) * (0.25 + 0.75 * pow(1.0 - smoothstep(0.0, 0.85, hn), 1.3)) * visDown;
@@ -197,7 +210,7 @@ void main() {
         vec3 fpos = vec3(uFlashPos.x, -48.0, uFlashPos.y);
         float dist3 = length(p - fpos);
         float hm;
-        float dm = waterDensity(mix(p, fpos, 0.5), 1.0, 1.0, hm);
+        float dm = waterDensity(mix(p, fpos, 0.5), 1.2, 0.0, hm);
         float fl = uFlash * (exp(-dist3 / 14.0) + 0.2 * exp(-dist3 / 50.0)) * exp(-dm * dist3 * 0.06);
         fl = 1.0 - exp(-fl * 3.0); // soft-saturate: a strike lights a pocket of cloud, never the whole view
         col += vec3(0.5, 0.6, 1.0) * fl * (0.3 + 0.8 * d);
@@ -218,8 +231,8 @@ void main() {
   // aerial perspective: distance in-scatters the haze colour and strips saturation and
   // contrast, so near cloud is crisp and warm/white and far cloud is soft
   float tRef = tFirst < 1e3 ? tFirst : tStart;
-  float fogDist = water ? 70.0 : 62.0;
-  float fog = (1.0 - exp(-tRef / fogDist)) * 0.9;
+  float fogDist = water ? 70.0 : 95.0;
+  float fog = (1.0 - exp(-tRef / fogDist)) * 0.82;
   vec3 haze = hazeColor(mix(uCamAlt, water ? -45.0 : 8.0, 0.5)) * (water ? 0.6 : 1.15);
   float lum = dot(acc, vec3(0.299, 0.587, 0.114));
   acc = mix(acc, vec3(lum), 0.45 * fog);
