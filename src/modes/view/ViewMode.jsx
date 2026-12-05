@@ -48,7 +48,7 @@ export default function ViewMode({ placeId }) {
   // viewer lifecycle
   useEffect(() => {
     if (!place) return
-    const v = new SkyViewer(canvasRef.current, place.site)
+    const v = new SkyViewer(canvasRef.current, place.site, place.horizon)
     viewerRef.current = v
     v.setTime(astroNow())
     const s0 = v.sky.sun

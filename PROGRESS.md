@@ -246,3 +246,21 @@ Known gaps: no Android-size iOS splash set (only 390x844@3x); Jupiter portrait f
 - HRTF needs headphones to be convincing; on speakers it is just stereo-ish.
 - The Jupiter drone/wind bed itself is the old Drift synth, unchanged apart from hosting.
 - iOS: audio can only begin from a tap, and the context is suspended when the screen locks; the sleep timer keeps counting but the sound will have stopped by then.
+
+
+## Alive: Phase 3, Mars sky and horizon
+**Done**
+- **Sky** (`src/modes/view/marsSky.js`, hand-written, no library): single scattering through a spherical Mars with an exponential dust layer (scale height 13 km, optical depth 0.55), the planet's shadow, a Sun-transmittance table and a 24-step view ray. Dust phase function per colour band (forward-scattering blue, so the Sun gets a real blue glow at sunrise/sunset while the day sky is butterscotch). Parameters were solved numerically against known Mars sky colours (blue-dominant within ~23 degrees of the Sun, wide-angle G/R 0.5, B/R 0.2). The result is a 96x64 LUT re-baked in JS when the Sun moves 0.02 degrees, uploaded as a half-float texture.
+- Sun altitude drives: sky colour, haze, exposure (partial adaptation, so dusk is a real dimming), star/planet/moon fade (limiting magnitude from the sky's own luminance), Milky Way visibility, and ground light (direct + ambient) and the Sun's disc tint.
+- **Horizon** (`skyShaders.js`, `fgFrag`): four fbm ridgeline layers at 3/9/24/70 km; haze follows the dust's extinction over each layer's distance and takes the sky's own colour at that elevation, so far ridges melt into it. Place-specific hints in `src/data/places/mars.js` (Jezero: delta/rim bumps; Gale: Mount Sharp, terraced, to the south-west). Procedural ground with rocks and three noise octaves, plus slow drifting dust near the horizon. Stars are drawn before the foreground, so they stay behind the horizon.
+- Tests: `marsSky.test.js` (day R>G>B, blue glow at sunset, night floor, limiting magnitude monotonic, tone map). 64 tests.
+- Screens: `p3-day`, `p3-sunset` (blue glow), `p3-twilight`, `p3-gale` (Mount Sharp), `p3-night-mw`.
+
+**Honest limits**
+- The horizon is a tasteful stand-in, not terrain. Ridge heights are exaggerated about 1.7x (true ones are a few pixels on a phone). Real photo panoramas should replace it.
+- Single scattering only; multiple scattering is folded into the fitted parameters. The sky is plausible and physically shaped, not a radiative-transfer reference. No dust-storm control yet (`DUST.tau0` is the knob).
+- The glow's core is deliberately whitened and the whole sky is slightly desaturated, which is a display choice.
+- Ground colour is an art-directed albedo; it is not matched to rover photos.
+
+## Phase 4 (not done)
+Tap-a-star card and next-event strip are NOT built; see "Future phases" in BRIEF.md.

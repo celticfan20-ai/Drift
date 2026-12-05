@@ -80,3 +80,15 @@ per-column edge colour fill; `SkyViewer.js` draws the computed sky.
 - **Night mode**: `src/ui/theme.jsx`; auto after 9 pm local, toggle overrides, `localStorage` (`drift.night`, `drift.night.strength`). Retints UI tokens and multiplies a warm veil over scenes (strength adjustable in Home → More).
 - **Shared UI**: `src/ui/Icons.jsx` (one SVG set), `src/ui/Chrome.jsx` (glass 44px buttons, auto-fading chrome, sheet handle, Section/Readout). `/style` shows every token.
 - Mars card art is generated from the real Sun altitude/azimuth (`src/home/PlaceArt.jsx`).
+
+## Alive (View, Mars)
+- Sky: `src/modes/view/SkyViewer.js` + `marsSky.js` (dust-scattering LUT driven by Sun altitude) + `skyShaders.js` (background, Milky Way, ridge/ground foreground). Objects: `src/lib/astro/skyobjects.js` (planets, Phobos/Deimos modelled with arbitrary epoch, galactic frame, transit finder).
+- Sound: `src/audio/` (Web Audio synth, no samples; scapes for Mars and Jupiter; HRTF; off until tapped; `drift.sound` in localStorage). Sleep timer: `src/audio/sleep.jsx`, moon button in the View chrome.
+- Debug URL params: `?at=`, `?yaw=&pitch=&fov=`, `?audiodebug`, `?sleepspeed=N`.
+
+## Future phases (ideas, not built)
+- **Tap a star/planet card**: name, what it is, distance, "the light you see left X ago" (needs `pick(x,y)` on SkyViewer).
+- **Next-event strip**: next sunrise/sunset, Earth rise, Phobos transit (`findTransits`), conjunctions.
+- **Discovery journal**: a quiet log of what you have seen (first Phobos transit, first Milky Way night, first blue sunset), stored locally, one line each.
+- **Daily postcard**: one still per day from a place at its local time, shareable image with the sky as it is now.
+- **PWA notifications**: opt-in nudges for real events (Mars sunset at your chosen place, a transit, a conjunction); needs a service worker and push opt-in.
