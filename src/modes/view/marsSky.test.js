@@ -10,12 +10,15 @@ describe('Mars dust sky', () => {
     expect(c[0]).toBeGreaterThan(c[1])
     expect(c[1]).toBeGreaterThan(c[2])
   })
-  it('sunset has a blue glow around the Sun and a warm sky away from it', () => {
-    const s = buildSky(-0.5)
-    const near = skyAt(s, 3, 0.1)
-    const far = skyAt(s, 20, 3.0)
-    expect(near[2]).toBeGreaterThan(near[0])
-    expect(far[0]).toBeGreaterThanOrEqual(far[2])
+  it('sunset has a small pale-blue halo around the Sun and a tan sky away from it', () => {
+    const s = buildSky(0.5)
+    const near = skyAt(s, 1, 0.03)
+    const mid = skyAt(s, 8, 0.4)
+    const far = skyAt(s, 25, 3.0)
+    expect(near[2]).toBeGreaterThan(near[0] * 0.9)   // pale blue at the Sun
+    expect(near[1]).toBeLessThan(near[2] * 1.05)    // cyan-blue, not green
+    expect(mid[0]).toBeGreaterThan(mid[2])          // already tan 20+ degrees away
+    expect(far[0]).toBeGreaterThan(far[2])
   })
   it('night sits at the dark floor and stars can be seen', () => {
     const s = buildSky(-30)

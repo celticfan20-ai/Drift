@@ -264,3 +264,11 @@ Known gaps: no Android-size iOS splash set (only 390x844@3x); Jupiter portrait f
 
 ## Phase 4 (not done)
 Tap-a-star card and next-event strip are NOT built; see "Future phases" in BRIEF.md.
+
+
+## Polish 1: Mars sunset glow
+- Before: `docs/screens/alive/p3-sunset.png` (huge violet-blue blob). After: `docs/screens/polish/sunset.png`, `twilight.png`, `day.png`.
+- Cause: fitting the dust parameters made the blue lobe wide (blue out to ~23 degrees) and the slant-path extinction tinted the whole low sky blue.
+- Fix (`marsSky.js`): brightness still comes from the scattering model (tightened a little so it falls off like real Mars skies); the *hue* is now blended from tan/grey-brown to a pale cyan-blue by angular distance from the Sun (`DUST.haloDeg`, 6 degrees = half-way, so the halo reads ~10-15 degrees across). Slant-path colour split is pulled toward grey (`effShare`), blue forward lobe narrowed.
+- Compared by description with NASA's Gale sunset (PIA19400): small pale blue halo hugging the Sun, tan sky, dark zenith. Not pixel-matched; I have no access to the image here.
+- Limit: the hue blend is art direction on top of physics, and the tan plume above the Sun is still a little brighter and pinker than the real photos. Venus/Earth labels are real positions; Venus does sit near the glow at dusk on this date.

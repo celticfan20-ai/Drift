@@ -22,11 +22,14 @@ export const DUST = {
   tau0: 0.55, // vertical optical depth (a fairly clear Mars day, tau about 0.5)
   ext: [1.0, 1.0, 1.02], // extinction is nearly grey; the colour comes from albedo and phase
   // omega, g and white were solved (not guessed) so that colour as a function of angle from the Sun is:
-  // blue-dominant out to ~23 degrees, then red, with green always between them (no lime ring), and
+  // blue-dominant out to ~10 degrees at sunset (a tight halo, retuned after the first version was far too big), then red, with green always between them (no lime ring), and
   // G/R = 0.50, B/R = 0.20 at wide angles (the butterscotch ratio of Mars's daytime sky).
-  omega: [0.953, 0.643, 0.603], // single-scatter albedo: dust absorbs blue and green more than red
-  g: [0.352, 0.513, 0.845], // forward asymmetry: blue is by far the most forward-peaked
+  omega: [0.953, 0.62, 0.16], // single-scatter albedo: dust absorbs blue and green more than red
+  g: [0.3, 0.68, 0.84], // forward asymmetry: blue is by far the most forward-peaked
   white: 0.034, // small colour-neutral forward lobe (g 0.72)
+  diffTint: 0.25, // how much of the slant-path colour shift the diffuse light keeps
+  effShare: 0.95, // how far the slant-path extinction colours are pulled toward grey
+  haloDeg: 6, // angular radius where the pale blue halo has faded to half
   iso: 0.12, // isotropic share of the phase function (stands in for multiple scattering)
 }
 const E_SUN = [1.0, 0.97, 0.9]
@@ -69,8 +72,11 @@ function buildSunTable(P) {
         e0 = e1
       }
       for (let c = 0; c < 3; c++) {
-        const eff = 1 - P.omega[c] * P.g[c] * P.g[c] // delta-Eddington: the forward peak is not "lost"
-        tab[o + c] = Math.exp(-beta0 * P.ext[c] * sum * eff)
+        // delta-Eddington: the forward peak is not "lost". Pulled toward the mean (effShare), because the
+        // slant path's strong colour split is really softened by multiple scattering we do not trace.
+        const eff = 1 - P.omega[c] * P.g[c] * P.g[c]
+        const effM = 1 - (P.omega[0] * P.g[0] ** 2 + P.omega[1] * P.g[1] ** 2 + P.omega[2] * P.g[2] ** 2) / 3
+        tab[o + c] = Math.exp(-beta0 * P.ext[c] * sum * (eff + (effM - eff) * P.effShare))
       }
     }
   }
@@ -123,7 +129,8 @@ export function buildSky(sunAltDeg, opts = {}) {
       const L = [0, 0, 0], tauV = [0, 0, 0]
       let e0 = 0
       const ph = [0, 0, 0]
-      for (let c = 0; c < 3; c++) ph[c] = (1 - P.iso - P.white) * hg(P.g[c], cosT) + P.white * hg(0.72, cosT) + P.iso / (4 * PI)
+      for (let c = 0; c < 3; c++) ph[c] = (1 - P.iso - P.white) * hg(P.g[c], cosT) + P.white * hg(0.72, cosT)
+      const phIso = P.iso / (4 * PI)
       for (let k = 0; k < N; k++) {
         const e1 = tmax * ((k + 1) / N) ** 2
         const t = (e0 + e1) / 2, dt = e1 - e0
@@ -134,10 +141,14 @@ export function buildSky(sunAltDeg, opts = {}) {
         const mu = (px * s[0] + py * s[1]) / r
         sunT(tab, r - R, mu, tmp)
         const seg = rho * dt * beta0
+        // the diffuse (multiply-scattered) share is lit by sky light, not by the Sun's slant-path beam, so it
+        // keeps only a fraction of that beam's colour shift; otherwise the whole low sky turns blue at sunset
+        const tg = Math.cbrt(Math.max(tmp[0] * tmp[1] * tmp[2], 1e-30))
         for (let c = 0; c < 3; c++) {
           const segE = seg * P.ext[c]
           const Tv = Math.exp(-(tauV[c] + 0.5 * segE))
-          L[c] += E_SUN[c] * tmp[c] * Tv * P.omega[c] * segE * ph[c]
+          const td = Math.pow(tg, 1 - P.diffTint) * Math.pow(tmp[c], P.diffTint)
+          L[c] += E_SUN[c] * Tv * P.omega[c] * segE * (tmp[c] * ph[c] + td * phIso)
           tauV[c] += segE
         }
       }
@@ -146,6 +157,26 @@ export function buildSky(sunAltDeg, opts = {}) {
     }
   }
 
+  // Colour direction is art-directed on top of the scattering model's brightness: Curiosity/Perseverance
+  // sunset images show a SMALL pale cyan-blue halo (a few degrees to ~7 deg radius) in an otherwise tan,
+  // grey-brown sky. Brightness comes from the model (so it dims and glows physically); the hue is blended
+  // from tan to pale blue by angular distance from the Sun. (Fitting the dust parameters alone either made
+  // the glow huge and violet or the sky lime green.)
+  const TAN = [1.0, 0.62, 0.38], HALO = [0.62, 0.86, 1.0]
+  const nrm = (c) => { const l = lum(c); return [c[0] / l, c[1] / l, c[2] / l] }
+  const tanN = nrm(TAN), haloN = nrm(HALO)
+  for (let i = 0; i < LUT_H; i++) {
+    const el = lutElev(i) * (PI / 180)
+    for (let j = 0; j < LUT_W; j++) {
+      const o = (i * LUT_W + j) * 3
+      const cosT = Math.cos(el) * Math.cos(lutPhi(j)) * s[0] + Math.sin(el) * s[1]
+      const th = Math.acos(Math.min(1, Math.max(-1, cosT))) * (180 / PI)
+      const h = 1 / (1 + (th / P.haloDeg) ** 2.6)
+      // the model's red forward lobe is broad; real Mars skies fall off faster, so tighten the brightness a little
+      const l = lum([raw[o], raw[o + 1], raw[o + 2]]) * (0.3 + 0.7 * Math.exp(-((th / 16) ** 1.3)))
+      for (let c = 0; c < 3; c++) raw[o + c] = l * (tanN[c] * (1 - h) + haloN[c] * h)
+    }
+  }
   // ---- statistics: mean luminance away from the Sun (what the eye adapts to), cos-weighted irradiance ----
   let sumL = 0, wL = 0, eAmb = [0, 0, 0]
   for (let i = 0; i < LUT_H; i++) {
