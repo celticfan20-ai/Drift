@@ -296,3 +296,8 @@ Tap-a-star card and next-event strip are NOT built; see "Future phases" in BRIEF
 - avg 24.2 fps vs the 30 fps cap, 1% low 12.7, p50 40 ms, 913 of 7264 frames >50 ms; fps per 30 s flat (21-27): **no thermal throttling in 5 minutes**.
 - Cloud tier hunted t1→t0→t1→t2→t1→t2; each change rebuilds the buffers (a hitch). Fix: step down fast (avg > 1.2x target; drops pixel ratio to 1.0 before tier 3), step up only after 4 good windows and a lockout that doubles each time we had to step down (45 s, 90 s … 10 min).
 - The phone cannot do 30 fps at tier 1-2, so the scene is GPU-bound. The report now includes "GPU by pass" (clouds vs main sky+particles, one synced sample per ~90 frames; iOS has no GPU timer query) to say where the time goes. Also fixed a bogus last slice in "fps per 30s".
+
+## Perf test, second phone report (3571c6a)
+- Drift a/b/c: **stable 30 fps** (1% low 21-25, 3-12 long frames per 5 min), tier hunting gone, no throttling, warmth 1-2, battery -1% per test. But the ladder climbed to tier 0 / 1.5x and sat there: pass samples at station 1 were clouds 14.5 ms + main 13.3 ms of a 33 ms budget (~85% GPU busy, the cause of heat); station 3 only 4.5 + 9.3 ms.
+- Fix: default ceiling is now tier 1 and pixel ratio 1.25 (1.5 / tier 0 only in Smooth 60). Expected: clouds about 2.4x cheaper, main pass about 0.7x.
+- Bug in the report: overlay loops (pins, flashes, hotspots, listener) were recorded as frames, doubling counts (Mars slices said 60 fps) and hiding whether the Jupiter still view idles. Now only scene loops record. d/e numbers from that report are not reliable.

@@ -57,9 +57,9 @@ export function startLoop(render, opts = {}) {
     if (now - last < 1000 / cap - 3) return
     last = now
     if (opts.skip?.()) return // nothing on screen changed: no draw, no recorded frame
-    probe.frameBegin(now, opts.gl)
+    if (opts.gl) probe.frameBegin(now, opts.gl) // only scene loops are recorded, not overlay loops
     render(now)
-    probe.frameEnd()
+    if (opts.gl) probe.frameEnd()
   }
   const start = () => {
     if (running || dead) return

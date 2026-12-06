@@ -5,7 +5,7 @@ import { IceParticles } from './particles.js'
 import { STATIONS, SUN_DEG_PER_SEC, SUN_START_DEG } from '../jupiter.js'
 import { sunAtSite } from '../../../lib/astro/site.js'
 import { now as astroNow } from '../../../lib/astro/clock.js'
-import { startLoop, pixelCap, isSaver, getFpsCap } from '../../../lib/perf/power.js'
+import { startLoop, pixelCap, isSaver, getFpsCap, getPowerMode } from '../../../lib/perf/power.js'
 import { probe } from '../../../lib/perf/probe.js'
 
 const DEG = Math.PI / 180
@@ -30,7 +30,7 @@ export class JupiterScene {
     this.canvas = canvas
     this.onFlash = onFlash
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' })
-    this.pixelRatio = pixelCap(1.5)
+    this.pixelRatio = pixelCap(this._prBase())
     this.renderer.setPixelRatio(this.pixelRatio)
 
     this.uniforms = {
@@ -647,8 +647,8 @@ export class JupiterScene {
     this.frameTimes = []
     // thresholds are relative to the frame rate we are aiming for (30 by default, not 60)
     const target = 1 / getFpsCap()
-    const maxPr = pixelCap(1.5)
-    const minTier = isSaver() ? 2 : 0
+    const maxPr = pixelCap(this._prBase())
+    const minTier = this._minTier()
     const t = performance.now()
     let pr = this.pixelRatio
     let tier = this.tier
@@ -684,6 +684,12 @@ export class JupiterScene {
     if (tierChanged || prChanged) this._reportTier(tierChanged ? 'tier' : 'pixel-ratio')
     probe.info(this._renderInfo())
   }
+
+  // Headroom beats the last bit of quality: on a phone the default is 1.25x and cloud tier 1 at best
+  // (about 85% GPU load at 1.5x / tier 0 measured on an iPhone, enough to run hot). "Smooth 60"
+  // (plugged in) allows 1.5x and tier 0; Battery saver is lower still.
+  _prBase() { return getPowerMode() === '60' ? 1.5 : 1.25 }
+  _minTier() { return isSaver() ? 2 : getPowerMode() === '60' ? 0 : 1 }
 
   _renderInfo() {
     const c = this.uniforms.uCRes.value

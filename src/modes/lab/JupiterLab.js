@@ -177,7 +177,7 @@ export class JupiterLab {
     this.lutPromise.then(() => {
       if (this.disposed) return
       this._last = performance.now()
-      this._stopLoop = startLoop(this._loop)
+      this._stopLoop = startLoop(this._loop, { gl: this.renderer.getContext() })
     }).catch((e) => { console.error(e); this.onStatus('atmosphere failed: ' + e.message) })
   }
 
