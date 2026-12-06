@@ -40,8 +40,8 @@ float gPix = 0.002;
 vec3 skyColor(vec3 rd) {
   float d = dayFactor();
   float h = max(rd.y, 0.0);
-  vec3 zenith = mix(vec3(0.004, 0.006, 0.016), vec3(0.008, 0.03, 0.22), d);
-  vec3 mid = mix(vec3(0.01, 0.012, 0.03), vec3(0.05, 0.11, 0.34), d * sunReach(uCamAlt + 8.0));
+  vec3 zenith = mix(vec3(0.004, 0.006, 0.016), vec3(0.020, 0.012, 0.15), d);
+  vec3 mid = mix(vec3(0.01, 0.012, 0.03), vec3(0.11, 0.085, 0.30), d * sunReach(uCamAlt + 8.0));
   vec3 horizon = hazeColor(uCamAlt);
   vec3 sky = mix(horizon, mid, smoothstep(0.0, 0.14, h));
   sky = mix(sky, zenith, smoothstep(0.04, 0.4, h));
@@ -360,6 +360,7 @@ void main() {
       }
       float alt = LALT[j];
       if (alt <= uCamAlt) continue;
+      if (j == 4 && !water) continue; // from below, the ceiling is the volumetric cumulus (lumpy undersides), not a flat streaked sheet
       float t = layerT(alt - uCamAlt, rd.y);
       if (t < 0.0 || t > 9000.0) continue;
       float fp = t * pix / max(rd.y, 0.04);

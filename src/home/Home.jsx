@@ -29,8 +29,9 @@ function Art({ place, sun }) {
     : <PlaceArt site={place.site} sun={sun} />
 }
 
-function PlaceCard({ place, sun, i, hero, line, onOpen }) {
+function PlaceCard({ place, sun, i, hero, line, onOpen, onStill }) {
   return (
+    <div className="pc-wrap" style={{ '--i': i }}>
     <button className={`pc ${hero ? 'hero' : ''}`} style={{ '--accent': `var(--accent-${place.world})`, '--i': i }} onClick={onOpen}>
       <Art place={place} sun={sun} />
       <div className="pc-shade" />
@@ -41,6 +42,8 @@ function PlaceCard({ place, sun, i, hero, line, onOpen }) {
       </div>
       <div className="pc-state glass t-mono"><span className="dot" />{sun.state}</div>
     </button>
+    {place.still && <button className="pc-still glass t-mono" onClick={onStill}>Still view</button>}
+    </div>
   )
 }
 
@@ -55,7 +58,7 @@ export default function Home() {
   const sunOf = (s) => sunAtSite(s, t)
 
   const places = [
-    { id: 'jupiter', world: 'jupiter', site: 'jupiter', title: 'Among Jupiter’s clouds', image: '/home/jupiter.webp', path: '/view/jupiter' },
+    { id: 'jupiter', world: 'jupiter', site: 'jupiter', title: 'Among Jupiter’s clouds', image: '/home/jupiter.webp', path: '/drift', still: '/view/jupiter' },
     { id: 'jezero', world: 'mars', site: 'jezero', title: 'Jezero Crater', path: '/view/jezero' },
     { id: 'gale', world: 'mars', site: 'gale', title: 'Gale Crater', path: '/view/gale' },
   ].map((p) => ({ ...p, sun: sunOf(p.site) }))
@@ -91,11 +94,11 @@ export default function Home() {
           <NightButton />
         </header>
 
-        <PlaceCard hero place={best} sun={best.sun} i={1} line={heroLine} onOpen={() => navigate(best.path)} />
+        <PlaceCard hero place={best} sun={best.sun} i={1} line={heroLine} onOpen={() => navigate(best.path)} onStill={() => navigate(best.still)} />
 
         <section className="h-grid">
           {rest.map((p, k) => (
-            <PlaceCard key={p.id} place={p} sun={p.sun} i={2 + k} line={lineFor(p)} onOpen={() => navigate(p.path)} />
+            <PlaceCard key={p.id} place={p} sun={p.sun} i={2 + k} line={lineFor(p)} onOpen={() => navigate(p.path)} onStill={() => navigate(p.still)} />
           ))}
         </section>
 

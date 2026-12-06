@@ -6,6 +6,9 @@ you are standing (or floating) there, under the sky it really has at this moment
 Jezero at midnight shows the real stars, in their real positions for Mars's spin axis,
 and Earth if it is actually above the horizon. It is calm first, curious second.
 
+## UPDATE (v2): live Drift (`/drift`) is the main Jupiter experience
+Home's Jupiter card opens `/drift`; `/view/jupiter` is the secondary "Still view" (small link on the card). Live clouds use baked 3D noise (`scene/noiseTex.js`: shape 128³, detail 32³, weather 128²×16, ~10 MB) and puff-stack shapes: round cumulus (3-8 km), rare rounded towers leaning downwind (aspect ≤1:2) with 1-2 anvils, clearing around the camera. Station 2 shows a lumpy cloud ceiling. Screens in `docs/screens/live-v2/`.
+
 ## Jupiter: pre-rendered View + live overlays (direction change, Dec 2026)
 Real-time volumetric clouds on a phone hit a ceiling (see `docs/screens/lab-vs-current.png`). Jupiter is
 now **pre-rendered offline in Blender (Cycles) as 360° equirectangular panoramas** (`render/`, reproducible
