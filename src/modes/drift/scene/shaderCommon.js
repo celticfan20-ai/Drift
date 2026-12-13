@@ -150,7 +150,13 @@ float upperDensity(vec3 pw, float fp, float detail, out float hn) {
   // cover and towers grow and fade over minutes (offset chosen so the start point sits in a gap)
   vec4 W = texture(uWeatherTex, vec3((pp + vec2(43.0, 116.0)) / WPERIOD, uTime * 0.0009));
   float ceilB = smoothstep(CB - 2.0, CB - 16.0, uCamAlt);                     // below the deck the ceiling is mostly cloud
+  // towers and tower clusters (computed first: each one sits on a skirt of cumulus so it grows out of the deck)
+  float u, R0, Ht, anv;
+  heroTower(pp, u, R0, Ht, anv);
+  float tg = smoothstep(0.60, 0.80, W.g) * smoothstep(0.38, 0.6, W.b);
+  float skirt = max(1.0 - smoothstep(0.9, 2.6, u), 0.8 * tg);
   float cu = clamp(smoothstep(0.42, 0.72, W.r * (0.5 + 0.95 * W.b)) + 0.55 * ceilB, 0.0, 1.0);
+  cu = max(cu, 0.85 * skirt);
 
   // isotropic shape noise: one filtered tap, LOD from the pixel footprint, slow upward churn
   vec3 q = vec3(pp.x, pw.y, pp.y);
@@ -170,10 +176,6 @@ float upperDensity(vec3 pw, float fp, float detail, out float hn) {
   }
 
   // ---- towers: rare, rounded, leaning downwind
-  float u, R0, Ht, anv;
-  heroTower(pp, u, R0, Ht, anv);
-  // smaller towers in loose clusters out of the weather map
-  float tg = smoothstep(0.60, 0.80, W.g) * smoothstep(0.38, 0.6, W.b);
   float u2 = 1.0 - tg;
   float Ht2 = 5.0 + 6.0 * smoothstep(0.62, 0.9, W.g);
   float dt = 0.0, hnT = 0.0;
@@ -185,8 +187,8 @@ float upperDensity(vec3 pw, float fp, float detail, out float hn) {
     float ht = (pw.y - CB) / HT;
     if (ht <= 0.0 || ht >= 1.02 || uu > 2.2) continue;
     float cov = towerEnv(ht, an) - (k == 0 ? uu : 0.62 * uu + 0.2);              // > 0 inside the envelope
-    float dd = clamp((cov * 1.6 + (body - 0.52) * 0.95) * 1.5, 0.0, 1.0);
-    dd *= smoothstep(0.0, 0.05, ht) * (1.0 - smoothstep(0.96, 1.02, ht));
+    float dd = clamp((cov * 1.1 + (body - 0.5) * 1.7) * 1.5, 0.0, 1.0);
+    dd *= smoothstep(0.0, 0.05, ht) * (1.0 - smoothstep(0.96, 1.02, ht)) * (0.35 + 0.65 * smoothstep(0.0, 0.3, body + 0.35 * ht));
     if (dd > dt) { dt = dd; hnT = clamp(ht, 0.0, 1.0); }
   }
 
