@@ -150,6 +150,7 @@ export class JupiterScene {
     this._bindInput()
     this._resize = this._resize.bind(this)
     window.addEventListener('resize', this._resize)
+    window.visualViewport?.addEventListener('resize', this._resize)
     this._resize()
     this._last = performance.now()
     this._loop = this._loop.bind(this)
@@ -160,6 +161,7 @@ export class JupiterScene {
   dispose() {
     this._stopLoop?.()
     window.removeEventListener('resize', this._resize)
+    window.visualViewport?.removeEventListener('resize', this._resize)
     this._unbindInput()
     window.removeEventListener('deviceorientation', this._onOrient)
     this.rt.forEach((t) => t?.dispose())
@@ -183,11 +185,12 @@ export class JupiterScene {
   }
 
   _resize() {
-    const w = window.innerWidth
-    const h = window.innerHeight
+    // The canvas is sized by CSS (fixed, inset 0, large-viewport height) so it always reaches under the iOS
+    // toolbars and safe areas; read the real size back from layout rather than trusting innerHeight.
+    const vv = window.visualViewport
+    const w = Math.round(this.canvas.clientWidth || window.innerWidth)
+    const h = Math.round(Math.max(this.canvas.clientHeight || 0, window.innerHeight, vv ? vv.height : 0))
     this.renderer.setSize(w, h, false)
-    this.canvas.style.width = w + 'px'
-    this.canvas.style.height = h + 'px'
     const size = new THREE.Vector2()
     this.renderer.getDrawingBufferSize(size)
     this.uniforms.uRes.value.copy(size)
