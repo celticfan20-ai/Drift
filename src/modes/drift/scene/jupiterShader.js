@@ -349,6 +349,9 @@ void main() {
     }
     vec3 abyss = mix(vec3(0.03, 0.018, 0.012), hazeColor(uCamAlt), 0.5);
     col += T * abyss;
+    // aerial perspective at the limb: the layer stack piles up and aliases there, so everything melts into the
+    // same haze colour the sky starts from. A clean, soft horizon line instead of stair-stepped streaks.
+    col = mix(col, hazeColor(uCamAlt), exp(rd.y * 55.0) * 0.9);
   } else {
     for (int j = NL - 1; j >= 0; j--) {
       if (j == 3) {
