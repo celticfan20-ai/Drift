@@ -14,6 +14,7 @@ const JupiterView = lazy(() => import('./modes/view/JupiterView.jsx'))
 const NowMode = lazy(() => import('./modes/now/NowMode.jsx'))
 const LabMode = lazy(() => import('./modes/lab/LabMode.jsx'))
 const PerfScreen = lazy(() => import('./modes/perf/PerfScreen.jsx'))
+const GlobeMode = lazy(() => import('./modes/globe/GlobeMode.jsx'))
 
 // /  = Home   /view/:placeId = View mode   /drift = Drift mode   /now = Right now
 export default function App() {
@@ -22,6 +23,7 @@ export default function App() {
   const view = path.match(/^\/view\/([\w-]+)$/)
   if (view && view[1] === 'jupiter') page = <JupiterView />
   else if (view) page = <ViewMode key={view[1]} placeId={view[1]} />
+  else if (/^\/globe(\/[\w-]+)?$/.test(path)) page = <GlobeMode bodyId={path.split('/')[2] || 'mars'} />
   else if (path === '/drift') page = <DriftMode />
   else if (path === '/now') page = <NowMode />
   else if (path === '/drift-lab') page = <LabMode />
@@ -32,7 +34,7 @@ export default function App() {
     <>
       <Runner />
       <Suspense fallback={<div className="boot"><span className="loading-note">Descending…</span></div>}>
-        <div className="page" key={path}>{page}</div>
+        <div className="page" key={path.startsWith('/globe') ? '/globe' : path}>{page}</div>
       </Suspense>
       <NightVeil />
     </>
