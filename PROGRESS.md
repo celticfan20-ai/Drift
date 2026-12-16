@@ -315,3 +315,9 @@ Owner's iPhone screenshot of station 0 showed salt-grain on the deck, floating e
 - **Black bar**: canvas is `position: fixed` at 100vw x 100lvh; the renderer reads its size from layout / visualViewport, not `innerHeight`.
 - **UI**: top and bottom scrims (fade in with the UI), text at text-1 with a double shadow, title on its own line under the buttons, safe-area padding.
 Still weak: the distant flat deck bands at station 1 still show faint horizontal streaking (main pass layers, not the volumetric field); puff edges are bubbly at DPR 3 before many frames accumulate. Headless swiftshader only: not yet confirmed on the phone.
+
+## Globe (`/globe/:body`)
+Built this session, merged in per-world groups. See BRIEF.md "UPDATE (Globe)" for the data sources and zoom limits.
+- Verified from the sandbox (host allow-listed for this session): Trek capabilities XML, tile fetches with `Access-Control-Allow-Origin: *`, layer names and zoom ranges for Mars, Moon, Mercury, Venus, Io, Europa, Titan; headless DPR 3 screenshots of all nine worlds in `docs/screens/globe/` (Mars and Moon: whole globe, mid-zoom, close-in, terminator, pin card, facts sheet, tour caption).
+- Not verifiable here: real-phone performance and heat (headless only: idle = 0 frames, drag/settle a handful of frames), touch gestures (pinch, twist, two-finger tilt were written to the pointer-event spec but only mouse drag, wheel, double-click and taps were exercised), iOS toolbar behaviour, tile throughput on a phone network.
+- Known weak: tiles pop in as squares when the network is slow (loading order is centre-first, coarse level first); relief is shading only; Venus has no relief; Io/Europa/Titan lighting is illustrative; Jupiter/Saturn are placeholders; ambient sound exists on Mars only (Mars wind scape).
