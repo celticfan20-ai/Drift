@@ -13,7 +13,7 @@ export const WORLDS = {
     color: { url: trek('Mars/EQ/Mars_Viking_MDIM21_ClrMosaic_global_232m', 'jpg'), maxZ: 7, base: '/globe/mars-color.webp' },
     dem: { url: trek('Mars/EQ/Mars_MGS_MOLA_DEM_mosaic_global_463m_8', 'png'), maxZ: 5, base: '/globe/mars-dem.webp', rangeKm: 29.4 },
     atmosphere: { color: [0.86, 0.6, 0.42], rim: [0.45, 0.55, 0.78], strength: 0.55, height: 0.022 },
-    ambient: 0.035, reliefGain: 3.6,
+    ambient: 0.07, reliefGain: 3.6,
     place: { jezero: 'jezero', gale: 'gale' },
     credit: 'Viking MDIM 2.1 colorized mosaic (NASA/JPL/USGS) and MGS MOLA elevation (NASA/GSFC), served by NASA Trek.',
     facts: [['Radius', '3,389.5 km'], ['Day (sol)', '24 h 39 min 35 s'], ['Year', '687 Earth days'], ['Gravity', '3.71 m/s² (0.38 g)'], ['Surface temperature', 'about −65 °C on average, −140 to +20 °C'], ['Air', 'thin CO₂, about 0.6% of Earth\'s pressure'], ['Moons', 'Phobos and Deimos']],
@@ -43,7 +43,7 @@ export const WORLDS = {
     id: 'moon', name: 'The Moon', radiusKm: 1737.4, sunBody: 'moon', sunAu: 1,
     color: { url: trek('Moon/EQ/LRO_WAC_Mosaic_Global_303ppd_v02', 'jpg'), maxZ: 8, base: '/globe/moon-color.webp', gray: true },
     dem: { url: trek('Moon/EQ/LRO_LOLA_DEM_Global_128ppd_v04', 'png'), maxZ: 5, base: '/globe/moon-dem.webp', rangeKm: 19.9 },
-    atmosphere: null, ambient: 0.018, reliefGain: 6.0,
+    atmosphere: null, ambient: 0.04, reliefGain: 6.0,
     credit: 'LRO WAC global mosaic (NASA/GSFC/Arizona State University) and LOLA elevation (NASA/GSFC), served by NASA Trek.',
     facts: [['Radius', '1,737.4 km'], ['Day', '29.5 Earth days, sunrise to sunrise'], ['Orbit', '27.3 days around Earth'], ['Gravity', '1.62 m/s² (0.17 g)'], ['Surface temperature', '−173 °C at night to +127 °C at noon'], ['Air', 'none, only a trace of exosphere']],
     pins: [

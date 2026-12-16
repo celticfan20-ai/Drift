@@ -23,7 +23,7 @@ void main() { vUv = uv; vN = position; vP = position; gl_Position = projectionMa
 const globeFrag = /* glsl */ `
 precision highp float;
 uniform sampler2D uMap; uniform sampler2D uDem;
-uniform vec3 uDemRect;        // dem uv of this patch: offset x, offset y, scale
+uniform vec4 uDemRect;        // dem uv of this patch: offset x, offset y, scale x, scale y
 uniform vec2 uDemTexel;       // one dem texel in dem uv
 uniform float uHasDem, uDemScale, uGray, uFalse, uOpacity, uAmb;
 uniform vec3 uSun, uCam, uTint, uAtmo, uRim; uniform float uAtmoK, uOpaque, uRings, uRingIn, uRingOut;
@@ -44,7 +44,7 @@ void main() {
   vec3 north = cross(n, east);
   vec3 nn = n;
   if (uHasDem > 0.001) {
-    vec2 du = uDemRect.xy + vUv * uDemRect.z;
+    vec2 du = uDemRect.xy + vUv * uDemRect.zw;
     float e = texture2D(uDem, du + vec2(uDemTexel.x, 0.0)).r - texture2D(uDem, du - vec2(uDemTexel.x, 0.0)).r;
     float s = texture2D(uDem, du - vec2(0.0, uDemTexel.y)).r - texture2D(uDem, du + vec2(0.0, uDemTexel.y)).r; // v grows southward
     nn = normalize(n - (e * east + s * north) * uDemScale * uHasDem);
@@ -167,6 +167,8 @@ function ringTexture() {
   return t
 }
 
+const w_hasDem = (w) => !!w?.dem
+
 // ---- patch geometry --------------------------------------------------------------------------------------
 const geoCache = new Map()
 function patchGeometry(z, x, y, seg) {
@@ -253,11 +255,11 @@ export class GlobeScene {
     if (world.dem?.base) {
       loader.load(world.dem.base, (t) => {
         t.colorSpace = THREE.NoColorSpace; t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = false
-        this.baseMat.uniforms.uDem.value = t; this.baseMat.uniforms.uHasDem.value = 1; this.invalidate()
+        this.baseMat.uniforms.uDem.value = t; this.baseMat.uniforms.uHasDem.value = 1; this.baseDem = t; this.invalidate()
       })
     }
     const u = this.baseMat.uniforms
-    u.uDemRect.value.set(0, 0, 1)
+    u.uDemRect.value.set(0, 0, 1, 1)
     u.uDemTexel.value.set(1 / 4096, 1 / 2048)
     u.uDemScale.value = this._demScale(3) // base DEM is level 3 (4096 px)
     this.baseMesh = new THREE.Mesh(patchGeometry(-1, 0, 0, 16), this.baseMat)
@@ -292,7 +294,7 @@ export class GlobeScene {
     this._updateSun()
     this._resize()
     const start = world.pins?.find((p) => p.id === world.tour?.[0])
-    this.cam = { lat: start ? clamp(start.lat * 0.4 + 12, -50, 50) : 10, lon: start ? start.lon : 0, L: world.rings ? 5 : 2.6, tilt: 0, heading: 0 }
+    this.cam = { lat: start ? clamp(start.lat * 0.4 + 12, -50, 50) : 10, lon: start ? start.lon : 0, L: world.rings ? 6 : 3.9, tilt: 0, heading: 0 }
     this.vel.x = this.vel.y = 0
     this.invalidate()
   }
@@ -322,7 +324,7 @@ export class GlobeScene {
     return new THREE.ShaderMaterial({
       vertexShader: globeVert, fragmentShader: globeFrag, transparent: true, depthWrite: true,
       uniforms: {
-        uMap: { value: null }, uDem: { value: null }, uDemRect: { value: new THREE.Vector3(0, 0, 1) }, uDemTexel: { value: new THREE.Vector2(1 / 256, 1 / 256) },
+        uMap: { value: null }, uDem: { value: null }, uDemRect: { value: new THREE.Vector4(0, 0, 1, 1) }, uDemTexel: { value: new THREE.Vector2(1 / 256, 1 / 256) },
         uHasDem: { value: 0 }, uDemScale: { value: 0 }, uGray: { value: c.gray ? 1 : 0 }, uFalse: { value: c.falseColor ? 1 : 0 }, uOpacity: { value: 1 },
         uAmb: { value: w.ambient }, uSun: { value: new THREE.Vector3(1, 0, 0) }, uCam: { value: new THREE.Vector3() },
         uTint: { value: new THREE.Vector3(1.0, 0.98, 0.95) }, uAtmo: { value: new THREE.Vector3() }, uRim: { value: new THREE.Vector3() },
@@ -431,6 +433,7 @@ export class GlobeScene {
     this.camPos = pos
   }
 
+  subSolarLon() { return Math.atan2(-this.sun.z, this.sun.x) * R2D }
   get distance() { return this.camPos ? this.camPos.length() : 1 + this.cam.L }
   get altitudeKm() { return (this.distance - 1) * (this.world?.radiusKm || 1) }
 
@@ -579,11 +582,13 @@ export class GlobeScene {
   }
 
   _pump() {
+    // drop requests for tiles that left the view long ago (fast flights and pans queue many)
+    if (this.queue.length) this.queue = this.queue.filter((t) => { const keep = t.state === 'queued' && t.last >= this.frameNo - 6; if (!keep && t.state === 'queued') t.state = 'new'; return keep })
     if (this.queue.length === 0) return
     this.queue.sort((a, b) => a.prio - b.prio)
     while (this.inflight < MAX_FLIGHTS && this.queue.length) {
       const t = this.queue.shift()
-      if (t.state !== 'queued' || t.last < this.frameNo - 30) { if (t.state === 'queued') t.state = 'new'; continue }
+      if (t.state !== 'queued') continue
       t.state = 'loading'; this.inflight++
       const world = this.world
       fetch(tileUrl(t.layer, t.z, t.x, t.y), { mode: 'cors' })
@@ -616,6 +621,7 @@ export class GlobeScene {
   _evict() {
     let bytes = 0
     for (const t of this.tiles.values()) bytes += t.bytes
+    for (const [k, t] of this.tiles) if (t.state !== 'ready' && t.state !== 'loading' && t.last < this.frameNo - 120) this.tiles.delete(k)
     if (bytes <= BUDGET) return
     const all = [...this.tiles.values()].filter((t) => t.state === 'ready' && t.last < this.frameNo - 2).sort((a, b) => a.last - b.last)
     for (const t of all) {
@@ -654,7 +660,7 @@ export class GlobeScene {
         if (ct && !p) p = this._addPatch(key, z, x, y, ct, li)
         if (p) {
           p.want = true
-          if (dt && !p.demTile) { p.demTile = dt; p.mat.uniforms.uDem.value = dt.tex; p.mat.uniforms.uDemRect.value.set(rect.ox, rect.oy, rect.s); p.mat.uniforms.uDemScale.value = this._demScale(rect.z); p.zd = rect.z; p.mat.uniforms.uDemTexel.value.set(1 / 256, 1 / 256) }
+          if (dt && !p.demTile) { p.demTile = dt; p.mat.uniforms.uDem.value = dt.tex; p.mat.uniforms.uDemRect.value.set(rect.ox, rect.oy, rect.s, rect.s); p.mat.uniforms.uDemScale.value = this._demScale(rect.z); p.zd = rect.z; p.mat.uniforms.uDemTexel.value.set(1 / 256, 1 / 256) }
         }
       }
     })
@@ -666,7 +672,16 @@ export class GlobeScene {
       p.lastT = now
       p.a = target > p.a ? Math.min(1, p.a + Math.max(dt, 0.02)) : Math.max(0, p.a - Math.max(dt, 0.02))
       p.mat.uniforms.uOpacity.value = p.a
-      p.mat.uniforms.uHasDem.value = p.demTile ? 1 : 0
+      if (!p.demTile && this.baseDem && w_hasDem(this.world)) {
+        // until its own elevation tile arrives, shade from the bundled global DEM so the patch matches its neighbours
+        const u = p.mat.uniforms, b = p.b
+        if (u.uDem.value !== this.baseDem) {
+          u.uDem.value = this.baseDem
+          u.uDemRect.value.set((b.lon0 + 180) / 360, (90 - b.lat1) / 180, (b.lon1 - b.lon0) / 360, (b.lat1 - b.lat0) / 180)
+          u.uDemTexel.value.set(1 / 4096, 1 / 2048); u.uDemScale.value = this._demScale(3); p.zd = 3
+        }
+        u.uHasDem.value = 1
+      } else p.mat.uniforms.uHasDem.value = p.demTile ? 1 : 0
       if (p.a !== target) this.fading = true
       if (p.a <= 0 && target === 0) { this.groups.globe.remove(p.mesh); p.mat.dispose(); this.patches.delete(key) }
       if (p.colorTile) p.colorTile.last = this.frameNo
@@ -691,7 +706,7 @@ export class GlobeScene {
     mesh.renderOrder = 1 + z
     mesh.scale.setScalar(1 + 0.00012 * (li + 1))
     this.groups.globe.add(mesh)
-    const p = { mesh, mat, a: 0, colorTile: ct, demTile: null, want: true, lastT: performance.now() }
+    const p = { b: tileBounds(z, x, y), mesh, mat, a: 0, colorTile: ct, demTile: null, want: true, lastT: performance.now() }
     this.patches.set(key, p)
     this.fading = true
     return p

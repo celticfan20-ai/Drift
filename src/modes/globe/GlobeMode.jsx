@@ -22,7 +22,6 @@ const DISC = {
 }
 
 function fmtKm(km) {
-  if (km >= 10000) return `${Math.round(km / 1000).toLocaleString('en-US')}k km`
   if (km >= 100) return `${Math.round(km).toLocaleString('en-US')} km`
   if (km >= 10) return `${km.toFixed(0)} km`
   return `${km.toFixed(1)} km`
@@ -198,7 +197,7 @@ export default function GlobeMode({ bodyId }) {
     }
     if (tourToken.current !== token) return
     setTour(null)
-    sc.flyTo({ lat: sc.cam.lat * 0.4, L: world.rings ? 5 : 2.6, tilt: 0 }, 5000)
+    sc.flyTo({ lat: sc.cam.lat * 0.4, L: world.rings ? 6 : 3.9, tilt: 0 }, 5000)
   }
 
   const beThere = (p) => navigate(p.placeHref || `/view/${p.place}`)
@@ -267,7 +266,7 @@ export default function GlobeMode({ bodyId }) {
         {noteChip && <div className="globe-note glass">{noteChip}</div>}
       </header>
 
-      {world.dem && (
+      {world.dem && !pin && !tour && (
         <label className="globe-exag glass">
           <span>Relief ×{exag.toFixed(1)}</span>
           <input type="range" min="1" max="5" step="0.5" value={exag} onChange={(e) => setExag(+e.target.value)} aria-label="Relief exaggeration" />

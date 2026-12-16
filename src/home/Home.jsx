@@ -47,7 +47,7 @@ function PlaceCard({ place, sun, i, hero, line, onOpen, onStill }) {
   )
 }
 
-const SOON = [['Moon', 'moon'], ['Venus', 'venus'], ['Titan', 'titan'], ['Saturn', 'saturn']]
+const GLOBE = [['Mars', 'mars'], ['Moon', 'moon'], ['Venus', 'venus'], ['Mercury', 'mercury'], ['Io', 'io'], ['Europa', 'europa'], ['Titan', 'titan'], ['Jupiter', 'jupiter'], ['Saturn', 'saturn']]
 
 export default function Home() {
   const t = useTick(15000)
@@ -112,12 +112,15 @@ export default function Home() {
         </button>
 
         <section className="h-soon" style={{ '--i': 5 }}>
-          <h2 className="h-h2 t-display">Coming soon</h2>
+          <h2 className="h-h2 t-display">Globe</h2>
+          <p className="h-globe-sub">Orbit a world in real light and zoom in until the data runs out.</p>
           <ul>
-            {SOON.map(([n, k]) => (
+            {GLOBE.map(([n, k]) => (
               <li key={k}>
-                <span className={`disc ${k}`} style={{ '--accent': `var(--accent-${k})` }} />
-                <span>{n}</span>
+                <button onClick={() => navigate(`/globe/${k}`)} aria-label={`Open ${n} globe`}>
+                  <span className={`disc ${k}`} style={{ '--accent': `var(--accent-${k}, var(--accent-jupiter))` }} />
+                  <span>{n}</span>
+                </button>
               </li>
             ))}
           </ul>
