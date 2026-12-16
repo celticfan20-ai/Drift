@@ -97,7 +97,7 @@ export const WORLDS = {
   mercury: {
     id: 'mercury', name: 'Mercury', radiusKm: 2439.7, sunBody: 'mercury', sunAu: 0.39,
     color: { url: trek('Mercury/EQ/Mercury_MESSENGER_MDIS_Basemap_EnhancedColor_Mosaic_Global_665m', 'jpg'), maxZ: 7, base: '/globe/mercury-color.webp' },
-    dem: { url: trek('Mercury/EQ/Mercury_Messenger_USGS_DEM_Global_665m_v2', 'png'), maxZ: 5, base: '/globe/mercury-dem.webp', rangeKm: 10 },
+    dem: { url: trek('Mercury/EQ/Mercury_Messenger_USGS_DEM_Global_665m_v2', 'png'), maxZ: 5, base: '/globe/mercury-dem.webp', rangeKm: 10, zeroGray: 0.54 }, displace: true,
     atmosphere: null, ambient: 0.02, reliefGain: 5.0,
     note: 'Colours are MESSENGER\'s enhanced colour: exaggerated to show differences in the rock.',
     credit: 'MESSENGER MDIS enhanced-colour global mosaic (NASA/JHUAPL/Carnegie), USGS DEM, served by NASA Trek.',

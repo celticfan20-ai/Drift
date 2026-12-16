@@ -325,7 +325,7 @@ Built this session, merged in per-world groups. See BRIEF.md "UPDATE (Globe)" fo
 ### Globe: real terrain (Mars, Moon)
 - Vertex displacement from the same elevation tiles that drive the shading (`displace: true` + `dem.zeroGray` in worlds.js). Height = (gray − zeroGray) × rangeKm / radius × Relief slider (true scale at ×1). Patch meshes are 32×32 per tile; the bundled sphere is 360×180 and sinks ~1.2 km × slider under the fine tiles so the two never cross. Camera focus follows a coarse 1024×512 CPU height grid so it stays above peaks.
 - Limits: elevation tiles stop at z5 (about 1.3 km/px on Mars, 0.24 km/px nominal on the Moon) while imagery goes to z7/z8, so fine detail is still shading. 8-bit elevation steps (~115 m Mars, ~78 m Moon) can terrace at high slider values. Faint steps are visible at tile borders on the far horizon. No terrain shadows. Not tested on a real phone (vertex texture fetch + 65k-vertex sphere).
-- Mercury has an elevation tile set but is not displaced yet (shading only).
+- Mercury is displaced too (USGS/MESSENGER DEM z0-5, zeroGray 0.54 from the roughly -5.4 to +4.5 km range). Its elevation tiles are ~0.9 km/px at z5 versus colour to z7, so close-up detail is shading.
 
 ### Globe: Jupiter cloud decks (fake 3D, replaces the old "cloud tops" note)
 - Base: Cassini ISS map PIA07782 (NASA/JPL/SSI, Dec 2000). A Juno/Cassini/Hubble mosaic with a checked public-domain licence was not found, so this stays the base. Height map `public/globe/jupiter-height.webp` is baked by `scripts/bake-jupiter-height.py` from the map's luminance and saturation (bright and pale = high), lightly blurred, with an added GRS dome and collar and low hazy poles.
