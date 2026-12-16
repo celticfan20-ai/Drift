@@ -8,6 +8,7 @@ import {
   sceneFrame, tileCols, tileRows, clamp, D2R, R2D,
 } from './geo.js'
 import { makePlaceholder } from './placeholder.js'
+import { makeJupiterBase, makeJupiterShells } from './jupiterLayers.js'
 
 const FOV = 50
 const TILE_BYTES = 256 * 256 * 4
@@ -92,12 +93,12 @@ void main() {
 const atmVert = /* glsl */ `varying vec3 vN; varying vec3 vP; void main(){ vN = normalize(position); vP = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0);} `
 const atmFrag = /* glsl */ `
 precision highp float;
-uniform vec3 uCam, uSun, uAtmo, uRim; uniform float uK, uShell;
+uniform vec3 uCam, uSun, uAtmo, uRim; uniform float uK, uShell, uPow, uSoft;
 varying vec3 vN; varying vec3 vP;
 void main() {
   vec3 V = normalize(uCam - vP);
   float ndv = abs(dot(vN, V));
-  float a = pow(1.0 - ndv, 3.2);
+  float a = pow(1.0 - ndv, uPow) * mix(1.0, smoothstep(0.0, 0.2, ndv), uSoft); // soft: fades out at the shell's own edge
   // fade the part of the shell in front of the disc: only the limb glows outward
   vec3 W = normalize(vP);
   float sd = dot(W, uSun);
@@ -252,9 +253,9 @@ export class GlobeScene {
     this.minL = 0.05
     this.demMaxZ = world.dem?.maxZ ?? 0
     // base textures: bundled low-res (tiled worlds) or the one global map / placeholder
-    this.baseMat = this._material()
+    this.baseMat = world.jupiter ? makeJupiterBase(null, null, world) : this._material()
     const loader = new THREE.TextureLoader()
-    const setMap = (tex) => { tex.colorSpace = THREE.SRGBColorSpace; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.anisotropy = 4; tex.needsUpdate = true; this.baseMat.uniforms.uMap.value = tex; this.baseTex = tex; this.invalidate() }
+    const setMap = (tex) => { tex.colorSpace = THREE.SRGBColorSpace; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.anisotropy = 4; tex.needsUpdate = true; this.baseMat.uniforms.uMap.value = tex; this.baseTex = tex; for (const m of this.jupShells || []) m.material.uniforms.uMap.value = tex; this.invalidate() }
     if (color.pending) {
       this.status = { pending: true, mode: 'placeholder' }
       queueMicrotask(() => this.onStatus?.({ mode: 'placeholder', pending: true }))
@@ -273,10 +274,12 @@ export class GlobeScene {
       })
     }
     const u = this.baseMat.uniforms
-    u.uDemRect.value.set(0, 0, 1, 1)
-    u.uDemTexel.value.set(1 / 4096, 1 / 2048)
-    u.uDemScale.value = this._demScale(3) // base DEM is level 3 (4096 px)
-    this.baseMesh = new THREE.Mesh(patchGeometry(-1, 0, 0, world.displace ? 45 : 16), this.baseMat)
+    if (!world.jupiter) {
+      u.uDemRect.value.set(0, 0, 1, 1)
+      u.uDemTexel.value.set(1 / 4096, 1 / 2048)
+      u.uDemScale.value = this._demScale(3) // base DEM is level 3 (4096 px)
+    }
+    this.baseMesh = new THREE.Mesh(patchGeometry(-1, 0, 0, world.displace || world.jupiter ? 45 : 16), this.baseMat)
     this.baseMesh.frustumCulled = false
     g.add(this.baseMesh)
     this.atmoMesh = null
@@ -284,13 +287,36 @@ export class GlobeScene {
       const a = world.atmosphere
       this.atmoMat = new THREE.ShaderMaterial({
         vertexShader: atmVert, fragmentShader: atmFrag, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.FrontSide,
-        uniforms: { uCam: { value: new THREE.Vector3() }, uSun: { value: new THREE.Vector3(1, 0, 0) }, uAtmo: { value: new THREE.Vector3(...a.color) }, uRim: { value: new THREE.Vector3(...a.rim) }, uK: { value: a.strength * 1.6 }, uShell: { value: 1 + a.height } },
+        uniforms: { uCam: { value: new THREE.Vector3() }, uSun: { value: new THREE.Vector3(1, 0, 0) }, uAtmo: { value: new THREE.Vector3(...a.color) }, uRim: { value: new THREE.Vector3(...a.rim) }, uK: { value: a.strength * 1.6 }, uShell: { value: 1 + a.height }, uPow: { value: 3.2 }, uSoft: { value: world.jupiter ? 1 : 0 } },
       })
-      this.atmoMesh = new THREE.Mesh(new THREE.SphereGeometry(1 + a.height, 96, 64), this.atmoMat)
+      this.atmoMesh = new THREE.Mesh(new THREE.SphereGeometry(1 + a.height, world.jupiter ? 192 : 96, world.jupiter ? 128 : 64), this.atmoMat)
       this.atmoMesh.renderOrder = 50
       g.add(this.atmoMesh)
       const bu = this.baseMat.uniforms
-      bu.uAtmo.value.set(...a.color); bu.uRim.value.set(...a.rim); bu.uAtmoK.value = a.strength; bu.uOpaque.value = a.opaque ? 1 : 0
+      bu.uAtmo.value.set(...a.color); bu.uRim.value.set(...a.rim); bu.uAtmoK.value = a.strength; if (bu.uOpaque) bu.uOpaque.value = a.opaque ? 1 : 0
+    }
+    this.jupShells = []; this.hazeMesh = null
+    if (world.jupiter) {
+      // layered cloud decks + a thin bright haze line at the limb
+      this.jupShells = makeJupiterShells(null, null, world)
+      for (const m of this.jupShells) g.add(m)
+      loader.load(world.heightFile, (t) => {
+        t.colorSpace = THREE.NoColorSpace; t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = false
+        t.wrapS = THREE.RepeatWrapping
+        this.heightTex = t
+        this.baseMat.uniforms.uHeight.value = t
+        for (const m of this.jupShells) m.material.uniforms.uHeight.value = t
+        this._updateSun(); this.invalidate()
+      })
+      const a = world.atmosphere
+      const hm = new THREE.ShaderMaterial({
+        vertexShader: atmVert, fragmentShader: atmFrag, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.FrontSide,
+        uniforms: { uCam: { value: new THREE.Vector3() }, uSun: { value: new THREE.Vector3(1, 0, 0) }, uAtmo: { value: new THREE.Vector3(1.0, 0.86, 0.66) }, uRim: { value: new THREE.Vector3(0.7, 0.82, 1.0) }, uK: { value: 1.15 }, uShell: { value: 1.004 }, uPow: { value: 7.0 }, uSoft: { value: 1 } },
+      })
+      this.hazeMat = hm
+      this.hazeMesh = new THREE.Mesh(new THREE.SphereGeometry(1.004, 192, 128), hm)
+      this.hazeMesh.renderOrder = 51
+      g.add(this.hazeMesh)
     }
     if (world.rings) {
       this.ringTex = ringTexture()
@@ -319,8 +345,8 @@ export class GlobeScene {
     this.patches.clear()
     for (const t of this.tiles.values()) t.tex?.dispose()
     this.tiles.clear(); this.queue.length = 0; this.okCount = 0; this.failCount = 0
-    for (const o of [this.baseMesh, this.atmoMesh, this.ringMesh]) if (o) { this.groups.globe.remove(o); o.material?.dispose() }
-    this.baseTex?.dispose(); this.ringTex?.dispose()
+    for (const o of [this.baseMesh, this.atmoMesh, this.ringMesh, this.hazeMesh, ...(this.jupShells || [])]) if (o) { this.groups.globe.remove(o); o.material?.dispose() }
+    this.baseTex?.dispose(); this.ringTex?.dispose(); this.heightTex?.dispose(); this.heightTex = null; this.jupShells = []; this.hazeMesh = null
     this.baseMesh = this.atmoMesh = this.ringMesh = null
   }
 
@@ -401,6 +427,8 @@ export class GlobeScene {
     this.sun = new THREE.Vector3(...s)
     this.baseMat.uniforms.uSun.value.copy(this.sun)
     if (this.atmoMat) this.atmoMat.uniforms.uSun.value.copy(this.sun)
+    for (const m of this.jupShells || []) m.material.uniforms.uSun.value.copy(this.sun)
+    if (this.hazeMat && this.hazeMesh) this.hazeMat.uniforms.uSun.value.copy(this.sun)
     if (this.ringMat) this.ringMat.uniforms.uSun.value.copy(this.sun)
     for (const p of this.patches.values()) p.mat.uniforms.uSun.value.copy(this.sun)
     this._placeStars()
@@ -453,6 +481,7 @@ export class GlobeScene {
       const px = this.world.soft ?? 1
       this.minL = minDistFor(this.world.color.maxZ ?? 3, h * dpr, FOV, px) - 1
       this.minL = Math.max(this.minL, 0.02)
+      if (this.world.minL) this.minL = this.world.minL
     }
     this.invalidate()
   }
@@ -588,6 +617,15 @@ export class GlobeScene {
     for (const mat of [this.baseMat, ...[...this.patches.values()].map((p) => p.mat)]) mat.uniforms.uCam.value.copy(cp)
     this.baseMat.uniforms.uSun.value.copy(this.sun)
     if (this.atmoMat) this.atmoMat.uniforms.uCam.value.copy(cp)
+    if (this.world?.jupiter) {
+      // calm cloud churn: advances only while frames are being drawn (idle stays at zero redraws)
+      this._jt = (this._jt || 0) + Math.min(0.1, (now - (this._jlast || now)) / 1000); this._jlast = now
+      const bu = this.baseMat.uniforms
+      bu.uTime.value = this._jt
+      bu.uDetail.value = clamp((0.5 - this.cam.L) / 0.38, 0, 1)
+      for (const m of this.jupShells) { m.material.uniforms.uCam.value.copy(cp); m.material.uniforms.uTime.value = this._jt }
+      if (this.hazeMat) this.hazeMat.uniforms.uCam.value.copy(cp)
+    }
     // stars dim when the lit limb is bright, so the daylit horizon does not wash them out in the same frame
     this.renderer.render(this.scene, this.camera)
     this.onFrame?.(this)

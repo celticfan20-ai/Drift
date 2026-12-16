@@ -48,6 +48,8 @@ export default function GlobeMode({ bodyId }) {
   const [sheet, setSheet] = useState(null) // 'facts' | 'about'
   const [status, setStatus] = useState({})
   const [exag, setExag] = useState(2)
+  const [canDive, setCanDive] = useState(false)
+  const diveRef = useRef(false)
   const [search, setSearch] = useState(null)
   const [tour, setTour] = useState(null) // { caption, title }
   const [facts, setFacts] = useState(null)
@@ -68,6 +70,8 @@ export default function GlobeMode({ bodyId }) {
         const L = sc.cam.L
         labelRank.current = L > 1.5 ? 1 : L > 0.6 ? 2 : 3
         const w = sc.world
+        const dv = !!w.jupiter && L < 0.9
+        if (dv !== diveRef.current) { diveRef.current = dv; setCanDive(dv) }
         for (const p of w.pins) {
           const el = pinEls.current[p.id]
           if (!el) continue
@@ -209,6 +213,19 @@ export default function GlobeMode({ bodyId }) {
   }
 
   const beThere = (p) => navigate(p.placeHref || `/view/${p.place}`)
+  // Jupiter: dive from the current view into the live Drift mode. The location is a hint, not exact: the
+  // Drift sky always has the Great Red Spot to the south, so a view near the spot looks that way, others turn with longitude.
+  const dive = () => {
+    const sc = sceneRef.current
+    if (!sc) return
+    const grs = world.pins.find((p) => p.id === 'grs')
+    let yaw = -90
+    if (grs) {
+      const near = Math.abs(((sc.cam.lon - grs.lon + 540) % 360) - 180) < 35 && Math.abs(sc.cam.lat - grs.lat) < 30
+      if (!near) yaw = -90 + (((sc.cam.lon - grs.lon + 540) % 360) - 180) * 0.8
+    }
+    navigate(`/drift?station=1&autostart&yaw=${Math.round(yaw)}`)
+  }
 
   const results = useMemo(() => {
     if (!search) return []
@@ -278,6 +295,10 @@ export default function GlobeMode({ bodyId }) {
         <div className="globe-snd"><IconButton label="Wind sound" on={snd.on} onClick={snd.toggle}><IconSound off={!snd.on} /></IconButton></div>
       )}
 
+      {canDive && !pin && !tour && (
+        <button className="globe-dive glass" onClick={dive}>Dive in<span>live, inside the clouds</span></button>
+      )}
+
       {world.dem && !pin && !tour && (
         <label className="globe-exag glass">
           <span>Relief ×{exag.toFixed(1)}</span>
@@ -332,6 +353,7 @@ export default function GlobeMode({ bodyId }) {
                 <p>{world.credit}</p>
                 {world.note && <p>{world.note}</p>}
                 <p>Landmark positions are curated from the IAU planetary nomenclature and mission documents. Sun direction and the star field come from the IAU rotation elements of each world (Archinal et al.) and astronomy-engine.</p>
+                {world.jupiter && <p>Jupiter's relief is invented: heights are guessed from cloud brightness (bright = high), and the extra cloud layers, their slow sliding and the fine swirls up close are made up to look like cloud decks. Colours and bands are from the Cassini map. The Great Red Spot's position is approximate.</p>}
                 <p>On Mars and the Moon the terrain is raised from NASA elevation tiles (true height, multiplied by the Relief slider). The elevation data is coarser than the imagery, so fine detail is shading, not geometry. Other worlds use relief shading only.</p>
                 <p className="mute">NASA imagery is in the public domain. Please credit NASA/JPL, USGS and the mission teams named above.</p>
               </>
