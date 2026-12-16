@@ -34,3 +34,6 @@
 .now-why p { overflow: hidden; margin: 0; font-size: var(--fs-14); line-height: 1.6; color: var(--text-2); min-height: 0; }
 .now-why.open p { padding-bottom: var(--sp-1); }
 .now-foot { text-align: center; font-size: var(--fs-12); color: var(--text-3); padding: var(--sp-3) var(--sp-5) 0; line-height: 1.5; }
+
+.now-globe { display: inline-flex; align-items: center; gap: 4px; margin-top: var(--sp-3); min-height: 44px; font-size: var(--fs-14); color: var(--accent, var(--text-1)); }
+.now-globe svg { width: 16px; height: 16px; }

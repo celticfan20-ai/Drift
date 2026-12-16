@@ -38,6 +38,20 @@ export function makePlaceholder(color, W = 1024) {
     }
   }
   ctx.putImageData(img, 0, 0)
+  if (color.bands === 'jupiter') {
+    // the Great Red Spot, drawn where the pin says it is (22 deg S, 60 deg W), as a soft oval inside its zone
+    const gx = ((-60 + 180) / 360) * W, gy = ((90 + 22) / 180) * H
+    const g = ctx.createRadialGradient(gx, gy, 0, gx, gy, W * 0.045)
+    g.addColorStop(0, 'rgba(176,78,52,0.95)'); g.addColorStop(0.55, 'rgba(190,100,66,0.8)'); g.addColorStop(1, 'rgba(190,120,90,0)')
+    ctx.save(); ctx.translate(gx, gy); ctx.scale(1.0, 0.62); ctx.translate(-gx, -gy)
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(gx, gy, W * 0.045, 0, 7); ctx.fill(); ctx.restore()
+  }
+  if (color.bands === 'saturn') {
+    // a darker polar cap
+    const g = ctx.createLinearGradient(0, 0, 0, H * 0.16)
+    g.addColorStop(0, 'rgba(70,80,110,0.55)'); g.addColorStop(1, 'rgba(70,80,110,0)')
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H * 0.16)
+  }
   const t = new THREE.CanvasTexture(c)
   t.colorSpace = THREE.SRGBColorSpace
   t.wrapS = THREE.RepeatWrapping

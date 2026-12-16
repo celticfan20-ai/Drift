@@ -26,6 +26,8 @@
 .gpin-dot { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid #fff; background: color-mix(in srgb, var(--accent-jupiter, #e9a56b) 65%, transparent); box-shadow: 0 0 0 3px rgba(0,0,0,0.35), 0 0 12px rgba(255,255,255,0.35); flex: none; }
 .gpin.sel .gpin-dot { background: #fff; transform: scale(1.25); }
 .gpin-label { position: absolute; left: 34px; white-space: nowrap; font-size: var(--fs-12); color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,0.9), 0 0 10px rgba(0,0,0,0.85); opacity: 0; transition: opacity 0.25s; pointer-events: none; }
+
+.gpin.flip .gpin-label { left: auto; right: 34px; }
 .gpin.lab .gpin-label, .gpin.sel .gpin-label { opacity: 1; }
 
 /* world picker */
@@ -63,3 +65,5 @@
 @keyframes gfade { from { opacity: 0; transform: translateX(-50%) translateY(8px); } to { opacity: 1; transform: translateX(-50%); } }
 @keyframes gslide { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (max-width: 420px) { .globe-sheet dl div { grid-template-columns: 1fr; gap: 2px; } }
+
+.globe-snd { position: absolute; z-index: 3; left: max(var(--gutter), var(--safe-left)); bottom: calc(var(--safe-bottom) + 92px); }

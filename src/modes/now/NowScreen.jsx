@@ -28,12 +28,13 @@ function useClock(ms) {
   return now
 }
 
-function Card({ children, why, label, accent, i = 0 }) {
+function Card({ children, why, label, accent, i = 0, globe }) {
   const [open, setOpen] = useState(false)
   return (
     <section className="now-card glass" style={{ '--accent': `var(--accent-${accent})`, '--i': i }}>
       <div className="t-eyebrow">{label}</div>
       {children}
+      {globe && <button className="now-globe" onClick={() => navigate(`/globe/${globe}`)}>See it on the Globe <IconChevron /></button>}
       {why && (
         <>
           <button className="now-why-btn" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
@@ -84,7 +85,7 @@ export default function NowScreen() {
         </header>
 
         <Card
-          label="Mars" accent="mars" i={1}
+          label="Mars" accent="mars" i={1} globe="mars"
           why="A Martian day, called a sol, lasts 24 hours 39 minutes 35 seconds — about 40 minutes longer than ours — so Mars clocks slowly slide away from Earth clocks. Rover teams keep their own time for each landing site."
         >
           <div className="now-big t-mono">
@@ -100,7 +101,7 @@ export default function NowScreen() {
         </Card>
 
         <Card
-          label="The Moon" accent="moon" i={2}
+          label="The Moon" accent="moon" i={2} globe="moon"
           why="The Sun always lights half the Moon. What changes is how much of that lit half faces us as the Moon circles Earth, once every 29.5 days from one new moon to the next."
         >
           <div className="now-row">
@@ -114,7 +115,7 @@ export default function NowScreen() {
         </Card>
 
         <Card
-          label="Jupiter" accent="jupiter" i={3}
+          label="Jupiter" accent="jupiter" i={3} globe="jupiter"
           why={`Light travels about 300,000 km every second, so you always see Jupiter as it was a little while ago. Its distance from us swings between roughly 590 and 970 million km as the two planets circle the Sun at different speeds.`}
         >
           <div className="now-big t-mono">{nf0.format(Math.round(jup.d.km / 1e6))}<span className="unit"> million km</span></div>

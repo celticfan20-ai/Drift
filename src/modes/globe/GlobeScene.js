@@ -38,7 +38,7 @@ void main() {
   vec4 t = texture2D(uMap, vUv);
   vec3 alb = t.rgb;
   if (uGray > 0.5) alb = vec3(t.r) * uTint;
-  if (uFalse > 0.5) { float l = clamp(pow(t.r, 0.5) * 1.15, 0.0, 1.0); alb = ramp(l); }
+  if (uFalse > 0.5) { float l = clamp((t.r - 0.28) * 2.1, 0.0, 1.0); alb = ramp(l); }
   vec3 east = cross(vec3(0.0, 1.0, 0.0), n);
   east = length(east) < 1e-3 ? vec3(0.0, 0.0, -1.0) : normalize(east);
   vec3 north = cross(n, east);
@@ -61,7 +61,7 @@ void main() {
     float rim = pow(1.0 - ndv, 2.5);
     vec3 ac = mix(uRim, uAtmo, smoothstep(0.0, 0.5, sd));
     col = mix(col, col * (1.0 - 0.45 * uOpaque) + ac * (0.25 + lit) * 0.5, clamp(rim * uAtmoK * (0.45 + 0.55 * uOpaque), 0.0, 0.92));
-    col = mix(col, alb * 0.0 + ac * (0.12 + 0.55 * lit), uOpaque * 0.38);
+    col = mix(col, ac * (0.12 + 0.55 * lit), uOpaque * 0.12);
   }
   // Saturn: the rings cast a shadow on the cloud tops
   if (uRings > 0.5 && abs(uSun.y) > 0.02) {
@@ -246,6 +246,7 @@ export class GlobeScene {
     const setMap = (tex) => { tex.colorSpace = THREE.SRGBColorSpace; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.anisotropy = 4; tex.needsUpdate = true; this.baseMat.uniforms.uMap.value = tex; this.baseTex = tex; this.invalidate() }
     if (color.pending) {
       this.status = { pending: true, mode: 'placeholder' }
+      queueMicrotask(() => this.onStatus?.({ mode: 'placeholder', pending: true }))
       setMap(makePlaceholder(color))
       loader.load(color.file, (t) => { this.status = { mode: 'texture' }; setMap(t); this.onStatus?.(this.status) }, undefined, () => {})
     } else {
@@ -327,7 +328,7 @@ export class GlobeScene {
         uMap: { value: null }, uDem: { value: null }, uDemRect: { value: new THREE.Vector4(0, 0, 1, 1) }, uDemTexel: { value: new THREE.Vector2(1 / 256, 1 / 256) },
         uHasDem: { value: 0 }, uDemScale: { value: 0 }, uGray: { value: c.gray ? 1 : 0 }, uFalse: { value: c.falseColor ? 1 : 0 }, uOpacity: { value: 1 },
         uAmb: { value: w.ambient }, uSun: { value: new THREE.Vector3(1, 0, 0) }, uCam: { value: new THREE.Vector3() },
-        uTint: { value: new THREE.Vector3(1.0, 0.98, 0.95) }, uAtmo: { value: new THREE.Vector3() }, uRim: { value: new THREE.Vector3() },
+        uTint: { value: new THREE.Vector3(...(c.tint || [1.0, 0.98, 0.95])) }, uAtmo: { value: new THREE.Vector3() }, uRim: { value: new THREE.Vector3() },
         uAtmoK: { value: 0 }, uOpaque: { value: 0 }, uRings: { value: 0 }, uRingIn: { value: 1.24 }, uRingOut: { value: 2.27 }, uRingTex: { value: null },
       },
     })

@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { GlobeScene } from './GlobeScene.js'
 import { WORLDS, WORLD_ORDER, getWorld } from './worlds.js'
 import { sunDirection, approxMoonSun, subSolar, localSolarHours, angDist } from './geo.js'
-import { IconBack, IconInfo } from '../../ui/Icons.jsx'
+import { IconBack, IconInfo, IconSound } from '../../ui/Icons.jsx'
+import { useSound } from '../../audio/useSound.jsx'
 import { IconButton } from '../../ui/Chrome.jsx'
 import { navigate } from '../../lib/router.js'
 import { now } from '../../lib/astro/index.js'
@@ -52,6 +53,11 @@ export default function GlobeMode({ bodyId }) {
   const [facts, setFacts] = useState(null)
   const [ui, setUi] = useState(true)
   const tourToken = useRef(0)
+  // ambient sound reuses the Mars wind scape (only Mars has a scape of its own); silent elsewhere
+  const soundState = useMemo(() => ({ sunAlt: 12 }), [])
+  const getListener = useCallback(() => ({ fwd: [1, 0, 0], up: [0, 1, 0] }), [])
+  const snd = useSound({ scape: 'mars', state: soundState, getListener })
+  useEffect(() => { if (id !== 'mars' && snd.on) snd.stopQuiet() }, [id, snd])
   const labelRank = useRef(1)
 
   // scene lifecycle: one renderer for the page, worlds swapped inside it
@@ -67,9 +73,11 @@ export default function GlobeMode({ bodyId }) {
           if (!el) continue
           const q = sc.project(p.lat, p.lon)
           el.style.transform = `translate3d(${q.x.toFixed(1)}px, ${q.y.toFixed(1)}px, 0)`
-          el.style.opacity = q.facing ? '1' : '0'
-          el.style.pointerEvents = q.facing ? 'auto' : 'none'
+          const ok = q.facing && q.y > sc.H * 0.2 && q.y < sc.H - 130 // keep pins clear of the title and the world picker
+          el.style.opacity = ok ? '1' : '0'
+          el.style.pointerEvents = ok ? 'auto' : 'none'
           el.classList.toggle('lab', p.rank <= labelRank.current)
+          el.classList.toggle('flip', q.x > sc.W * 0.58)
         }
         if (hudRef.current) hudRef.current.textContent = `${fmtKm(sc.altitudeKm)} above the surface · ${fmtLat(sc.cam.lat)} ${fmtLon(sc.cam.lon)}`
         if (compassRef.current) compassRef.current.style.transform = `rotate(${(sc.cam.heading * 180) / Math.PI}deg)`
@@ -223,7 +231,7 @@ export default function GlobeMode({ bodyId }) {
     return { text: fmtClock(localSolarHours(lon, facts.sub.lon)), where: pin ? pin.name : 'the centre of the view' }
   }
 
-  const noteChip = status.failed ? 'Tiles failed to load: showing the low-resolution map only.' : status.pending ? 'Texture pending: this is a placeholder globe, not a map.' : world.note
+  const noteChip = [status.failed && 'Tiles failed to load: showing the low-resolution map only.', status.pending && 'Texture pending: this is a procedural placeholder, not a real map.', world.note].filter(Boolean).join(' ')
 
   return (
     <div className={`globe ${ui ? '' : 'quiet'}`} data-world={id}>
@@ -265,6 +273,10 @@ export default function GlobeMode({ bodyId }) {
         )}
         {noteChip && <div className="globe-note glass">{noteChip}</div>}
       </header>
+
+      {id === 'mars' && snd.supported && !pin && (
+        <div className="globe-snd"><IconButton label="Wind sound" on={snd.on} onClick={snd.toggle}><IconSound off={!snd.on} /></IconButton></div>
+      )}
 
       {world.dem && !pin && !tour && (
         <label className="globe-exag glass">

@@ -74,7 +74,7 @@ export const WORLDS = {
     id: 'venus', name: 'Venus', radiusKm: 6051.8, sunBody: 'venus', sunAu: 0.72,
     color: { url: trek('Venus/EQ/Venus_Magellan_C3-MDIR_Global_Mosaic_2025m', 'png'), maxZ: 5, base: '/globe/venus-color.webp', gray: true, falseColor: 'venus' },
     dem: null, soft: 1.8,
-    atmosphere: { color: [0.95, 0.78, 0.4], rim: [1.0, 0.85, 0.45], strength: 1.3, height: 0.045, opaque: true },
+    atmosphere: { color: [0.95, 0.78, 0.4], rim: [1.0, 0.85, 0.45], strength: 0.55, height: 0.04, opaque: true },
     ambient: 0.05, reliefGain: 0,
     note: 'Venus is wrapped in cloud. What you see is its surface as mapped by radar (Magellan, 1990–94), shown in false colour.',
     credit: 'Magellan C3-MDIR global radar mosaic (NASA/JPL), served by NASA Trek. Colours are false: radar sees roughness, not colour.',
@@ -119,10 +119,10 @@ export const WORLDS = {
   },
   io: {
     id: 'io', name: 'Io', radiusKm: 1821.6, sunBody: null, orbitDays: 1.769138, sunAu: 5.2,
-    color: { pending: true, file: '/globe/io-color.webp', hue: [0.9, 0.78, 0.35], contrast: 1 },
-    dem: null, soft: 2, atmosphere: null, ambient: 0.03, reliefGain: 0,
+    color: { url: trek('Io/EQ/Io_GalileoSSI_Voyager_Global_Mosaic_ClrMerge_1km', 'png'), maxZ: 4, base: '/globe/io-color.webp' },
+    dem: null, soft: 1.5, atmosphere: null, ambient: 0.03, reliefGain: 0,
     note: 'Lighting on Io is illustrative: the Sun\'s direction is approximate.',
-    credit: 'Galileo and Voyager global mosaic (NASA/JPL/USGS), if installed; otherwise a placeholder.',
+    credit: 'Galileo SSI and Voyager global colour mosaic (NASA/JPL/USGS), served by NASA Trek. Colours are the mosaic\'s own, not a single photograph.',
     facts: [['Radius', '1,821.6 km'], ['Day', '1.77 Earth days (locked to Jupiter)'], ['Year', 'Jupiter\'s: 11.86 Earth years'], ['Gravity', '1.80 m/s² (0.18 g)'], ['Surface temperature', 'about −143 °C, with lava at over 1,300 °C'], ['Activity', 'the most volcanic body in the Solar System']],
     pins: [
       { id: 'loki', name: 'Loki Patera', lat: 13.4, lon: 51, rank: 1, text: 'A lava lake that is the most powerful volcanic feature on Io.', num: 'about 202 km across' },
@@ -135,10 +135,10 @@ export const WORLDS = {
   },
   europa: {
     id: 'europa', name: 'Europa', radiusKm: 1560.8, sunBody: null, orbitDays: 3.551181, sunAu: 5.2,
-    color: { pending: true, file: '/globe/europa-color.webp', hue: [0.78, 0.74, 0.66], contrast: 1 },
-    dem: null, soft: 2, atmosphere: null, ambient: 0.03, reliefGain: 0,
+    color: { url: trek('Europa/EQ/Europa_Voyager_GalileoSSI_global_mosaic_500m', 'png'), maxZ: 5, base: '/globe/europa-color.webp', gray: true, tint: [1.0, 0.97, 0.9] },
+    dem: null, soft: 1.5, atmosphere: null, ambient: 0.03, reliefGain: 0,
     note: 'Lighting on Europa is illustrative: the Sun\'s direction is approximate.',
-    credit: 'Galileo and Voyager global mosaic (NASA/JPL/USGS), if installed; otherwise a placeholder.',
+    credit: 'Voyager and Galileo SSI global mosaic (NASA/JPL/USGS), served by NASA Trek. The map is black and white; the faint warm tint is added.',
     facts: [['Radius', '1,560.8 km'], ['Day', '3.55 Earth days (locked to Jupiter)'], ['Gravity', '1.31 m/s² (0.13 g)'], ['Surface temperature', 'about −160 °C'], ['Under the ice', 'a global salty ocean, 60–150 km deep']],
     pins: [
       { id: 'conamara', name: 'Conamara Chaos', lat: 9.4, lon: 86, rank: 1, text: 'A jumble of broken ice rafts that may have frozen in place above liquid water.', num: 'about 100 km across' },
@@ -150,12 +150,12 @@ export const WORLDS = {
   },
   titan: {
     id: 'titan', name: 'Titan', radiusKm: 2574.7, sunBody: null, orbitDays: 15.945421, sunAu: 9.58,
-    color: { pending: true, file: '/globe/titan-color.webp', hue: [0.85, 0.55, 0.22], contrast: 0.6 },
-    dem: null, soft: 2,
+    color: { url: trek('Titan/EQ/Titan_ISS_P19658_Mosaic_Global_4km', 'png'), maxZ: 3, base: '/globe/titan-color.webp', gray: true, tint: [1.0, 0.66, 0.32] },
+    dem: null, soft: 2.5,
     atmosphere: { color: [0.95, 0.55, 0.18], rim: [0.95, 0.6, 0.2], strength: 1.2, height: 0.05, opaque: true },
     ambient: 0.06, reliefGain: 0,
-    note: 'Titan\'s surface is hidden by orange haze. This is the surface as mapped in infrared, in colour that is approximate.',
-    credit: 'Cassini ISS/VIMS global map (NASA/JPL/Space Science Institute), if installed; otherwise a placeholder.',
+    note: 'Titan\'s surface is hidden by orange haze. This is the surface as Cassini mapped it in near-infrared, black and white, tinted orange here for the haze.',
+    credit: 'Cassini ISS global mosaic (NASA/JPL/Space Science Institute), served by NASA Trek. The orange tint is added.',
     facts: [['Radius', '2,574.7 km'], ['Day', '15.95 Earth days (locked to Saturn)'], ['Gravity', '1.35 m/s² (0.14 g)'], ['Surface temperature', '−179 °C'], ['Air', 'nitrogen, 1.45 times Earth\'s pressure'], ['Seas', 'liquid methane and ethane']],
     pins: [
       { id: 'huygens', name: 'Huygens landing site', lat: -10.58, lon: -167.66, rank: 1, text: 'The one probe that has ever landed in the outer Solar System, on 14 January 2005.', num: 'descent took 2 h 28 min' },
