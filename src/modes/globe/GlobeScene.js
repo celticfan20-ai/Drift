@@ -17,8 +17,18 @@ const FADE_MS = 380
 
 // ---- shaders ---------------------------------------------------------------------------------------------
 const globeVert = /* glsl */ `
+uniform sampler2D uDem; uniform vec4 uDemRect; uniform float uHasDem, uDispK, uDispZero;
 varying vec2 vUv; varying vec3 vN; varying vec3 vP;
-void main() { vUv = uv; vN = position; vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`
+void main() {
+  vUv = uv; vN = position;
+  vec3 p = position;
+  if (uDispK > 0.0 && uHasDem > 0.5) { // real relief: lift the vertex by the elevation (radii), same data as the shading
+    float g = texture2D(uDem, uDemRect.xy + uv * uDemRect.zw).r;
+    p *= 1.0 + (g - uDispZero) * uDispK;
+  }
+  vP = p;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+}`
 
 const globeFrag = /* glsl */ `
 precision highp float;
@@ -172,7 +182,7 @@ const w_hasDem = (w) => !!w?.dem
 // ---- patch geometry --------------------------------------------------------------------------------------
 const geoCache = new Map()
 function patchGeometry(z, x, y, seg) {
-  const key = `${z}/${x}/${y}`
+  const key = `${z}/${x}/${y}/${seg}`
   if (geoCache.has(key)) return geoCache.get(key)
   const b = z === -1 ? { lon0: -180, lon1: 180, lat0: -90, lat1: 90 } : tileBounds(z, x, y)
   const nx = seg * (z === -1 ? 8 : 1), ny = seg * (z === -1 ? 4 : 1)
@@ -191,6 +201,7 @@ function patchGeometry(z, x, y, seg) {
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
   g.setIndex(idx)
   g.computeBoundingSphere()
+  g.boundingSphere.radius += 0.06 // displaced vertices can stand above the unit sphere
   if (geoCache.size > 400) geoCache.clear()
   geoCache.set(key, g)
   return g
@@ -256,14 +267,16 @@ export class GlobeScene {
     if (world.dem?.base) {
       loader.load(world.dem.base, (t) => {
         t.colorSpace = THREE.NoColorSpace; t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = false
-        this.baseMat.uniforms.uDem.value = t; this.baseMat.uniforms.uHasDem.value = 1; this.baseDem = t; this.invalidate()
+        this.baseMat.uniforms.uDem.value = t; this.baseMat.uniforms.uHasDem.value = 1; this.baseDem = t
+        if (world.displace) this._buildHeightGrid(t.image)
+        this.invalidate()
       })
     }
     const u = this.baseMat.uniforms
     u.uDemRect.value.set(0, 0, 1, 1)
     u.uDemTexel.value.set(1 / 4096, 1 / 2048)
     u.uDemScale.value = this._demScale(3) // base DEM is level 3 (4096 px)
-    this.baseMesh = new THREE.Mesh(patchGeometry(-1, 0, 0, 16), this.baseMat)
+    this.baseMesh = new THREE.Mesh(patchGeometry(-1, 0, 0, world.displace ? 45 : 16), this.baseMat)
     this.baseMesh.frustumCulled = false
     g.add(this.baseMesh)
     this.atmoMesh = null
@@ -301,6 +314,7 @@ export class GlobeScene {
   }
 
   _clearWorld() {
+    this.baseDrop = 0; this.hgrid = null; this.lift = 0
     for (const p of this.patches.values()) { this.groups.globe.remove(p.mesh); p.mat.dispose() }
     this.patches.clear()
     for (const t of this.tiles.values()) t.tex?.dispose()
@@ -326,7 +340,7 @@ export class GlobeScene {
       vertexShader: globeVert, fragmentShader: globeFrag, transparent: true, depthWrite: true,
       uniforms: {
         uMap: { value: null }, uDem: { value: null }, uDemRect: { value: new THREE.Vector4(0, 0, 1, 1) }, uDemTexel: { value: new THREE.Vector2(1 / 256, 1 / 256) },
-        uHasDem: { value: 0 }, uDemScale: { value: 0 }, uGray: { value: c.gray ? 1 : 0 }, uFalse: { value: c.falseColor ? 1 : 0 }, uOpacity: { value: 1 },
+        uHasDem: { value: 0 }, uDemScale: { value: 0 }, uDispK: { value: this._dispK() }, uDispZero: { value: w.dem?.zeroGray ?? 0 }, uGray: { value: c.gray ? 1 : 0 }, uFalse: { value: c.falseColor ? 1 : 0 }, uOpacity: { value: 1 },
         uAmb: { value: w.ambient }, uSun: { value: new THREE.Vector3(1, 0, 0) }, uCam: { value: new THREE.Vector3() },
         uTint: { value: new THREE.Vector3(...(c.tint || [1.0, 0.98, 0.95])) }, uAtmo: { value: new THREE.Vector3() }, uRim: { value: new THREE.Vector3() },
         uAtmoK: { value: 0 }, uOpaque: { value: 0 }, uRings: { value: 0 }, uRingIn: { value: 1.24 }, uRingOut: { value: 2.27 }, uRingTex: { value: null },
@@ -334,9 +348,45 @@ export class GlobeScene {
     })
   }
 
+  /** Height per gray level in radii (true scale x slider); 0 where the world does not displace. */
+  _dispK() {
+    const w = this.world
+    return w?.displace && w.dem ? (w.dem.rangeKm / w.radiusKm / 255) * this.exag : 0
+  }
+
+  /** Coarse CPU copy of the bundled DEM so the camera can stay above the ground. */
+  _buildHeightGrid(img) {
+    try {
+      const W = 1024, H = 512
+      const cv = document.createElement('canvas'); cv.width = W; cv.height = H
+      const cx = cv.getContext('2d', { willReadFrequently: true })
+      cx.drawImage(img, 0, 0, W, H)
+      const d = cx.getImageData(0, 0, W, H).data
+      const g = new Float32Array(W * H)
+      for (let i = 0; i < W * H; i++) g[i] = d[i * 4] / 255
+      this.hgrid = { g, W, H }
+    } catch { this.hgrid = null }
+  }
+
+  /** Ground height above the datum at lat/lon, in radii (coarse; includes the slider's exaggeration). */
+  groundHeight(lat, lon) {
+    const hg = this.hgrid, w = this.world
+    if (!hg || !w?.displace) return 0
+    const fx = (((lon + 180) / 360) % 1 + 1) % 1 * hg.W - 0.5, fy = clamp((90 - lat) / 180 * hg.H - 0.5, 0, hg.H - 1)
+    const x0 = Math.floor(fx), y0 = Math.floor(fy), tx = fx - x0, ty = fy - y0
+    const at = (x, y) => hg.g[y * hg.W + ((x % hg.W) + hg.W) % hg.W]
+    const v = (at(x0, y0) * (1 - tx) + at(x0 + 1, y0) * tx) * (1 - ty) + (at(x0, Math.min(y0 + 1, hg.H - 1)) * (1 - tx) + at(x0 + 1, Math.min(y0 + 1, hg.H - 1)) * tx) * ty
+    return Math.max(0, (v - w.dem.zeroGray) * (w.dem.rangeKm / w.radiusKm) * this.exag) + (w.dem.rangeKm / w.radiusKm) * this.exag * 0.02
+  }
+
+  _baseDropTarget() { return this._dispK() > 0 ? (1.2 / this.world.radiusKm) * this.exag : 0 }
+
   setExaggeration(x) {
     this.exag = x
     if (!this.world?.dem) return
+    const k = this._dispK()
+    this.baseMat.uniforms.uDispK.value = k
+    for (const p of this.patches.values()) p.mat.uniforms.uDispK.value = k
     this.baseMat.uniforms.uDemScale.value = this._demScale(3)
     for (const p of this.patches.values()) p.mat.uniforms.uDemScale.value = this._demScale(p.zd || 3)
     this.invalidate()
@@ -423,11 +473,13 @@ export class GlobeScene {
   _applyCamera() {
     const c = this.cam
     const { F, up } = this._frame()
-    const pos = F.clone().add(F.clone().multiplyScalar(Math.cos(c.tilt)).addScaledVector(up, -Math.sin(c.tilt)).multiplyScalar(c.L))
+    this.lift = this.groundHeight(c.lat, c.lon)
+    const Fg = F.clone().multiplyScalar(1 + this.lift) // focus on the (coarse) ground, not the datum sphere
+    const pos = Fg.clone().add(F.clone().multiplyScalar(Math.cos(c.tilt)).addScaledVector(up, -Math.sin(c.tilt)).multiplyScalar(c.L))
     this.camera.position.copy(pos)
     this.camera.up.copy(up)
-    this.camera.lookAt(F)
-    const alt = Math.max(pos.length() - 1, 1e-4)
+    this.camera.lookAt(Fg)
+    const alt = Math.max(pos.length() - 1 - this.lift, 1e-4)
     this.camera.near = Math.max(alt * 0.12, 0.0004)
     this.camera.far = 400
     this.camera.updateProjectionMatrix()
@@ -436,7 +488,7 @@ export class GlobeScene {
 
   subSolarLon() { return Math.atan2(-this.sun.z, this.sun.x) * R2D }
   get distance() { return this.camPos ? this.camPos.length() : 1 + this.cam.L }
-  get altitudeKm() { return (this.distance - 1) * (this.world?.radiusKm || 1) }
+  get altitudeKm() { return (this.distance - 1 - (this.lift || 0)) * (this.world?.radiusKm || 1) }
 
   // ---- interaction -----------------------------------------------------------------------------------------
   _pxPerRad() { return (this.H * this.dpr) / (2 * Math.tan((FOV * D2R) / 2) * this.cam.L) / this.dpr } // CSS px per radian of arc at the focus
@@ -688,6 +740,16 @@ export class GlobeScene {
       if (p.colorTile) p.colorTile.last = this.frameNo
       if (p.demTile) p.demTile.last = this.frameNo
     }
+    // with real relief the global sphere sinks under the fine tiles, so coarse and fine surfaces never cross
+    const dropT = this.patches.size ? this._baseDropTarget() : 0
+    const cur = this.baseDrop || 0
+    if (Math.abs(dropT - cur) > 1e-7) {
+      this.baseDrop = cur + (dropT - cur) * Math.min(1, 0.12 + 0.002 * (now - (this._dropT || now)))
+      if (Math.abs(dropT - this.baseDrop) < 1e-7) this.baseDrop = dropT
+      this.baseMesh?.scale.setScalar(1 - this.baseDrop)
+      this.fading = true
+    }
+    this._dropT = now
     this._pump()
     this._evict()
     this._emitStatus()
@@ -703,7 +765,7 @@ export class GlobeScene {
     mat.uniforms.uRings.value = b.uRings.value; mat.uniforms.uRingTex.value = b.uRingTex.value
     mat.polygonOffset = true; mat.polygonOffsetFactor = -(li + 1) * 2; mat.polygonOffsetUnits = -(li + 1) * 2
     mat.depthWrite = false
-    const mesh = new THREE.Mesh(patchGeometry(z, x, y, z >= 5 ? 6 : 10), mat)
+    const mesh = new THREE.Mesh(patchGeometry(z, x, y, this.world.displace ? 32 : z >= 5 ? 6 : 10), mat)
     mesh.renderOrder = 1 + z
     mesh.scale.setScalar(1 + 0.00012 * (li + 1))
     this.groups.globe.add(mesh)

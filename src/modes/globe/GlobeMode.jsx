@@ -332,7 +332,7 @@ export default function GlobeMode({ bodyId }) {
                 <p>{world.credit}</p>
                 {world.note && <p>{world.note}</p>}
                 <p>Landmark positions are curated from the IAU planetary nomenclature and mission documents. Sun direction and the star field come from the IAU rotation elements of each world (Archinal et al.) and astronomy-engine.</p>
-                <p>Relief shading is derived from elevation tiles and exaggerated; it is not a 3D model of the terrain.</p>
+                <p>On Mars and the Moon the terrain is raised from NASA elevation tiles (true height, multiplied by the Relief slider). The elevation data is coarser than the imagery, so fine detail is shading, not geometry. Other worlds use relief shading only.</p>
                 <p className="mute">NASA imagery is in the public domain. Please credit NASA/JPL, USGS and the mission teams named above.</p>
               </>
             )}
