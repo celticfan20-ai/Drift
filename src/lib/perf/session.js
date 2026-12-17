@@ -1,4 +1,6 @@
 import { sunAtSite } from '../astro/index.js'
+import { stationSky } from '../astro/station.js'
+import { STATION_SITES } from '../../modes/station/sites.js'
 
 // State for the in-app performance test. Everything lives in localStorage (guarded), so it
 // survives the full page load each test starts with (a fresh page = a clean GPU and memory).
@@ -17,6 +19,8 @@ export const TESTS = [
   { id: 'e', name: 'Mars sky at night', sec: 180, route: '/view/jezero', params: '', night: true, what: 'Jezero at night with the Milky Way, stars and moons.' },
   { id: 'g', name: 'Globe Jupiter live', sec: 180, route: '/globe/jupiter', params: 'live=1&speed=60', what: 'The live Jupiter globe: planet turning, moons, lightning and auroras at 60× so everything moves.' },
   { id: 'h', name: 'Globe Jupiter close', sec: 180, route: '/globe/jupiter', params: 'lat=-21&lon=-47.5&L=0.03&sunlon=28', pan: true, what: 'Skimming the cloud tops about 2,000 km up, with a slow simulated drag and tilt (the volume cloud layer is on).' },
+  { id: 'j', name: 'Station idle', sec: 180, route: '/station/jupiter', params: 'station=1', what: 'The fixed viewpoint in Jupiter’s clouds, in daylight, left alone. Don’t touch the screen.' },
+  { id: 'k', name: 'Station night with lightning', sec: 180, route: '/station/jupiter', params: 'station=1', stationNight: true, what: 'The same place at night, with storm flashes and moonlight.' },
   { id: 'f', name: 'Home screen idle', sec: 120, route: '/', params: '', what: 'Just the Home screen, left alone.' },
 ]
 export const testById = (id) => TESTS.find((t) => t.id === id)
@@ -46,10 +50,21 @@ export function nightMoment(site = 'jezero') {
   return null
 }
 
+/** A moment when the Sun is well below the Station site's horizon, ISO string for ?at= */
+export function stationNightMoment() {
+  const site = STATION_SITES['neb-ez']
+  const t0 = Date.now()
+  for (let m = 0; m < 24 * 60; m += 10) {
+    if ([0, 10, 20].every((d) => stationSky(site, new Date(t0 + (m + d) * 60000)).sun.el < -25)) return new Date(t0 + m * 60000).toISOString()
+  }
+  return null
+}
+
 export function testUrl(test, { scale = 1 } = {}) {
   const q = new URLSearchParams(test.params || '')
   q.set('perftest', test.id)
   if (test.night) { const at = nightMoment(); if (at) q.set('at', at) }
+  if (test.stationNight) { const at = stationNightMoment(); if (at) q.set('at', at) }
   return `${test.route}?${q.toString()}`
 }
 

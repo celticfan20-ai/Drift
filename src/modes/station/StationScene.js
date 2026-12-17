@@ -4,7 +4,10 @@ import { startLoop, getFpsCap, isSaver, pixelCap } from '../../lib/perf/power.js
 import { now as clockNow } from '../../lib/astro/clock.js'
 import { stationSky, horizonDipDeg } from '../../lib/astro/station.js'
 import { sceneFrame } from '../globe/geo.js'
-import { quadVert, sceneFrag, presentFrag } from './shaders.js'
+import { quadVert, presentFrag } from './shaders.js'
+import { sceneFrag, accumFrag } from './cloudShader.js'
+import { makeNoiseTextures, makeBlueNoise } from '../drift/scene/noiseTex.js'
+import { zonalWind } from '../../lib/astro/station.js'
 
 const D2R = Math.PI / 180
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x))
@@ -42,7 +45,7 @@ void main() {
  * Pass A draws the scene into a low-resolution HDR target, pass C exposes, tone-maps and upsamples it, then the stars.
  */
 export class StationScene {
-  constructor(canvas, { site, onFrame, debug = {} }) {
+  constructor(canvas, { site, onFrame, onThunder, debug = {} }) {
     this.canvas = canvas
     this.site = { ...site }
     if (debug.lat !== undefined) this.site.lat = debug.lat
@@ -61,7 +64,22 @@ export class StationScene {
       uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunRad: { value: 0.00087 }, uSunEl: { value: 0 },
       uMoon: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 1, 0, 0)) }, uMoonC: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(1, 1, 1, 0.5)) },
       uEqj2World: { value: new THREE.Matrix3() }, uStarK: { value: 0 }, uCover: { value: 0 },
+      uPix: { value: 0.001 }, uT: { value: 0 }, uSunVis: { value: 0.0015 }, uFrame: { value: 0 }, uSunI: { value: 1 }, uSteps: { value: 84 }, uLightSteps: { value: 5 },
+      uU0: { value: 0 }, uKv: { value: 0 }, uStrain: { value: 0 }, uBelt: { value: 0.6 }, uDeepGlow: { value: 0.3 },
+      uFlash: { value: Array.from({ length: 6 }, () => new THREE.Vector3()) }, uFlashI: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) },
+      uMoonL: { value: new THREE.Vector3(0, 1, 0) }, uMoonLC: { value: new THREE.Vector3() },
     }
+    this.noise = makeNoiseTextures(this.renderer) // Drift's baked 3D noise (about 11 MB), generated once on the GPU
+    this.blue = makeBlueNoise(THREE)
+    Object.assign(this.U, { uShapeTex: { value: this.noise.shape }, uDetailTex: { value: this.noise.detail }, uWeatherTex: { value: this.noise.weather }, uBlue: { value: this.blue } })
+    this.A = { // accumulation pass
+      uCur: { value: null }, uCurA: { value: null }, uHist: { value: null }, uHistA: { value: null }, uTexel: { value: new THREE.Vector2() },
+      uCamF: this.U.uCamF, uCamR: this.U.uCamR, uCamU: this.U.uCamU, uPF: { value: new THREE.Vector3(0, 0, 1) }, uPR: { value: new THREE.Vector3(1, 0, 0) }, uPU: { value: new THREE.Vector3(0, 1, 0) },
+      uTan: this.U.uTan, uPTan: { value: new THREE.Vector2(0.5, 0.7) }, uCamAlt: this.U.uCamAlt, uU0: this.U.uU0, uKv: this.U.uKv, uDT: { value: 0 }, uDStrain: { value: 0 }, uBlend: { value: 0.12 }, uReset: { value: 1 },
+    }
+    this.matB = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: quadVert, fragmentShader: accumFrag, uniforms: this.A, depthTest: false, depthWrite: false })
+    this.cloudT = 0 // seconds of cloud time (the clouds are advanced faster than real time, see TIME_SCALE)
+    this.strainT = 0
     this.matA = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: quadVert, fragmentShader: sceneFrag, uniforms: this.U, depthTest: false, depthWrite: false })
     this.P = {
       uTex: { value: null }, uTexel: { value: new THREE.Vector2() }, uExposure: { value: 1 }, uSunScr: { value: new THREE.Vector2(0.5, 0.5) },
@@ -70,22 +88,41 @@ export class StationScene {
     this.matC = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: quadVert, fragmentShader: presentFrag, uniforms: this.P, depthTest: false, depthWrite: false })
     this._buildStars()
 
+    this.timeScale = debug.speed ?? 8
     this.scale = debug.scale ?? (isSaver() ? 0.4 : 0.5)
-    this.rt = null
+    this.cur = null
     this.look = { yaw: 0, pitch: 0, ty: 0, tp: 0, drag: false, last: 0 }
     this.heading = 0 // degrees, follows the Sun slowly
     this.sky = null
-    this.skyAt = 0
+    this._skyT = 0
     this.frames = 0
     this.dimAmt = 0
+    this.flashes = []
+    this.nextFlash = performance.now() + (debug.flash === 0 ? 1e12 : 2500)
+    this.onThunder = onThunder
     this._bind()
     this.resize()
     this._updateSky(true)
     this.heading = this._targetHeading()
     this.stop = startLoop((t) => this._frame(t), { gl: this.renderer.getContext(), fps: () => this._fps() })
+    if (debug.freeze) { this.stop(); this.stop = null }
   }
 
-  _fps() { return Math.min(getFpsCap(), this.debug.fps ?? 30) }
+  // 24-30 fps (the clouds move slowly); once the picture has converged and nothing is happening, 15 fps
+  _fps() { return Math.min(getFpsCap(), this.debug.fps ?? (this._calm ? 15 : 30)) }
+
+  // adaptive internal resolution: shrink the low-res target when frames take too long, grow it back when there is room
+  _adapt(dtMs) {
+    if (this.debug.scale !== undefined || this.debug.freeze) return
+    const target = 1000 / this._fps()
+    this._slow = dtMs > target * 1.45 ? (this._slow || 0) + 1 : Math.max(0, (this._slow || 0) - 1)
+    this._fast = dtMs < target * 1.12 ? (this._fast || 0) + 1 : 0
+    const maxS = isSaver() ? 0.42 : 0.55
+    if (this._slow > 12 && this.scale > 0.3) { this.scale = Math.max(0.3, this.scale * 0.9); this._slow = 0; this.resize() }
+    else if (this._fast > 240 && this.scale < maxS) { this.scale = Math.min(maxS, this.scale * 1.06); this._fast = 0; this.resize() }
+    this.U.uSteps.value = isSaver() ? 54 : 84
+    this.U.uLightSteps.value = isSaver() ? 3 : 5
+  }
 
   _buildStars() {
     const n = STARS.length
@@ -135,12 +172,15 @@ export class StationScene {
   }
   _allocRT() {
     const w = Math.max(64, Math.round(this.W * this.dpr * this.scale)), h = Math.max(64, Math.round(this.H * this.dpr * this.scale))
-    if (this.rt && this.rt.width === w && this.rt.height === h) return
-    this.rt?.dispose()
-    this.rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false })
+    if (this.cur && this.cur.width === w && this.cur.height === h) return
+    for (const r of [this.cur, ...(this.hist || [])]) r?.dispose()
+    const mk = () => new THREE.WebGLRenderTarget(w, h, { count: 2, type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false })
+    this.cur = mk(); this.hist = [mk(), mk()]; this.hi = 0
+    this.reset = 4
     this.P.uTexel.value.set(1 / w, 1 / h)
-    this.P.uTex.value = this.rt.texture
-    this.SU.uScene.value = this.rt.texture
+    this.A.uTexel.value.set(1 / w, 1 / h)
+    this.U.uPix.value = (2 * Math.tan((62 * D2R) / 2)) / h
+    this.U.uSunVis.value = 1.6 * this.U.uPix.value
   }
 
   // The view direction: the Sun's azimuth while the Sun is up (re-aimed very slowly), otherwise holds still.
@@ -152,8 +192,8 @@ export class StationScene {
 
   _updateSky(force) {
     const t = performance.now()
-    if (!force && t - this.skyAt < 500) return
-    this.skyAt = t
+    if (!force && t - this._skyT < 500) return
+    this._skyT = t
     const date = this.date = clockNow()
     const sky = this.sky = stationSky(this.site, date, this.site.altKm)
     const U = this.U
@@ -180,9 +220,20 @@ export class StationScene {
     // light level -> exposure (the eye adapts), star visibility
     const sinEl = Math.sin(sky.sun.el * D2R)
     const lum = smooth(-0.30, 0.2, sinEl)
-    this.exposure = clamp(0.7 / (0.03 + lum * lum), 0.65, 26)
+    this.exposure = clamp(0.55 / (0.03 + lum * lum), 0.5, 26)
     U.uStarK.value = 1 - smooth(-0.14, -0.02, sinEl)
     U.uCover.value = sky.sunCover
+    U.uSunI.value = 1 - sky.sunCover
+    // moonlight on the clouds: the best-placed moon, much brighter than real so a night scene is readable (labelled in the sheet)
+    const nightK = smooth(0.02, 0.2, -sinEl)
+    let best = null, bf = 0
+    for (const m of sky.moons) {
+      if (m.el < -1) continue
+      const lum = 0.3 * m.color[0] + 0.55 * m.color[1] + 0.15 * m.color[2]
+      const f = (m.angRadiusDeg / 0.21) ** 2 * m.phase * lum / 0.6 * (m.eclipsedByJupiter ? 0 : 1)
+      if (f > bf) { bf = f; best = m }
+    }
+    if (best) { const d = w(best.enu).normalize(); U.uMoonL.value.copy(d); U.uMoonLC.value.set(best.color[0], best.color[1], best.color[2]).multiplyScalar(0.012 * Math.min(2, bf) * nightK) } else U.uMoonLC.value.set(0, 0, 0)
     this.P.uExposure.value = this.exposure * (1 - 0.0)
   }
 
@@ -220,18 +271,129 @@ export class StationScene {
 
   setDim(d) { this.dimAmt = d }
 
-  _frame(t) {
+  /** Sky for another moment (used by the "next event" search); never touches the live state. */
+  skyAt(date) { return stationSky(this.site, date, this.site.altKm) }
+
+  /** Screen position (CSS px) of a tappable hotspot, or null. */
+  spotScreen(id) {
+    const sky = this.sky
+    if (!sky) return null
+    let d = null
+    if (id === 'sun') d = sky.sun.el > -1 ? this.dirOf(sky.sun.enu) : null
+    else if (id === 'moon') {
+      const m = [...sky.moons].filter((x) => x.el > -1.5).sort((a, b) => b.angRadiusDeg - a.angRadiusDeg)[0]
+      d = m ? this.dirOf(m.enu) : null
+    } else {
+      const az = this.camState.az * D2R
+      const f = (el, off = 0) => new THREE.Vector3(Math.sin(az + off) * Math.cos(el * D2R), Math.sin(el * D2R), Math.cos(az + off) * Math.cos(el * D2R))
+      d = id === 'towers' ? f(1.5, 0.12) : id === 'deck' ? f(-30) : id === 'sky' ? f(34) : null
+    }
+    return d ? this.project(d) : null
+  }
+
+  // ---- lightning ----------------------------------------------------------------------------------------------
+  // Three kinds, all at fixed distances in real km, none of them random "screen flashes":
+  //  deep: a big storm well below the deck, lighting the undersides and the dark deck (warm white)
+  //  shallow: Juno's shallow lightning, inside the ammonia-water clouds not far from the tops (cooler, small, sharp)
+  //  distant: a flash on the horizon, hundreds of km away
+  spawnFlash(kind, az, hold = false) {
+    const r = Math.random
+    const cam = this.camState?.az ?? 0
+    const a = ((az ?? cam + (r() - 0.5) * 150) * D2R)
+    const spec = {
+      deep: { dist: 45 + r() * 190, h: -14 + r() * 12, rad: 38 + r() * 30, I: 0.028 + r() * 0.02, col: [1.0, 0.80, 0.58] },
+      shallow: { dist: 28 + r() * 110, h: 12 + r() * 16, rad: 10 + r() * 12, I: 0.05 + r() * 0.04, col: [0.78, 0.86, 1.0] },
+      distant: { dist: 260 + r() * 420, h: 4 + r() * 18, rad: 110 + r() * 90, I: 0.05 + r() * 0.03, col: [1.0, 0.88, 0.74] },
+    }[kind]
+    const y = spec.h - this.site.altKm
+    const pos = new THREE.Vector3(Math.sin(a) * spec.dist, y, Math.cos(a) * spec.dist)
+    const n = 2 + Math.floor(r() * 3)
+    const pulses = []
+    let tt = 0
+    for (let i = 0; i < n; i++) { pulses.push([tt, 0.06 + r() * 0.12, (i === 0 ? 1 : 0.4 + r() * 0.6)]); tt += 0.08 + r() * 0.16 }
+    const f = { t0: performance.now(), kind, pos, spec, pulses, hold, dist: Math.hypot(pos.x, pos.z) }
+    this.flashes.push(f)
+    this.onThunder?.({ strength: kind === 'deep' ? 1.1 : kind === 'shallow' ? 0.8 : 0.9, dist: Math.min(400, f.dist) })
+    return f
+  }
+  _lightning(nowMs) {
+    const sunEl = this.sky.sun.el
+    if (nowMs > this.nextFlash) {
+      const k = Math.random()
+      this.spawnFlash(k < 0.5 ? 'deep' : k < 0.8 ? 'shallow' : 'distant')
+      const night = sunEl < -3 ? 1 : 0.5
+      this.nextFlash = nowMs + (4000 + Math.random() * 14000) / night
+    }
+    const slots = this.U.uFlashI.value, pos = this.U.uFlash.value
+    let n = 0, active = false
+    this.flashes = this.flashes.filter((f) => f.hold || nowMs - f.t0 < 1400)
+    for (const f of this.flashes) {
+      if (n >= 6) break
+      const t = (nowMs - f.t0) / 1000
+      let a = 0
+      if (f.hold) a = 1
+      else for (const [off, len, amp] of f.pulses) { const x = (t - off) / len; if (x >= 0 && x < 1) a = Math.max(a, amp * Math.pow(1 - x, 1.6) * Math.min(1, x * 12 + 0.1)) }
+      if (a < 0.01) continue
+      const c = f.spec.col, I = f.spec.I * a * (this.debug.flashGain ?? 1)
+      slots[n].set(c[0] * I, c[1] * I, c[2] * I, f.spec.rad)
+      pos[n].copy(f.pos)
+      n++; active = true
+    }
+    for (; n < 6; n++) slots[n].set(0, 0, 0, 0)
+    this._flashing = active
+  }
+
+  /** Debug / screenshots: run n frames synchronously (the loop is stopped with ?freeze). */
+  step(n = 1, ms = 33) {
+    for (let i = 0; i < n; i++) this._frame((this._lastT || 0) + ms)
+    this.renderer.getContext().finish()
+    return this.frames
+  }
+
+  /** One simulation + render step. `dtMs` is the time since the last drawn frame. */
+  _frame(t, force = false) {
     const t0 = performance.now()
+    const dtMs = this._lastT ? Math.min(100, t - this._lastT) : 33
+    this._lastT = t
     this._updateSky(false)
     this._camera(t)
     this.frames++
-    const U = this.U
-    U.uTime.value = t / 1000
+    this._adapt(dtMs)
+    if (this.look.drag || this._flashing || this.dimAmt < 0) this._activeAt = performance.now()
+    this._calm = performance.now() - (this._activeAt ?? 0) > 8000 && this.frames > 120
+    const U = this.U, A = this.A
+    // cloud time: advances faster than real time (real winds would look frozen over minutes); the sleep timer slows it
+    const dtc = (dtMs / 1000) * this.timeScale * (1 - 0.8 * this.dimAmt)
+    this.cloudT += dtc
+    this._wind(dtc)
+    this._lightning(performance.now())
+    U.uTime.value = this.cloudT
+    U.uT.value = this.cloudT
+    U.uFrame.value = this.frames
     this._allocRT()
+    // sub-pixel jitter (Halton 2,3) in NDC units of the low-res target
+    const hj = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b) } return r }
+    const k = 1 + (this.frames % 16)
+    U.uJit.value.set((hj(k, 2) - 0.5) * 2 / this.cur.width, (hj(k, 3) - 0.5) * 2 / this.cur.height)
+    // pass A: scene into cur
     this.quad.material = this.matA
-    this.renderer.setRenderTarget(this.rt)
+    this.renderer.setRenderTarget(this.cur)
     this.renderer.render(this.scene, this.cam)
+    // pass B: accumulate with the reprojected history
+    const prev = this.hist[this.hi], next = this.hist[1 - this.hi]
+    A.uCur.value = this.cur.textures[0]; A.uCurA.value = this.cur.textures[1]
+    A.uHist.value = prev.textures[0]; A.uHistA.value = prev.textures[1]
+    A.uReset.value = this.reset > 0 ? 1 : 0
+    if (this.reset > 0) this.reset--
+    A.uBlend.value = this._flashing ? 0.7 : this.look.drag || this._moved ? 0.4 : this.blend ?? 0.1
+    this.quad.material = this.matB
+    this.renderer.setRenderTarget(next)
+    this.renderer.render(this.scene, this.cam)
+    this.hi = 1 - this.hi
+    A.uPF.value.copy(U.uCamF.value); A.uPR.value.copy(U.uCamR.value); A.uPU.value.copy(U.uCamU.value); A.uPTan.value.copy(U.uTan.value)
     // present
+    this.P.uTex.value = next.textures[0]
+    this.SU.uScene.value = next.textures[0]
     this.renderer.setRenderTarget(null)
     const sd = U.uSunDir.value
     const sp = this.project(sd)
@@ -251,10 +413,25 @@ export class StationScene {
     this.onFrame?.(this)
   }
 
+  /** Wind: the camera drifts with the air at its own height, so only shear moves the clouds past it. */
+  _wind(dtc) {
+    const U = this.U, A = this.A
+    U.uU0.value = 0
+    U.uKv.value = -0.001 // km/s per km: winds strengthen ~1 m/s per km downward (Galileo), so the deck slides east of the camera
+    const perDeg = (zonalWind(this.site.lat + 3) - zonalWind(this.site.lat - 3)) / 6 // m/s per degree of latitude, smoothed over +-3 deg
+    const S = perDeg / 1220 / 1000 // 1/s: horizontal shear (1 deg of latitude ~ 1220 km at Jupiter)
+    this.strainT += dtc
+    const strain = Math.tanh(S * this.strainT) // saturates at 1 so hours-long sessions cannot shear the field to streaks
+    A.uDStrain.value = strain - (this._strain || 0)
+    this._strain = strain
+    U.uStrain.value = strain
+    A.uDT.value = dtc
+  }
+
   dispose() {
     this.stop?.()
     window.removeEventListener('resize', this._onResize)
-    this.rt?.dispose(); this.matA.dispose(); this.matC.dispose(); this.starMat.dispose(); this.stars.geometry.dispose()
+    for (const r of [this.cur, ...(this.hist || [])]) r?.dispose(); this.noise?.dispose(); this.blue?.dispose(); this.matA.dispose(); this.matB.dispose(); this.matC.dispose(); this.starMat.dispose(); this.stars.geometry.dispose()
     this.renderer.dispose()
   }
 }
