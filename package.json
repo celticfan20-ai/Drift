@@ -8,7 +8,8 @@
     "build": "vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "perf:ci": "node scripts/perf-ci.mjs"
   },
   "dependencies": {
     "@fontsource/geist": "^5.3.0",

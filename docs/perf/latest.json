@@ -1,0 +1,600 @@
+{
+ "generated": "2026-12-17T03:55:51.956Z",
+ "known": [],
+ "note": "SwiftShader software GL: frame times are only comparable between CI runs, never with a real phone.",
+ "viewport": "393x852@3x",
+ "suites": [
+  "quick",
+  "leak"
+ ],
+ "elapsedSec": 186,
+ "hardFails": [],
+ "regressions": [],
+ "tests": {
+  "quick/a": {
+   "suite": "quick",
+   "name": "Drift idle",
+   "kind": "perf",
+   "p50Ms": 266.6999999999998,
+   "avgMs": 377.48499999999996,
+   "p95Ms": 600,
+   "avgFps": 2.6491118852404734,
+   "frames": 20,
+   "drawsPerSec": 2.4656048128604247,
+   "level": "green",
+   "reasons": [],
+   "visual": [
+    {
+     "name": "Full viewport",
+     "pass": true,
+     "skipped": false,
+     "detail": "canvas 393x852 covers 393x852"
+    },
+    {
+     "name": "Blank canvas",
+     "pass": true,
+     "skipped": false,
+     "detail": "contrast range 28 (mean 23)"
+    },
+    {
+     "name": "Text legibility (WCAG AA)",
+     "pass": true,
+     "skipped": false,
+     "detail": "4 text items checked, all pass AA"
+    },
+    {
+     "name": "Layout (overflow, 44 px taps, notch/home bar)",
+     "pass": true,
+     "skipped": false,
+     "detail": "9 elements checked"
+    },
+    {
+     "name": "Readouts (NaN / undefined / empty)",
+     "pass": true,
+     "skipped": false,
+     "detail": "0 readouts fine"
+    }
+   ],
+   "errors": []
+  },
+  "quick/d": {
+   "suite": "quick",
+   "name": "Jupiter still view",
+   "kind": "perf",
+   "p50Ms": 100,
+   "avgMs": 97.62857142857138,
+   "p95Ms": 133.29999999999927,
+   "avgFps": 10.24290313140182,
+   "frames": 7,
+   "drawsPerSec": 0.8591170731108236,
+   "level": "amber",
+   "reasons": [
+    "Layout (overflow, 44 px taps, notch/home bar): 1 issue(s): <button.v-grab>Open details tap target 393x28 (< 44)"
+   ],
+   "visual": [
+    {
+     "name": "Full viewport",
+     "pass": true,
+     "skipped": false,
+     "detail": "canvas 393x852 covers 393x852"
+    },
+    {
+     "name": "Blank canvas",
+     "pass": true,
+     "skipped": false,
+     "detail": "contrast range 216 (mean 123)"
+    },
+    {
+     "name": "Grain / flicker",
+     "pass": true,
+     "skipped": false,
+     "detail": "mean frame-to-frame difference 0.66 of 255 (limit 4)"
+    },
+    {
+     "name": "Text legibility (WCAG AA)",
+     "pass": true,
+     "skipped": false,
+     "detail": "2 text items checked, all pass AA"
+    },
+    {
+     "name": "Layout (overflow, 44 px taps, notch/home bar)",
+     "pass": false,
+     "skipped": false,
+     "detail": "1 issue(s): <button.v-grab>Open details tap target 393x28 (< 44)"
+    },
+    {
+     "name": "Readouts (NaN / undefined / empty)",
+     "pass": true,
+     "skipped": false,
+     "detail": "1 readouts fine"
+    }
+   ],
+   "errors": []
+  },
+  "quick/e": {
+   "suite": "quick",
+   "name": "Mars sky at night",
+   "kind": "perf",
+   "p50Ms": 300,
+   "avgMs": 303.8346153846154,
+   "p95Ms": 350.0999999999999,
+   "avgFps": 3.2912642252237423,
+   "frames": 26,
+   "drawsPerSec": 3.167525553402975,
+   "level": "amber",
+   "reasons": [
+    "Text legibility (WCAG AA): 6 of 9 text items below AA; worst: \"Earth\" 4.2:1 (11px), \"Venus\" 4.2:1 (11px), \"Jupiter\" 4.2:1 (11px)",
+    "Layout (overflow, 44 px taps, notch/home bar): 2 issue(s): <button.v-grab>Open details tap target 393x28 (< 44); <input>Scrub time within  tap target 353x28 (< 44)"
+   ],
+   "visual": [
+    {
+     "name": "Full viewport",
+     "pass": true,
+     "skipped": false,
+     "detail": "canvas 393x852 covers 393x852"
+    },
+    {
+     "name": "Blank canvas",
+     "pass": true,
+     "skipped": false,
+     "detail": "contrast range 57 (mean 16)"
+    },
+    {
+     "name": "Grain / flicker",
+     "pass": true,
+     "skipped": false,
+     "detail": "mean frame-to-frame difference 0.66 of 255 (limit 4)"
+    },
+    {
+     "name": "Text legibility (WCAG AA)",
+     "pass": false,
+     "skipped": false,
+     "detail": "6 of 9 text items below AA; worst: \"Earth\" 4.2:1 (11px), \"Venus\" 4.2:1 (11px), \"Jupiter\" 4.2:1 (11px)"
+    },
+    {
+     "name": "Layout (overflow, 44 px taps, notch/home bar)",
+     "pass": false,
+     "skipped": false,
+     "detail": "2 issue(s): <button.v-grab>Open details tap target 393x28 (< 44); <input>Scrub time within  tap target 353x28 (< 44)"
+    },
+    {
+     "name": "Readouts (NaN / undefined / empty)",
+     "pass": true,
+     "skipped": false,
+     "detail": "1 readouts fine"
+    }
+   ],
+   "errors": []
+  },
+  "quick/g": {
+   "suite": "quick",
+   "name": "Globe Jupiter live",
+   "kind": "perf",
+   "p50Ms": 533.3000000000002,
+   "avgMs": 580.7461538461538,
+   "p95Ms": 766.6999999999998,
+   "avgFps": 1.7219227254063076,
+   "frames": 13,
+   "drawsPerSec": 1.6061478397312663,
+   "level": "amber",
+   "reasons": [
+    "Layout (overflow, 44 px taps, notch/home bar): 7 issue(s): <button.gl-toggle>Live tap target 63x36 (< 44); <button.gl-speed>1× tap target 37x36 (< 44); <button.gl-speed>60× tap target 47x36 (< 44); <button.gl-speed>600× tap target 55x36 (< 44)"
+   ],
+   "visual": [
+    {
+     "name": "Full viewport",
+     "pass": true,
+     "skipped": false,
+     "detail": "canvas 393x852 covers 393x852"
+    },
+    {
+     "name": "Blank canvas",
+     "pass": true,
+     "skipped": false,
+     "detail": "contrast range 255 (mean 40)"
+    },
+    {
+     "name": "Text legibility (WCAG AA)",
+     "pass": true,
+     "skipped": false,
+     "detail": "25 text items checked, all pass AA"
+    },
+    {
+     "name": "Layout (overflow, 44 px taps, notch/home bar)",
+     "pass": false,
+     "skipped": false,
+     "detail": "7 issue(s): <button.gl-toggle>Live tap target 63x36 (< 44); <button.gl-speed>1× tap target 37x36 (< 44); <button.gl-speed>60× tap target 47x36 (< 44); <button.gl-speed>600× tap target 55x36 (< 44)"
+    },
+    {
+     "name": "Readouts (NaN / undefined / empty)",
+     "pass": true,
+     "skipped": false,
+     "detail": "0 readouts fine"
+    }
+   ],
+   "errors": []
+  },
+  "quick/j": {
+   "suite": "quick",
+   "name": "Station idle",
+   "kind": "perf",
+   "p50Ms": 900,
+   "avgMs": 912.9222222222221,
+   "p95Ms": 966.6999999999989,
+   "avgFps": 1.0953835668123122,
+   "frames": 9,
+   "drawsPerSec": 0.9882182425087769,
+   "level": "amber",
+   "reasons": [
+    "Layout (overflow, 44 px taps, notch/home bar): 1 issue(s): <button.v-grab>Open details tap target 393x28 (< 44)"
+   ],
+   "visual": [
+    {
+     "name": "Full viewport",
+     "pass": true,
+     "skipped": false,
+     "detail": "canvas 393x852 covers 393x852"
+    },
+    {
+     "name": "Blank canvas",
+     "pass": true,
+     "skipped": false,
+     "detail": "contrast range 17 (mean 7)"
+    },
+    {
+     "name": "Text legibility (WCAG AA)",
+     "pass": true,
+     "skipped": false,
+     "detail": "7 text items checked, all pass AA"
+    },
+    {
+     "name": "Layout (overflow, 44 px taps, notch/home bar)",
+     "pass": false,
+     "skipped": false,
+     "detail": "1 issue(s): <button.v-grab>Open details tap target 393x28 (< 44)"
+    },
+    {
+     "name": "Readouts (NaN / undefined / empty)",
+     "pass": true,
+     "skipped": false,
+     "detail": "1 readouts fine"
+    }
+   ],
+   "errors": []
+  },
+  "quick/f": {
+   "suite": "quick",
+   "name": "Home screen idle",
+   "kind": "perf",
+   "p50Ms": null,
+   "avgMs": null,
+   "p95Ms": null,
+   "avgFps": 0,
+   "frames": 0,
+   "drawsPerSec": 0,
+   "level": "amber",
+   "reasons": [
+    "Text legibility (WCAG AA): 1 of 14 text items below AA; worst: \"Mars\" 3.9:1 (12px)",
+    "Layout (overflow, 44 px taps, notch/home bar): 1 issue(s): <button.pc-still>Still view tap target 94x30 (< 44)"
+   ],
+   "visual": [
+    {
+     "name": "Canvas checks",
+     "pass": true,
+     "skipped": true,
+     "detail": "no canvas on this page"
+    },
+    {
+     "name": "Text legibility (WCAG AA)",
+     "pass": false,
+     "skipped": false,
+     "detail": "1 of 14 text items below AA; worst: \"Mars\" 3.9:1 (12px)"
+    },
+    {
+     "name": "Layout (overflow, 44 px taps, notch/home bar)",
+     "pass": false,
+     "skipped": false,
+     "detail": "1 issue(s): <button.pc-still>Still view tap target 94x30 (< 44)"
+    },
+    {
+     "name": "Readouts (NaN / undefined / empty)",
+     "pass": true,
+     "skipped": false,
+     "detail": "0 readouts fine"
+    }
+   ],
+   "errors": []
+  },
+  "quick/now": {
+   "suite": "quick",
+   "name": "Right now",
+   "kind": "perf",
+   "p50Ms": null,
+   "avgMs": null,
+   "p95Ms": null,
+   "avgFps": 0,
+   "frames": 0,
+   "drawsPerSec": 0,
+   "level": "amber",
+   "reasons": [
+    "Text legibility (WCAG AA): 3 of 17 text items below AA; worst: \"Mars\" 3.9:1 (12px), \"See it on the Globe\" 3.9:1 (14px), \"Why this number\" 3.9:1 (14px)"
+   ],
+   "visual": [
+    {
+     "name": "Canvas checks",
+     "pass": true,
+     "skipped": true,
+     "detail": "no canvas on this page"
+    },
+    {
+     "name": "Text legibility (WCAG AA)",
+     "pass": false,
+     "skipped": false,
+     "detail": "3 of 17 text items below AA; worst: \"Mars\" 3.9:1 (12px), \"See it on the Globe\" 3.9:1 (14px), \"Why this number\" 3.9:1 (14px)"
+    },
+    {
+     "name": "Layout (overflow, 44 px taps, notch/home bar)",
+     "pass": true,
+     "skipped": false,
+     "detail": "8 elements checked"
+    },
+    {
+     "name": "Readouts (NaN / undefined / empty)",
+     "pass": true,
+     "skipped": false,
+     "detail": "0 readouts fine"
+    }
+   ],
+   "errors": []
+  },
+  "quick/globe-mars": {
+   "suite": "quick",
+   "name": "Globe Mars",
+   "kind": "perf",
+   "p50Ms": 250.09999999999854,
+   "avgMs": 258.3199999999997,
+   "p95Ms": 266.5400000000009,
+   "avgFps": 3.8711675441313145,
+   "frames": 2,
+   "drawsPerSec": 0.25,
+   "level": "amber",
+   "reasons": [
+    "Layout (overflow, 44 px taps, notch/home bar): 1 issue(s): <input>Relief exaggeratio tap target 96x16 (< 44)"
+   ],
+   "visual": [
+    {
+     "name": "Full viewport",
+     "pass": true,
+     "skipped": false,
+     "detail": "canvas 393x852 covers 393x852"
+    },
+    {
+     "name": "Blank canvas",
+     "pass": true,
+     "skipped": false,
+     "detail": "contrast range 185 (mean 35)"
+    },
+    {
+     "name": "Grain / flicker",
+     "pass": true,
+     "skipped": false,
+     "detail": "mean frame-to-frame difference 0.00 of 255 (limit 4)"
+    },
+    {
+     "name": "Text legibility (WCAG AA)",
+     "pass": true,
+     "skipped": false,
+     "detail": "17 text items checked, all pass AA"
+    },
+    {
+     "name": "Layout (overflow, 44 px taps, notch/home bar)",
+     "pass": false,
+     "skipped": false,
+     "detail": "1 issue(s): <input>Relief exaggeratio tap target 96x16 (< 44)"
+    },
+    {
+     "name": "Readouts (NaN / undefined / empty)",
+     "pass": true,
+     "skipped": false,
+     "detail": "0 readouts fine"
+    }
+   ],
+   "errors": []
+  },
+  "quick/globe-venus": {
+   "suite": "quick",
+   "name": "Globe Venus",
+   "kind": "perf",
+   "p50Ms": 249.98999999999978,
+   "avgMs": 258.2699999999995,
+   "p95Ms": 266.5499999999993,
+   "avgFps": 3.871916986099825,
+   "frames": 2,
+   "drawsPerSec": 0.24999375015624029,
+   "level": "green",
+   "reasons": [],
+   "visual": [
+    {
+     "name": "Full viewport",
+     "pass": true,
+     "skipped": false,
+     "detail": "canvas 393x852 covers 393x852"
+    },
+    {
+     "name": "Blank canvas",
+     "pass": true,
+     "skipped": false,
+     "detail": "contrast range 192 (mean 39)"
+    },
+    {
+     "name": "Grain / flicker",
+     "pass": true,
+     "skipped": false,
+     "detail": "mean frame-to-frame difference 0.00 of 255 (limit 4)"
+    },
+    {
+     "name": "Text legibility (WCAG AA)",
+     "pass": true,
+     "skipped": false,
+     "detail": "15 text items checked, all pass AA"
+    },
+    {
+     "name": "Layout (overflow, 44 px taps, notch/home bar)",
+     "pass": true,
+     "skipped": false,
+     "detail": "20 elements checked"
+    },
+    {
+     "name": "Readouts (NaN / undefined / empty)",
+     "pass": true,
+     "skipped": false,
+     "detail": "0 readouts fine"
+    }
+   ],
+   "errors": []
+  },
+  "quick/conditions": {
+   "suite": "quick",
+   "name": "Conditions card (Mars)",
+   "kind": "perf",
+   "p50Ms": 316.6999999999989,
+   "avgMs": 349.22727272727275,
+   "p95Ms": 483.3000000000011,
+   "avgFps": 2.8634647923988026,
+   "frames": 22,
+   "drawsPerSec": 2.7472527472527477,
+   "level": "amber",
+   "reasons": [
+    "Text legibility (WCAG AA): 2 of 36 text items below AA; worst: \"Conditions\" 3.9:1 (20px), \"TYPICAL\" 4.4:1 (10px)",
+    "Layout (overflow, 44 px taps, notch/home bar): 2 issue(s): <button.v-grab>Close details tap target 393x4 (< 44); <input>Scrub time within  tap target 353x28 (< 44)"
+   ],
+   "visual": [
+    {
+     "name": "Full viewport",
+     "pass": true,
+     "skipped": false,
+     "detail": "canvas 393x852 covers 393x852"
+    },
+    {
+     "name": "Blank canvas",
+     "pass": true,
+     "skipped": false,
+     "detail": "contrast range 56 (mean 16)"
+    },
+    {
+     "name": "Grain / flicker",
+     "pass": true,
+     "skipped": false,
+     "detail": "mean frame-to-frame difference 0.62 of 255 (limit 4)"
+    },
+    {
+     "name": "Text legibility (WCAG AA)",
+     "pass": false,
+     "skipped": false,
+     "detail": "2 of 36 text items below AA; worst: \"Conditions\" 3.9:1 (20px), \"TYPICAL\" 4.4:1 (10px)"
+    },
+    {
+     "name": "Layout (overflow, 44 px taps, notch/home bar)",
+     "pass": false,
+     "skipped": false,
+     "detail": "2 issue(s): <button.v-grab>Close details tap target 393x4 (< 44); <input>Scrub time within  tap target 353x28 (< 44)"
+    },
+    {
+     "name": "Readouts (NaN / undefined / empty)",
+     "pass": true,
+     "skipped": false,
+     "detail": "5 readouts fine"
+    }
+   ],
+   "errors": []
+  },
+  "leak/a:leak": {
+   "suite": "leak",
+   "name": "Drift idle (leak check)",
+   "kind": "leak",
+   "p50Ms": 483.40000000000055,
+   "avgMs": 375.9111111111111,
+   "p95Ms": 533.3000000000002,
+   "avgFps": 2.6602033577677937,
+   "frames": 0,
+   "drawsPerSec": 2.5153014169527386,
+   "level": "green",
+   "reasons": [],
+   "visual": [
+    {
+     "name": "Leak check (leave and re-enter twice)",
+     "pass": true,
+     "skipped": false,
+     "detail": "stable (textures 11, buffers 18, programs 4, global listeners 11)"
+    }
+   ],
+   "errors": []
+  },
+  "leak/j:leak": {
+   "suite": "leak",
+   "name": "Station idle (leak check)",
+   "kind": "leak",
+   "p50Ms": 866.6000000000004,
+   "avgMs": 866.6000000000003,
+   "p95Ms": 866.6000000000004,
+   "avgFps": 1.1539349180706204,
+   "frames": 0,
+   "drawsPerSec": 0.2384642899725766,
+   "level": "green",
+   "reasons": [],
+   "visual": [
+    {
+     "name": "Leak check (leave and re-enter twice)",
+     "pass": true,
+     "skipped": false,
+     "detail": "stable (textures 20, buffers 12, programs 4, global listeners 10)"
+    }
+   ],
+   "errors": []
+  },
+  "leak/view-jezero:leak": {
+   "suite": "leak",
+   "name": "Mars Jezero day (leak check)",
+   "kind": "leak",
+   "p50Ms": 283.3000000000002,
+   "avgMs": 289.99,
+   "p95Ms": 333.3000000000002,
+   "avgFps": 3.448394772233525,
+   "frames": 0,
+   "drawsPerSec": 3.1442585838255654,
+   "level": "green",
+   "reasons": [],
+   "visual": [
+    {
+     "name": "Leak check (leave and re-enter twice)",
+     "pass": true,
+     "skipped": false,
+     "detail": "stable (textures 5, buffers 26, programs 5, global listeners 13)"
+    }
+   ],
+   "errors": []
+  },
+  "leak/globe-mars:leak": {
+   "suite": "leak",
+   "name": "Globe Mars (leak check)",
+   "kind": "leak",
+   "p50Ms": 266.6779999999999,
+   "avgMs": 291.6389999999999,
+   "p95Ms": 316.5999999999999,
+   "avgFps": 3.4288966839140183,
+   "frames": 0,
+   "drawsPerSec": 0.6323310885580806,
+   "level": "green",
+   "reasons": [],
+   "visual": [
+    {
+     "name": "Leak check (leave and re-enter twice)",
+     "pass": true,
+     "skipped": false,
+     "detail": "stable (textures 6, buffers 14, programs 4, global listeners 10)"
+    }
+   ],
+   "errors": []
+  }
+ }
+}

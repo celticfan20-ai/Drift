@@ -1,0 +1,271 @@
+{
+ "generated": "2026-12-17T03:52:41.036Z",
+ "note": "SwiftShader software GL: frame times are only comparable between CI runs, never with a real phone.",
+ "known": [],
+ "tests": {
+  "smoke/a": {
+   "name": "Drift idle",
+   "avgMs": 416.66,
+   "p50Ms": 516.5999999999999,
+   "frames": 5
+  },
+  "smoke/c": {
+   "name": "Drift deep, lightning",
+   "avgMs": 349.9857142857142,
+   "p50Ms": 350,
+   "frames": 7
+  },
+  "smoke/d": {
+   "name": "Jupiter still view",
+   "avgMs": 97.49500000000002,
+   "p50Ms": 83.30000000000018,
+   "frames": 20
+  },
+  "smoke/e": {
+   "name": "Mars sky at night",
+   "avgMs": 273.8,
+   "p50Ms": 266.7000000000003,
+   "frames": 7
+  },
+  "smoke/g": {
+   "name": "Globe Jupiter live",
+   "avgMs": 544.4,
+   "p50Ms": 550,
+   "frames": 3
+  },
+  "smoke/h": {
+   "name": "Globe Jupiter close",
+   "avgMs": null,
+   "p50Ms": null,
+   "frames": 0
+  },
+  "smoke/j": {
+   "name": "Station idle",
+   "avgMs": 894.3999999999999,
+   "p50Ms": 883.1999999999998,
+   "frames": 3
+  },
+  "smoke/k": {
+   "name": "Station night with lightning",
+   "avgMs": 908.25,
+   "p50Ms": 883.2999999999993,
+   "frames": 2
+  },
+  "smoke/f": {
+   "name": "Home screen idle",
+   "avgMs": null,
+   "p50Ms": null,
+   "frames": 0
+  },
+  "smoke/drift-s0": {
+   "name": "Drift station 0",
+   "avgMs": 449.975,
+   "p50Ms": 299.90000000000055,
+   "frames": 4
+  },
+  "smoke/drift-s2": {
+   "name": "Drift station 2",
+   "avgMs": 271.41428571428577,
+   "p50Ms": 333.3000000000002,
+   "frames": 7
+  },
+  "smoke/drift-s3n": {
+   "name": "Drift deep, night",
+   "avgMs": 280.92857142857144,
+   "p50Ms": 349.89999999999964,
+   "frames": 7
+  },
+  "smoke/drift-lab": {
+   "name": "Drift lab",
+   "avgMs": null,
+   "p50Ms": null,
+   "frames": 0
+  },
+  "smoke/view-jezero": {
+   "name": "Mars Jezero day",
+   "avgMs": 309.5142857142845,
+   "p50Ms": 316.59999999999127,
+   "frames": 7
+  },
+  "smoke/view-gale": {
+   "name": "Mars Gale",
+   "avgMs": 266.65000000000003,
+   "p50Ms": 233.30000000000018,
+   "frames": 8
+  },
+  "smoke/now": {
+   "name": "Right now",
+   "avgMs": null,
+   "p50Ms": null,
+   "frames": 0
+  },
+  "smoke/globe-mars": {
+   "name": "Globe Mars",
+   "avgMs": 258.32500000000005,
+   "p50Ms": 249.98999999999978,
+   "frames": 2
+  },
+  "smoke/globe-moon": {
+   "name": "Globe Moon",
+   "avgMs": 250,
+   "p50Ms": 249.99000000000024,
+   "frames": 2
+  },
+  "smoke/globe-venus": {
+   "name": "Globe Venus",
+   "avgMs": 249.99000000000004,
+   "p50Ms": 249.98999999999978,
+   "frames": 2
+  },
+  "smoke/globe-mercury": {
+   "name": "Globe Mercury",
+   "avgMs": 250,
+   "p50Ms": 249.99000000000024,
+   "frames": 2
+  },
+  "smoke/globe-saturn": {
+   "name": "Globe Saturn",
+   "avgMs": 249.99000000000004,
+   "p50Ms": 249.98999999999978,
+   "frames": 2
+  },
+  "smoke/globe-io": {
+   "name": "Globe Io",
+   "avgMs": 250.01,
+   "p50Ms": 249.99000000000024,
+   "frames": 2
+  },
+  "smoke/globe-europa": {
+   "name": "Globe Europa",
+   "avgMs": 249.99000000000004,
+   "p50Ms": 249.98999999999978,
+   "frames": 2
+  },
+  "smoke/globe-titan": {
+   "name": "Globe Titan",
+   "avgMs": 250,
+   "p50Ms": 249.98999999999978,
+   "frames": 2
+  },
+  "quick/a": {
+   "name": "Drift idle",
+   "avgMs": 403.95714285714286,
+   "p50Ms": 516.5999999999995,
+   "frames": 21
+  },
+  "quick/d": {
+   "name": "Jupiter still view",
+   "avgMs": 111.90000000000016,
+   "p50Ms": 116.60000000000036,
+   "frames": 7
+  },
+  "quick/e": {
+   "name": "Mars sky at night",
+   "avgMs": 255.36451612903227,
+   "p50Ms": 250,
+   "frames": 31
+  },
+  "quick/g": {
+   "name": "Globe Jupiter live",
+   "avgMs": 546.6399999999999,
+   "p50Ms": 533.3000000000002,
+   "frames": 15
+  },
+  "quick/j": {
+   "name": "Station idle",
+   "avgMs": 999.9499999999999,
+   "p50Ms": 999.8999999999996,
+   "frames": 2
+  },
+  "quick/f": {
+   "name": "Home screen idle",
+   "avgMs": null,
+   "p50Ms": null,
+   "frames": 0
+  },
+  "quick/now": {
+   "name": "Right now",
+   "avgMs": null,
+   "p50Ms": null,
+   "frames": 0
+  },
+  "quick/globe-mars": {
+   "name": "Globe Mars",
+   "avgMs": 249.9899999999998,
+   "p50Ms": 249.98999999999978,
+   "frames": 2
+  },
+  "quick/globe-venus": {
+   "name": "Globe Venus",
+   "avgMs": 249.9899999999998,
+   "p50Ms": 249.98999999999978,
+   "frames": 2
+  },
+  "quick/conditions": {
+   "name": "Conditions card (Mars)",
+   "avgMs": 352.88260869565215,
+   "p50Ms": 333.39999999999964,
+   "frames": 23
+  },
+  "leak/a": {
+   "name": "Drift idle",
+   "avgMs": 403.95714285714286,
+   "p50Ms": 516.5999999999995,
+   "frames": 21
+  },
+  "leak/d": {
+   "name": "Jupiter still view",
+   "avgMs": 111.90000000000016,
+   "p50Ms": 116.60000000000036,
+   "frames": 7
+  },
+  "leak/e": {
+   "name": "Mars sky at night",
+   "avgMs": 255.36451612903227,
+   "p50Ms": 250,
+   "frames": 31
+  },
+  "leak/g": {
+   "name": "Globe Jupiter live",
+   "avgMs": 546.6399999999999,
+   "p50Ms": 533.3000000000002,
+   "frames": 15
+  },
+  "leak/j": {
+   "name": "Station idle",
+   "avgMs": 999.9499999999999,
+   "p50Ms": 999.8999999999996,
+   "frames": 2
+  },
+  "leak/f": {
+   "name": "Home screen idle",
+   "avgMs": null,
+   "p50Ms": null,
+   "frames": 0
+  },
+  "leak/now": {
+   "name": "Right now",
+   "avgMs": null,
+   "p50Ms": null,
+   "frames": 0
+  },
+  "leak/globe-mars": {
+   "name": "Globe Mars",
+   "avgMs": 249.9899999999998,
+   "p50Ms": 249.98999999999978,
+   "frames": 2
+  },
+  "leak/globe-venus": {
+   "name": "Globe Venus",
+   "avgMs": 249.9899999999998,
+   "p50Ms": 249.98999999999978,
+   "frames": 2
+  },
+  "leak/conditions": {
+   "name": "Conditions card (Mars)",
+   "avgMs": 352.88260869565215,
+   "p50Ms": 333.39999999999964,
+   "frames": 23
+  }
+ }
+}
