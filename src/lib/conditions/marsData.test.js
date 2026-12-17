@@ -84,18 +84,25 @@ describe('browser loader fails soft', () => {
   it('returns the data and caches it for 6 h', async () => {
     const s = store(); let calls = 0
     const f = async () => { calls++; return { ok: true, json: async () => ({ ok: true, sol: 1 }) } }
-    expect((await loadRoverLatest('perseverance', { fetchImpl: f, storage: s })).sol).toBe(1)
-    await loadRoverLatest('perseverance', { fetchImpl: f, storage: s }); expect(calls).toBe(1)
+    expect((await loadRoverLatest('perseverance', { fetchImpl: f, storage: s, snapshot: false })).sol).toBe(1)
+    await loadRoverLatest('perseverance', { fetchImpl: f, storage: s, snapshot: false }); expect(calls).toBe(1)
   })
   it('returns null on network failure, a 404 dev server, or {ok:false}', async () => {
-    expect(await loadRoverLatest('curiosity', { fetchImpl: async () => { throw new Error('offline') }, storage: store() })).toBeNull()
-    expect(await loadRoverLatest('curiosity', { fetchImpl: async () => ({ ok: false }), storage: store() })).toBeNull()
-    expect(await loadRoverLatest('curiosity', { fetchImpl: async () => ({ ok: true, json: async () => ({ ok: false }) }), storage: store() })).toBeNull()
+    expect(await loadRoverLatest('curiosity', { fetchImpl: async () => { throw new Error('offline') }, storage: store(), snapshot: false })).toBeNull()
+    expect(await loadRoverLatest('curiosity', { fetchImpl: async () => ({ ok: false }), storage: store(), snapshot: false })).toBeNull()
+    expect(await loadRoverLatest('curiosity', { fetchImpl: async () => ({ ok: true, json: async () => ({ ok: false }) }), storage: store(), snapshot: false })).toBeNull()
+  })
+  it('answers instantly from the committed snapshot and reports a newer live sol later', async () => {
+    const f = async (u) => (u.includes('/data/') ? { ok: true, json: async () => ({ ok: true, sol: 10 }) } : { ok: true, json: async () => ({ ok: true, sol: 12 }) })
+    let upd = null
+    const r = await loadRoverLatest('perseverance', { fetchImpl: f, storage: store(), onUpdate: (d) => { upd = d } })
+    expect(r.sol).toBe(10)
+    await new Promise((res) => setTimeout(res, 10)); expect(upd.sol).toBe(12)
   })
   it('serves an old cached answer when offline', async () => {
     const s = store(); let t = 0
-    await loadRoverLatest('perseverance', { fetchImpl: async () => ({ ok: true, json: async () => ({ ok: true, sol: 7 }) }), storage: s, now: () => t })
+    await loadRoverLatest('perseverance', { fetchImpl: async () => ({ ok: true, json: async () => ({ ok: true, sol: 7 }) }), storage: s, now: () => t, snapshot: false })
     t = 7 * 3600 * 1000
-    expect((await loadRoverLatest('perseverance', { fetchImpl: async () => { throw new Error('x') }, storage: s, now: () => t })).sol).toBe(7)
+    expect((await loadRoverLatest('perseverance', { fetchImpl: async () => { throw new Error('x') }, storage: s, now: () => t, snapshot: false })).sol).toBe(7)
   })
 })

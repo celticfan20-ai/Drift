@@ -1,0 +1,25 @@
+{
+ "ok": true,
+ "rover": "curiosity",
+ "sol": 4967,
+ "pressure": {
+  "minPa": 739.81,
+  "maxPa": 818.11,
+  "meanPa": 787.9127270096621,
+  "n": 34558
+ },
+ "airTemp": {
+  "minK": 200.01,
+  "maxK": 268.86,
+  "meanK": 225.30425256091257,
+  "n": 34558,
+  "lmstFrom": 0.024166666666666666,
+  "lmstTo": 23.12527777777778
+ },
+ "wind": null,
+ "files": "REMS MODRDR (RMD)",
+ "date": "2026-07-27T18:28:33.948Z",
+ "fetchedAt": "2026-12-17T02:35:19.383Z",
+ "source": "NASA PDS Atmospheres node (atmos.nmsu.edu)",
+ "snapshot": true
+}

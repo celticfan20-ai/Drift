@@ -2,7 +2,7 @@
 
 Confidence: **H** = published measurement or documented fact I read this session, **M** = standard reference value / review paper, consistent across sources but not re-read this session, **L** = my rough reading or a deliberate simplification. Anything tagged L in the app is shown as TYPICAL or ESTIMATED, never as a measurement.
 
-How this was done: the PDS pages below were read through a search/fetch tool (NASA hosts are **not** reachable from the cloud container, and no browser CORS test was possible). Planetary climatology values are standard reference knowledge written from memory and flagged M/L. Nothing here was measured by us.
+How this was done: the PDS pages below were read through a search/fetch tool (NASA hosts were blocked at first; atmos.nmsu.edu was then allowed and the MEDA/REMS files were read directly, see the "Verified later" section). Planetary climatology values are standard reference knowledge written from memory and flagged M/L. Nothing here was measured by us.
 
 ## Tag semantics used in the app
 - **LIVE**: computed from the real clock now (local solar time, Sun elevation, season/Ls). It is a calculation, not a weather measurement.
@@ -21,17 +21,26 @@ How this was done: the PDS pages below were read through a search/fetch tool (NA
 - Cadence: baseline is 12 hours of each sol at 1 Hz, even hours on even sols and odd hours on odd sols, so a full diurnal cycle needs 2 sols. Wind data before sol 36 and humidity before sol 63 are not reliable. **H** (bundle readme)
 - **Release latency**: at the time of research (today 2026-12-17) the derived collection was last modified **2026-12-08** and its newest sol directories are **sol 1979** (≈ mid-Sept 2026). That is a ~3-month lag between measurement and public release, and releases come in batches (a previous release folder dated 2024-12-24 exists on pds.nasa.gov). The calibrated collection was last modified 2026-04-06 and is older still. **H**
 - Per-product index logs exist as CSVs (e.g. `.../PERSEVERANCE/logs/TIRS_Derived.csv`) with columns incl. start/stop time, sol, Ls, Mars Year; they let a tool find the newest sol without crawling. **H** (seen via search; not tested for freshness)
-- **CORS / browser access: unknown.** Apache directory listings normally send no `Access-Control-Allow-Origin`. I could not test from a browser. Plan: a Vercel serverless route does the fetching and returns a small JSON summary. **L**
+- **CORS / browser access: none** (checked later, see below). Plan used: a Vercel serverless route fetches and summarises. **H**
 
 ### Curiosity / REMS (PDS3 volume `mslrem_1001`, and PDS4 `msl_rems`)
 - Page: `pds-atmospheres.nmsu.edu/.../MARS/curiosity/rems.html` says REMS data run "Aug 7 2012 (Sol 1, Ls 151.0, MY 31) to **March 22, 2025 (Sol 4488, Ls 60.1, MY 38)** [ongoing]"; the ENVRDR catalog lists STOP_TIME 2025-11-05 with release 2026-03-17; the MODRDR catalog lists STOP_TIME **2026-07-28** with release date **2026-12-07**. So REMS is also released in batches, ~4–5 months behind. **H**
 - ASCII comma-delimited tables, one sol per product; time columns REMS clock, LMST, LTST; then wind, ground temp, air temp, UV, humidity, pressure. MODRDR has the corrected, recommended values. Unknown values are `UNK` or `NULL`. Baseline is 5 minutes every hour at 1 Hz plus longer samples. **H**
 - Wind sensor on Curiosity was damaged early (sol ~1491) and wind is modelled at MODRDR level. **M**
-- CORS/browser access: unknown, same plan (server-side summary). Fixtures for REMS parsing will be synthetic unless a real sample can be fetched.
+- CORS/browser access: none, same server-side summary. Fixtures are real subsamples (see below).
 
-### What I could NOT verify
-- Exact column names of the calibrated ATS file and the derived WS file (label XML fetch failed). The parser will therefore look columns up **by header name** with several aliases and fail soft.
-- That any NASA endpoint sends CORS headers.
+### Verified later the same day (atmos.nmsu.edu was allowed for this session; all **H**, read from the real files)
+- Directory listings and XML labels are reachable and fast. Large CSV/TAB downloads from the archive sometimes reset the connection ("empty reply"); retries work. A MEDA sol file is 1–7 MB, a REMS RMD sol file ~13 MB.
+- **No CORS**: the archive replies without any `Access-Control-Allow-Origin`, so a browser cannot read it directly. A server-side route (`api/mars-latest.js`) is required.
+- Perseverance, latest released sol: **1979** (≈ 2026-09-14), derived and calibrated collections both. Pressure: `DER_PS` columns `SCLK,LMST,LTST,PRESSURE,PRESSURE_UNCERTAINTY,TRANSDUCER`. Air temperature: calibrated `CAL_ATS` columns `SCLK,LMST,LTST,ATS_LOCAL_TEMP1..5` (K). **There is no wind file (`DER_WS`/`CAL_WS`) for recent sols**: sol 1979 derived holds only ANCILLARY, PS, RHS, TIRS, so Perseverance wind is not available. TIRS derived is irradiance, not air temperature. No dust-opacity product is published in these collections.
+- Real values: sol 1900 pressure 713–731 Pa; air temperature 186–216 K over the 00:00–10:46 hours measured. Sol 1979 whole-sol: 672–705 Pa, 195–253 K.
+- Curiosity, latest released sol: **4967** (≈ 2026-07-27; PDS3 volume `mslrem_1001/DATA/SOL_04844_04967/SOL04967/`, MODRDR file `RME_<scet>RMD<sol>0000000_______P1.TAB`, 40 comma columns, header-less; order in `LABEL/MODRDR6.FMT`). Values: air temperature 200–269 K (`AMBIENT_TEMP`), pressure 740–818 Pa, wind `-999` (no valid wind at that sol).
+- Release lag: Perseverance ≈ 3 months, Curiosity ≈ 4.5 months behind today. After 240 days the app says "no recent rover data".
+- Calibration of TYPICAL against these real files: the first draft over-estimated pressure by ~7–10% (Jezero mean 740 → 695 Pa; Gale 830 → 760 Pa). Temperature curves were within ~5 K of the measured values.
+
+### Still NOT verified
+- Perseverance wind and dust opacity from other archive products (SkyCam tau products exist but are images, not summarised here).
+- That REMS wind is ever valid in recent files (it is `-999` throughout sol 4967).
 
 ### Mars climatology (TYPICAL values)
 Seasons by solar longitude Ls: 0 = northern spring equinox, 90 = northern summer solstice (aphelion), 180 = autumn equinox, 270 = southern summer solstice (near perihelion).

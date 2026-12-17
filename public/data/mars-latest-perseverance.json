@@ -1,0 +1,29 @@
+{
+ "ok": true,
+ "rover": "perseverance",
+ "sol": 1979,
+ "pressure": {
+  "minPa": 672.28,
+  "maxPa": 705.16,
+  "meanPa": 687.0212095110253,
+  "n": 49921,
+  "lmstFrom": 0.0016666666666666668,
+  "lmstTo": 23.999722222222225
+ },
+ "airTemp": {
+  "minK": 194.68,
+  "maxK": 252.95,
+  "meanK": 218.56596650175658,
+  "n": 50331,
+  "lmstFrom": 0.0008333333333333334,
+  "lmstTo": 23.999722222222225
+ },
+ "wind": null,
+ "pressureSol": 1979,
+ "airTempSol": 1979,
+ "files": "MEDA DER_PS + CAL_ATS",
+ "date": "2026-09-14T06:27:05.876Z",
+ "fetchedAt": "2026-12-17T02:34:28.328Z",
+ "source": "NASA PDS Atmospheres node (atmos.nmsu.edu)",
+ "snapshot": true
+}

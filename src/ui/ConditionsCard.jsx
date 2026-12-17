@@ -18,7 +18,7 @@ export function useRoverLatest(rover) {
   useEffect(() => {
     let live = true
     setData(undefined)
-    if (rover) loadRoverLatest(rover).then((d) => { if (live) setData(d) })
+    if (rover) loadRoverLatest(rover, { onUpdate: (d) => { if (live) setData(d) } }).then((d) => { if (live) setData(d) })
     return () => { live = false }
   }, [rover])
   return data
