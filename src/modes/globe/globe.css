@@ -47,7 +47,7 @@
 
 /* relief slider */
 .globe-exag { position: absolute; z-index: 3; right: max(var(--gutter), var(--safe-right)); bottom: calc(var(--safe-bottom) + 92px); display: flex; align-items: center; gap: var(--sp-3); padding: 8px 14px; border-radius: var(--r-pill); font-size: var(--fs-12); }
-.globe-exag input { width: 96px; accent-color: var(--text-1); }
+.globe-exag input { width: 96px; height: 44px; margin: -14px 0; accent-color: var(--text-1); } /* 44 px hit area, same look */
 
 /* card, caption, sheets */
 .globe-card, .globe-caption { position: absolute; z-index: 4; left: 50%; transform: translateX(-50%); bottom: calc(var(--safe-bottom) + 138px); width: min(90vw, 420px); box-sizing: border-box; padding: 16px 18px 18px; border-radius: var(--r-2); background: var(--glass-strong); }
@@ -84,16 +84,18 @@
 
 /* live Jupiter: speed control, simulated clock, next event */
 .globe-live { position: absolute; z-index: 3; left: max(var(--gutter), var(--safe-left)); right: max(var(--gutter), var(--safe-right)); bottom: calc(var(--safe-bottom) + 92px); padding: 8px 10px; border-radius: var(--r-2); display: grid; gap: 4px; text-shadow: none; }
-.gl-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-.gl-row button { min-height: 36px; padding: 0 12px; border-radius: var(--r-pill); font-size: var(--fs-12); color: var(--text-1); border: 1px solid var(--hairline); }
+.gl-row { display: flex; gap: 9px; align-items: center; flex-wrap: wrap; }
+.gl-row button { position: relative; min-height: 36px; padding: 0 12px; border-radius: var(--r-pill); font-size: var(--fs-12); color: var(--text-1); border: 1px solid var(--hairline); }
 .gl-row button.on { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 50%, transparent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.gl-row button::after { content: ''; position: absolute; left: -4.5px; right: -4.5px; top: -5px; bottom: -5px; } /* hit slop: 44 px, pills look the same */
 .gl-toggle { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
 .gl-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-2); }
 .gl-toggle.on .gl-dot { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
 .gl-row2 { justify-content: space-between; flex-wrap: nowrap; }
 .gl-row2 .gl-earth { min-height: 32px; }
+.gl-row2 .gl-earth::after, .gl-event::after { content: ''; position: absolute; left: 0; right: 0; top: -7px; bottom: -7px; }
 .gl-time { font-size: var(--fs-12); color: var(--text-1); font-variant-numeric: tabular-nums; padding: 0 4px; }
-.gl-event { text-align: left; font-size: var(--fs-12); color: var(--text-2); padding: 4px; min-height: 32px; }
+.gl-event { position: relative; text-align: left; font-size: var(--fs-12); color: var(--text-2); padding: 4px; min-height: 32px; }
 .globe-moons { z-index: 2; }
 .gmoon .gpin-dot { width: 9px; height: 9px; border: 1px solid rgba(255,255,255,0.8); box-shadow: 0 0 6px rgba(0,0,0,0.6); }
 .gl-h { font-size: var(--fs-16); margin: 14px 0 6px; }

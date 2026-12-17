@@ -74,6 +74,7 @@
 
 /* Jupiter card opens the live Drift; the rendered panorama is a small secondary link */
 .pc-wrap { position: relative; }
+.pc-still::after { content: ''; position: absolute; left: -2px; right: -2px; top: -8px; bottom: -8px; } /* hit slop: 44 px */
 .pc-still { position: absolute; top: var(--sp-4); left: var(--sp-4); padding: 5px 10px; border-radius: var(--r-pill); font-size: var(--fs-12); color: var(--text-1); }
 
 .h-btns { display: flex; gap: var(--sp-2); }

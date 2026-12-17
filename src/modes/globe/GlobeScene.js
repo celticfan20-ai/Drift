@@ -212,6 +212,8 @@ function patchGeometry(z, x, y, seg) {
   return g
 }
 
+// worlds whose 4096 base map has a 2048 twin (name-color-2k.webp) used from far away
+const LO_BASE = new Set(['mars', 'moon', 'mercury', 'venus', 'io', 'europa', 'titan'])
 export class GlobeScene {
   constructor(canvas, { onFrame, onStatus, onTele } = {}) {
     this.canvas = canvas
@@ -257,6 +259,7 @@ export class GlobeScene {
   setWorld(world) {
     this._clearWorld()
     this.world = world
+    this._loadBase = null; this._baseUrl = null; this._lo = null
     const g = this.groups.globe
     const color = world.color
     this.minL = 0.05
@@ -265,7 +268,7 @@ export class GlobeScene {
     this.live = world.jupiter ? liveUniforms() : null
     this.baseMat = world.jupiter ? makeJupiterBase(null, null, world, this.live) : this._material()
     const loader = new THREE.TextureLoader()
-    const setMap = (tex) => { tex.colorSpace = THREE.SRGBColorSpace; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.anisotropy = 4; tex.needsUpdate = true; this.baseMat.uniforms.uMap.value = tex; this.baseTex = tex; this.fluff?.setMap(tex); for (const m of this.jupShells || []) m.material.uniforms.uMap.value = tex; this.invalidate() }
+    const setMap = (tex, mips = true) => { tex.colorSpace = THREE.SRGBColorSpace; tex.generateMipmaps = mips; tex.minFilter = mips ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; tex.anisotropy = 4; tex.needsUpdate = true; this.baseMat.uniforms.uMap.value = tex; this.baseTex = tex; this.fluff?.setMap(tex); for (const m of this.jupShells || []) m.material.uniforms.uMap.value = tex; this.invalidate() }
     if (color.pending) {
       this.status = { pending: true, mode: 'placeholder' }
       queueMicrotask(() => this.onStatus?.({ mode: 'placeholder', pending: true }))
@@ -273,7 +276,21 @@ export class GlobeScene {
       loader.load(color.file, (t) => { this.status = { mode: 'texture' }; setMap(t); this.onStatus?.(this.status) }, undefined, () => {})
     } else {
       this.status = { mode: color.url ? 'tiles' : 'texture' }
-      loader.load(color.base, setMap, undefined, () => { this.onStatus?.({ error: 'base' }) })
+      // A 2048 map (with mips) from far away, the full 4096 map (no mip chain) once zoomed in. Same picture at each distance, ~25 MB less texture memory.
+      const lo = color.lo || (LO_BASE.has(world.id) ? color.base.replace('-color.webp', '-color-2k.webp') : null)
+      this._lo = lo
+      this._loadBase = (hi) => {
+        const want = hi ? color.base : (lo || color.base)
+        if (this._baseUrl === want) return
+        this._baseUrl = want
+        loader.load(want, (t) => {
+          if (this.disposed || (this._baseUrl !== want && this.baseTex)) { t.dispose(); return } // a superseded map is still better than none
+          const old = this.baseTex
+          setMap(t, !(hi && lo))
+          if (old && old !== t) old.dispose()
+        }, undefined, () => { this._baseUrl = null; this.onStatus?.({ error: 'base' }) })
+      }
+      this._loadBase(false)
     }
     if (world.dem?.base) {
       loader.load(world.dem.base, (t) => {
@@ -286,8 +303,8 @@ export class GlobeScene {
     const u = this.baseMat.uniforms
     if (!world.jupiter) {
       u.uDemRect.value.set(0, 0, 1, 1)
-      u.uDemTexel.value.set(1 / 4096, 1 / 2048)
-      u.uDemScale.value = this._demScale(3) // base DEM is level 3 (4096 px)
+      u.uDemTexel.value.set(1 / 2048, 1 / 1024)
+      u.uDemScale.value = this._demScale(2) // base DEM is level 2 (2048 px)
     }
     this.baseMesh = new THREE.Mesh(patchGeometry(-1, 0, 0, world.displace || world.jupiter ? 45 : 16), this.baseMat)
     this.baseMesh.frustumCulled = false
@@ -433,8 +450,8 @@ export class GlobeScene {
     const k = this._dispK()
     this.baseMat.uniforms.uDispK.value = k
     for (const p of this.patches.values()) p.mat.uniforms.uDispK.value = k
-    this.baseMat.uniforms.uDemScale.value = this._demScale(3)
-    for (const p of this.patches.values()) p.mat.uniforms.uDemScale.value = this._demScale(p.zd || 3)
+    this.baseMat.uniforms.uDemScale.value = this._demScale(2)
+    for (const p of this.patches.values()) p.mat.uniforms.uDemScale.value = this._demScale(p.zd || 2)
     this.invalidate()
   }
 
@@ -737,6 +754,15 @@ export class GlobeScene {
       this.cam.tilt = clamp(0.45 + 0.4 * Math.sin(now / 3100), 0, 75 * D2R)
       this.moving = performance.now()
     }
+    if (probe.autoZoom) {
+      // performance test: slowly zoom in towards the surface and back out (about 7.5 s a cycle)
+      if (!this._zoomL0) this._zoomL0 = this.cam.L
+      const lo = Math.max(this.minL * 3, 0.35), L0 = this._zoomL0
+      const k = lo < L0 ? 0.5 - 0.5 * Math.cos(now / 1200) : 0
+      this.cam.L = clamp(Math.exp(Math.log(L0) - k * Math.log(L0 / lo)), this.minL, 34)
+      this.moving = performance.now()
+    }
+    if (this._loadBase && this._lo) { if (this.cam.L < 3.4) this._loadBase(true); else if (this.cam.L > 4.4) this._loadBase(false) }
     if (this.flight) this._stepFlight(performance.now())
     else if (Math.abs(this.vel.x) > 1e-4 || Math.abs(this.vel.y) > 1e-4) {
       this.panBy(this.vel.x * dt, this.vel.y * dt)
@@ -748,7 +774,7 @@ export class GlobeScene {
     probe.frameBegin(now, this.renderer.getContext())
     this._render(now)
     probe.frameEnd()
-    if (this.flight || this.vel.x || this.vel.y || this.fading || this.liveOn || probe.autoPan || performance.now() - this.moving < 600) this._raf = requestAnimationFrame((t) => this._tick(t))
+    if (this.flight || this.vel.x || this.vel.y || this.fading || this.liveOn || probe.autoPan || probe.autoZoom || performance.now() - this.moving < 600) this._raf = requestAnimationFrame((t) => this._tick(t))
     else this.dirty = false
   }
 
@@ -965,7 +991,7 @@ export class GlobeScene {
         if (u.uDem.value !== this.baseDem) {
           u.uDem.value = this.baseDem
           u.uDemRect.value.set((b.lon0 + 180) / 360, (90 - b.lat1) / 180, (b.lon1 - b.lon0) / 360, (b.lat1 - b.lat0) / 180)
-          u.uDemTexel.value.set(1 / 4096, 1 / 2048); u.uDemScale.value = this._demScale(3); p.zd = 3
+          u.uDemTexel.value.set(1 / 2048, 1 / 1024); u.uDemScale.value = this._demScale(2); p.zd = 2
         }
         u.uHasDem.value = 1
       } else p.mat.uniforms.uHasDem.value = p.demTile ? 1 : 0

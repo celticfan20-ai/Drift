@@ -149,9 +149,9 @@ export default function Home() {
             </div>
           </div>
           <div className="row night-row">
-            <span><b>Frame rate</b><small>{power === 'saver' ? 'Battery saver: 20 fps, lighter clouds' : power === '60' ? 'Smooth 60: best when plugged in' : '30 fps: looks the same, runs cooler'}</small></span>
+            <span><b>Frame rate</b><small>{power === 'saver' ? 'Battery saver: 20 fps, lighter clouds' : power === 'low' ? 'Low: 24 fps, a little less sharp, much cooler' : power === '60' ? 'Smooth 60: best when plugged in' : '30 fps: looks the same, runs cooler'}</small></span>
             <div className="seg" role="group" aria-label="Frame rate">
-              {[['saver', 'Saver'], ['30', '30'], ['60', '60']].map(([k, l]) => (
+              {[['saver', 'Saver'], ['low', 'Low'], ['30', '30'], ['60', '60']].map(([k, l]) => (
                 <button key={k} className={power === k ? 'on' : ''} onClick={() => setPowerMode(k)}>{l}</button>
               ))}
             </div>

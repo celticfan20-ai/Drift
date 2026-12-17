@@ -110,7 +110,7 @@ export class SkyViewer {
     this.siteId = siteId
     this.horizon = horizon
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' })
-    this.pixelRatio = pixelCap(1.75)
+    this.pixelRatio = pixelCap(1.35)
     this.renderer.setPixelRatio(this.pixelRatio)
     const gl = this.renderer.getContext()
     this.maxPt = (gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE) || [1, 64])[1]

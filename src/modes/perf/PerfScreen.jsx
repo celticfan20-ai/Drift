@@ -50,7 +50,7 @@ function Row({ r }) {
       <summary>
         <i className="dot" aria-hidden="true" />
         <span className="nm">{r.name}</span>
-        <span className="num">{r.kind === 'leak' ? 'leaks' : r.frames ? `${f1(r.avgFps)} fps` : '–'}</span>
+        <span className="num">{r.kind === 'leak' ? 'leaks' : r.onDemand ? (r.drawMsAvg != null ? `on-demand · ${f1(r.drawMsAvg)} ms/draw` : 'on-demand · 0 draws') : r.frames ? `${f1(r.avgFps)} fps` : '–'}</span>
       </summary>
       <div className="body">
         {r.reasons.length > 0 && <ul className="why">{r.reasons.map((x, i) => <li key={i}>{x}</li>)}</ul>}

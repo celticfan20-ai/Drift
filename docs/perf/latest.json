@@ -1,8 +1,6 @@
 {
- "generated": "2026-12-17T04:13:56.315Z",
- "known": [
-  "Station idle (leak check): Leak check (leave and re-enter twice): grew on the second return: Texture 15→19, Framebuffer 11→14"
- ],
+ "generated": "2026-12-17T06:13:45.946Z",
+ "known": [],
  "note": "SwiftShader software GL: frame times are only comparable between CI runs, never with a real phone.",
  "viewport": "393x852@3x",
  "suites": [
@@ -10,7 +8,7 @@
   "quick",
   "leak"
  ],
- "elapsedSec": 406,
+ "elapsedSec": 557,
  "hardFails": [],
  "regressions": [],
  "tests": {
@@ -18,12 +16,12 @@
    "suite": "smoke",
    "name": "Drift idle",
    "kind": "perf",
-   "p50Ms": 233.39999999999964,
-   "avgMs": 374.9750000000001,
-   "p95Ms": 533.3000000000002,
-   "avgFps": 2.666844456297086,
+   "p50Ms": 316.6999999999998,
+   "avgMs": 495.825,
+   "p95Ms": 683.3000000000002,
+   "avgFps": 2.01684061917007,
    "frames": 4,
-   "drawsPerSec": 1.968503937007874,
+   "drawsPerSec": 1.4951035359196543,
    "level": "green",
    "reasons": [],
    "visual": [
@@ -37,7 +35,7 @@
      "name": "Blank canvas",
      "pass": true,
      "skipped": false,
-     "detail": "contrast range 27 (mean 22)"
+     "detail": "contrast range 31 (mean 22)"
     },
     {
      "name": "Text legibility (WCAG AA)",
@@ -64,12 +62,12 @@
    "suite": "smoke",
    "name": "Drift deep, lightning",
    "kind": "perf",
-   "p50Ms": 350,
-   "avgMs": 321.41428571428565,
-   "p95Ms": 449.89999999999964,
-   "avgFps": 3.1112493888617276,
-   "frames": 7,
-   "drawsPerSec": 2.886002886002886,
+   "p50Ms": 466.60000000000036,
+   "avgMs": 386.64000000000016,
+   "p95Ms": 500,
+   "avgFps": 2.5863852679495127,
+   "frames": 5,
+   "drawsPerSec": 2.308935580697298,
    "level": "green",
    "reasons": [],
    "visual": [
@@ -83,7 +81,7 @@
      "name": "Blank canvas",
      "pass": true,
      "skipped": false,
-     "detail": "contrast range 88 (mean 62)"
+     "detail": "contrast range 93 (mean 62)"
     },
     {
      "name": "Text legibility (WCAG AA)",
@@ -110,16 +108,14 @@
    "suite": "smoke",
    "name": "Jupiter still view",
    "kind": "perf",
-   "p50Ms": 83.40000000000009,
-   "avgMs": 96.48947368421051,
-   "p95Ms": 200,
-   "avgFps": 10.36382479681449,
-   "frames": 19,
-   "drawsPerSec": 9.083954867089014,
-   "level": "amber",
-   "reasons": [
-    "Layout (overflow, 44 px taps, notch/home bar): 1 issue(s): <button.v-grab>Open details tap target 393x28 (< 44)"
-   ],
+   "p50Ms": 83.30000000000018,
+   "avgMs": 81.73809523809524,
+   "p95Ms": 100,
+   "avgFps": 12.234197494902418,
+   "frames": 21,
+   "drawsPerSec": 9.629052226143525,
+   "level": "green",
+   "reasons": [],
    "visual": [
     {
      "name": "Full viewport",
@@ -131,13 +127,13 @@
      "name": "Blank canvas",
      "pass": true,
      "skipped": false,
-     "detail": "contrast range 216 (mean 123)"
+     "detail": "contrast range 217 (mean 123)"
     },
     {
      "name": "Grain / flicker",
      "pass": true,
      "skipped": false,
-     "detail": "mean frame-to-frame difference 0.61 of 255 (limit 4)"
+     "detail": "mean frame-to-frame difference 0.65 of 255 (limit 6)"
     },
     {
      "name": "Text legibility (WCAG AA)",
@@ -147,9 +143,9 @@
     },
     {
      "name": "Layout (overflow, 44 px taps, notch/home bar)",
-     "pass": false,
+     "pass": true,
      "skipped": false,
-     "detail": "1 issue(s): <button.v-grab>Open details tap target 393x28 (< 44)"
+     "detail": "10 elements checked"
     },
     {
      "name": "Readouts (NaN / undefined / empty)",
@@ -164,17 +160,14 @@
    "suite": "smoke",
    "name": "Mars sky at night",
    "kind": "perf",
-   "p50Ms": 266.6999999999998,
-   "avgMs": 264.2714285714286,
-   "p95Ms": 283.3000000000002,
-   "avgFps": 3.783988323693172,
-   "frames": 7,
-   "drawsPerSec": 3.350083752093802,
-   "level": "amber",
-   "reasons": [
-    "Text legibility (WCAG AA): 6 of 9 text items below AA; worst: \"Earth\" 4.2:1 (11px), \"Venus\" 4.2:1 (11px), \"Jupiter\" 4.2:1 (11px)",
-    "Layout (overflow, 44 px taps, notch/home bar): 2 issue(s): <button.v-grab>Open details tap target 393x28 (< 44); <input>Scrub time within  tap target 353x28 (< 44)"
-   ],
+   "p50Ms": 233.30000000000018,
+   "avgMs": 235.40000000000006,
+   "p95Ms": 266.7000000000003,
+   "avgFps": 4.248088360237892,
+   "frames": 8,
+   "drawsPerSec": 3.777326597101899,
+   "level": "green",
+   "reasons": [],
    "visual": [
     {
      "name": "Full viewport",
@@ -186,25 +179,25 @@
      "name": "Blank canvas",
      "pass": true,
      "skipped": false,
-     "detail": "contrast range 34 (mean 10)"
+     "detail": "contrast range 48 (mean 14)"
     },
     {
      "name": "Grain / flicker",
      "pass": true,
      "skipped": false,
-     "detail": "mean frame-to-frame difference 1.29 of 255 (limit 4)"
+     "detail": "mean frame-to-frame difference 1.11 of 255 (limit 6)"
     },
     {
      "name": "Text legibility (WCAG AA)",
-     "pass": false,
+     "pass": true,
      "skipped": false,
-     "detail": "6 of 9 text items below AA; worst: \"Earth\" 4.2:1 (11px), \"Venus\" 4.2:1 (11px), \"Jupiter\" 4.2:1 (11px)"
+     "detail": "9 text items checked, all pass AA"
     },
     {
      "name": "Layout (overflow, 44 px taps, notch/home bar)",
-     "pass": false,
+     "pass": true,
      "skipped": false,
-     "detail": "2 issue(s): <button.v-grab>Open details tap target 393x28 (< 44); <input>Scrub time within  tap target 353x28 (< 44)"
+     "detail": "11 elements checked"
     },
     {
      "name": "Readouts (NaN / undefined / empty)",
@@ -219,16 +212,14 @@
    "suite": "smoke",
    "name": "Globe Jupiter live",
    "kind": "perf",
-   "p50Ms": 516.6999999999998,
-   "avgMs": 527.7666666666665,
-   "p95Ms": 550,
-   "avgFps": 1.8947767321417297,
-   "frames": 3,
-   "drawsPerSec": 1.4228799089354343,
-   "level": "amber",
-   "reasons": [
-    "Layout (overflow, 44 px taps, notch/home bar): 7 issue(s): <button.gl-toggle>Live tap target 63x36 (< 44); <button.gl-speed>1× tap target 37x36 (< 44); <button.gl-speed>60× tap target 47x36 (< 44); <button.gl-speed>600× tap target 55x36 (< 44)"
-   ],
+   "p50Ms": 566.8000000000002,
+   "avgMs": 566.8000000000002,
+   "p95Ms": 566.8000000000002,
+   "avgFps": 1.7642907551164426,
+   "frames": 1,
+   "drawsPerSec": 0.35478606400345286,
+   "level": "green",
+   "reasons": [],
    "visual": [
     {
      "name": "Full viewport",
@@ -240,19 +231,19 @@
      "name": "Blank canvas",
      "pass": true,
      "skipped": false,
-     "detail": "contrast range 255 (mean 40)"
+     "detail": "contrast range 255 (mean 49)"
     },
     {
      "name": "Text legibility (WCAG AA)",
      "pass": true,
      "skipped": false,
-     "detail": "25 text items checked, all pass AA"
+     "detail": "24 text items checked, all pass AA"
     },
     {
      "name": "Layout (overflow, 44 px taps, notch/home bar)",
-     "pass": false,
+     "pass": true,
      "skipped": false,
-     "detail": "7 issue(s): <button.gl-toggle>Live tap target 63x36 (< 44); <button.gl-speed>1× tap target 37x36 (< 44); <button.gl-speed>60× tap target 47x36 (< 44); <button.gl-speed>600× tap target 55x36 (< 44)"
+     "detail": "24 elements checked"
     },
     {
      "name": "Readouts (NaN / undefined / empty)",
@@ -273,10 +264,8 @@
    "avgFps": 0,
    "frames": 0,
    "drawsPerSec": 0,
-   "level": "amber",
-   "reasons": [
-    "Layout (overflow, 44 px taps, notch/home bar): 7 issue(s): <button.gl-toggle>Live tap target 63x36 (< 44); <button.gl-speed>1× tap target 37x36 (< 44); <button.gl-speed>60× tap target 47x36 (< 44); <button.gl-speed>600× tap target 55x36 (< 44)"
-   ],
+   "level": "green",
+   "reasons": [],
    "visual": [
     {
      "name": "Full viewport",
@@ -287,20 +276,20 @@
     {
      "name": "Blank canvas",
      "pass": true,
-     "skipped": true,
-     "detail": "no frame was drawn while checking"
+     "skipped": false,
+     "detail": "contrast range 200 (mean 165)"
     },
     {
      "name": "Text legibility (WCAG AA)",
      "pass": true,
      "skipped": false,
-     "detail": "25 text items checked, all pass AA"
+     "detail": "26 text items checked, all pass AA"
     },
     {
      "name": "Layout (overflow, 44 px taps, notch/home bar)",
-     "pass": false,
+     "pass": true,
      "skipped": false,
-     "detail": "7 issue(s): <button.gl-toggle>Live tap target 63x36 (< 44); <button.gl-speed>1× tap target 37x36 (< 44); <button.gl-speed>60× tap target 47x36 (< 44); <button.gl-speed>600× tap target 55x36 (< 44)"
+     "detail": "26 elements checked"
     },
     {
      "name": "Readouts (NaN / undefined / empty)",
@@ -321,10 +310,8 @@
    "avgFps": 0,
    "frames": 0,
    "drawsPerSec": 0,
-   "level": "amber",
-   "reasons": [
-    "Layout (overflow, 44 px taps, notch/home bar): 2 issue(s): <button.v-grab>Open details tap target 393x28 (< 44); <button.st-more>Open the readouts tap target 86x36 (< 44)"
-   ],
+   "level": "green",
+   "reasons": [],
    "visual": [
     {
      "name": "Full viewport",
@@ -335,20 +322,20 @@
     {
      "name": "Blank canvas",
      "pass": true,
-     "skipped": true,
-     "detail": "no frame was drawn while checking"
+     "skipped": false,
+     "detail": "contrast range 40 (mean 36)"
     },
     {
      "name": "Text legibility (WCAG AA)",
      "pass": true,
      "skipped": false,
-     "detail": "6 text items checked, all pass AA"
+     "detail": "7 text items checked, all pass AA"
     },
     {
      "name": "Layout (overflow, 44 px taps, notch/home bar)",
-     "pass": false,
+     "pass": true,
      "skipped": false,
-     "detail": "2 issue(s): <button.v-grab>Open details tap target 393x28 (< 44); <button.st-more>Open the readouts tap target 86x36 (< 44)"
+     "detail": "10 elements checked"
     },
     {
      "name": "Readouts (NaN / undefined / empty)",
@@ -369,10 +356,8 @@
    "avgFps": 0,
    "frames": 0,
    "drawsPerSec": 0,
-   "level": "amber",
-   "reasons": [
-    "Layout (overflow, 44 px taps, notch/home bar): 2 issue(s): <button.v-grab>Open details tap target 393x28 (< 44); <button.st-more>Open the readouts tap target 86x36 (< 44)"
-   ],
+   "level": "green",
+   "reasons": [],
    "visual": [
     {
      "name": "Full viewport",
@@ -383,20 +368,20 @@
     {
      "name": "Blank canvas",
      "pass": true,
-     "skipped": true,
-     "detail": "no frame was drawn while checking"
+     "skipped": false,
+     "detail": "contrast range 39 (mean 36)"
     },
     {
      "name": "Text legibility (WCAG AA)",
      "pass": true,
      "skipped": false,
-     "detail": "6 text items checked, all pass AA"
+     "detail": "7 text items checked, all pass AA"
     },
     {
      "name": "Layout (overflow, 44 px taps, notch/home bar)",
-     "pass": false,
+     "pass": true,
      "skipped": false,
-     "detail": "2 issue(s): <button.v-grab>Open details tap target 393x28 (< 44); <button.st-more>Open the readouts tap target 86x36 (< 44)"
+     "detail": "10 elements checked"
     },
     {
      "name": "Readouts (NaN / undefined / empty)",
@@ -417,11 +402,8 @@
    "avgFps": 0,
    "frames": 0,
    "drawsPerSec": 0,
-   "level": "amber",
-   "reasons": [
-    "Text legibility (WCAG AA): 1 of 14 text items below AA; worst: \"Mars\" 3.9:1 (12px)",
-    "Layout (overflow, 44 px taps, notch/home bar): 1 issue(s): <button.pc-still>Still view tap target 94x30 (< 44)"
-   ],
+   "level": "green",
+   "reasons": [],
    "visual": [
     {
      "name": "Canvas checks",
@@ -431,15 +413,15 @@
     },
     {
      "name": "Text legibility (WCAG AA)",
-     "pass": false,
+     "pass": true,
      "skipped": false,
-     "detail": "1 of 14 text items below AA; worst: \"Mars\" 3.9:1 (12px)"
+     "detail": "14 text items checked, all pass AA"
     },
     {
      "name": "Layout (overflow, 44 px taps, notch/home bar)",
-     "pass": false,
+     "pass": true,
      "skipped": false,
-     "detail": "1 issue(s): <button.pc-still>Still view tap target 94x30 (< 44)"
+     "detail": "7 elements checked"
     },
     {
      "name": "Readouts (NaN / undefined / empty)",
@@ -454,12 +436,12 @@
    "suite": "smoke",
    "name": "Drift station 0",
    "kind": "perf",
-   "p50Ms": 233.40000000000055,
-   "avgMs": 466.6500000000001,
-   "p95Ms": 750,
-   "avgFps": 2.142933676202721,
-   "frames": 4,
-   "drawsPerSec": 1.5859170565372405,
+   "p50Ms": 400,
+   "avgMs": 641.6500000000001,
+   "p95Ms": 883.3000000000002,
+   "avgFps": 1.5584820384945062,
+   "frames": 2,
+   "drawsPerSec": 0.9328793320586414,
    "level": "green",
    "reasons": [],
    "visual": [
@@ -500,12 +482,12 @@
    "suite": "smoke",
    "name": "Drift station 2",
    "kind": "perf",
-   "p50Ms": 316.6999999999998,
-   "avgMs": 316.6571428571429,
-   "p95Ms": 500,
-   "avgFps": 3.15798971397636,
-   "frames": 7,
-   "drawsPerSec": 2.9427838735452947,
+   "p50Ms": 266.60000000000036,
+   "avgMs": 338.8499999999999,
+   "p95Ms": 449.89999999999964,
+   "avgFps": 2.9511583296443864,
+   "frames": 6,
+   "drawsPerSec": 2.416918429003021,
    "level": "green",
    "reasons": [],
    "visual": [
@@ -519,7 +501,7 @@
      "name": "Blank canvas",
      "pass": true,
      "skipped": false,
-     "detail": "contrast range 48 (mean 26)"
+     "detail": "contrast range 47 (mean 26)"
     },
     {
      "name": "Text legibility (WCAG AA)",
@@ -546,12 +528,12 @@
    "suite": "smoke",
    "name": "Drift deep, night",
    "kind": "perf",
-   "p50Ms": 350,
-   "avgMs": 311.8857142857143,
-   "p95Ms": 450,
-   "avgFps": 3.2063026749725174,
-   "frames": 7,
-   "drawsPerSec": 2.9831664180694655,
+   "p50Ms": 500,
+   "avgMs": 403.34,
+   "p95Ms": 533.2999999999993,
+   "avgFps": 2.4792978628452422,
+   "frames": 5,
+   "drawsPerSec": 2.230649118893598,
    "level": "green",
    "reasons": [],
    "visual": [
@@ -588,16 +570,16 @@
    ],
    "errors": []
   },
-  "smoke/drift-lab": {
+  "smoke/view-jezero": {
    "suite": "smoke",
-   "name": "Drift lab",
+   "name": "Mars Jezero day",
    "kind": "perf",
-   "p50Ms": null,
-   "avgMs": null,
-   "p95Ms": null,
-   "avgFps": 0,
-   "frames": 0,
-   "drawsPerSec": 0,
+   "p50Ms": 233.30000000000018,
+   "avgMs": 227.08749999999998,
+   "p95Ms": 233.4000000000001,
+   "avgFps": 4.403588924973854,
+   "frames": 8,
+   "drawsPerSec": 3.9574573336631214,
    "level": "green",
    "reasons": [],
    "visual": [
@@ -610,75 +592,26 @@
     {
      "name": "Blank canvas",
      "pass": true,
-     "skipped": true,
-     "detail": "no frame was drawn while checking"
-    },
-    {
-     "name": "Text legibility (WCAG AA)",
-     "pass": true,
      "skipped": false,
-     "detail": "1 text items checked, all pass AA"
-    },
-    {
-     "name": "Layout (overflow, 44 px taps, notch/home bar)",
-     "pass": true,
-     "skipped": false,
-     "detail": "2 elements checked"
-    },
-    {
-     "name": "Readouts (NaN / undefined / empty)",
-     "pass": true,
-     "skipped": false,
-     "detail": "0 readouts fine"
-    }
-   ],
-   "errors": []
-  },
-  "smoke/view-jezero": {
-   "suite": "smoke",
-   "name": "Mars Jezero day",
-   "kind": "perf",
-   "p50Ms": 266.59999999999127,
-   "avgMs": 261.8714285714273,
-   "p95Ms": 283.1999999999971,
-   "avgFps": 3.8186678304511665,
-   "frames": 7,
-   "drawsPerSec": 3.373493975903614,
-   "level": "amber",
-   "reasons": [
-    "Text legibility (WCAG AA): 6 of 9 text items below AA; worst: \"Earth\" 4.2:1 (11px), \"Venus\" 4.2:1 (11px), \"Jupiter\" 4.2:1 (11px)",
-    "Layout (overflow, 44 px taps, notch/home bar): 2 issue(s): <button.v-grab>Open details tap target 393x28 (< 44); <input>Scrub time within  tap target 353x28 (< 44)"
-   ],
-   "visual": [
-    {
-     "name": "Full viewport",
-     "pass": true,
-     "skipped": false,
-     "detail": "canvas 393x852 covers 393x852"
-    },
-    {
-     "name": "Blank canvas",
-     "pass": true,
-     "skipped": false,
-     "detail": "contrast range 36 (mean 9)"
+     "detail": "contrast range 50 (mean 15)"
     },
     {
      "name": "Grain / flicker",
      "pass": true,
      "skipped": false,
-     "detail": "mean frame-to-frame difference 1.33 of 255 (limit 4)"
+     "detail": "mean frame-to-frame difference 1.03 of 255 (limit 6)"
     },
     {
      "name": "Text legibility (WCAG AA)",
-     "pass": false,
+     "pass": true,
      "skipped": false,
-     "detail": "6 of 9 text items below AA; worst: \"Earth\" 4.2:1 (11px), \"Venus\" 4.2:1 (11px), \"Jupiter\" 4.2:1 (11px)"
+     "detail": "9 text items checked, all pass AA"
     },
     {
      "name": "Layout (overflow, 44 px taps, notch/home bar)",
-     "pass": false,
+     "pass": true,
      "skipped": false,
-     "detail": "2 issue(s): <button.v-grab>Open details tap target 393x28 (< 44); <input>Scrub time within  tap target 353x28 (< 44)"
+     "detail": "11 elements checked"
     },
     {
      "name": "Readouts (NaN / undefined / empty)",
@@ -693,17 +626,14 @@
    "suite": "smoke",
    "name": "Mars Gale",
    "kind": "perf",
-   "p50Ms": 266.5999999999999,
-   "avgMs": 259.5142857142858,
-   "p95Ms": 283.3000000000002,
-   "avgFps": 3.853352416602443,
-   "frames": 7,
-   "drawsPerSec": 3.4333921914839327,
-   "level": "amber",
-   "reasons": [
-    "Text legibility (WCAG AA): 6 of 9 text items below AA; worst: \"Earth\" 4.2:1 (11px), \"Venus\" 4.2:1 (11px), \"Jupiter\" 4.2:1 (11px)",
-    "Layout (overflow, 44 px taps, notch/home bar): 2 issue(s): <button.v-grab>Open details tap target 393x28 (< 44); <input>Scrub time within  tap target 353x28 (< 44)"
-   ],
+   "p50Ms": 166.69999999999982,
+   "avgMs": 168.18181818181822,
+   "p95Ms": 183.4000000000001,
+   "avgFps": 5.945945945945945,
+   "frames": 11,
+   "drawsPerSec": 5.485463521668091,
+   "level": "green",
+   "reasons": [],
    "visual": [
     {
      "name": "Full viewport",
@@ -715,25 +645,25 @@
      "name": "Blank canvas",
      "pass": true,
      "skipped": false,
-     "detail": "contrast range 54 (mean 8)"
+     "detail": "contrast range 202 (mean 153)"
     },
     {
      "name": "Grain / flicker",
      "pass": true,
      "skipped": false,
-     "detail": "mean frame-to-frame difference 1.01 of 255 (limit 4)"
+     "detail": "mean frame-to-frame difference 1.42 of 255 (limit 6)"
     },
     {
      "name": "Text legibility (WCAG AA)",
-     "pass": false,
+     "pass": true,
      "skipped": false,
-     "detail": "6 of 9 text items below AA; worst: \"Earth\" 4.2:1 (11px), \"Venus\" 4.2:1 (11px), \"Jupiter\" 4.2:1 (11px)"
+     "detail": "9 text items checked, all pass AA"
     },
     {
      "name": "Layout (overflow, 44 px taps, notch/home bar)",
-     "pass": false,
+     "pass": true,
      "skipped": false,
-     "detail": "2 issue(s): <button.v-grab>Open details tap target 393x28 (< 44); <input>Scrub time within  tap target 353x28 (< 44)"
+     "detail": "11 elements checked"
     },
     {
      "name": "Readouts (NaN / undefined / empty)",
@@ -754,10 +684,8 @@
    "avgFps": 0,
    "frames": 0,
    "drawsPerSec": 0,
-   "level": "amber",
-   "reasons": [
-    "Text legibility (WCAG AA): 3 of 17 text items below AA; worst: \"Mars\" 3.9:1 (12px), \"See it on the Globe\" 3.9:1 (14px), \"Why this number\" 3.9:1 (14px)"
-   ],
+   "level": "green",
+   "reasons": [],
    "visual": [
     {
      "name": "Canvas checks",
@@ -767,9 +695,9 @@
     },
     {
      "name": "Text legibility (WCAG AA)",
-     "pass": false,
+     "pass": true,
      "skipped": false,
-     "detail": "3 of 17 text items below AA; worst: \"Mars\" 3.9:1 (12px), \"See it on the Globe\" 3.9:1 (14px), \"Why this number\" 3.9:1 (14px)"
+     "detail": "17 text items checked, all pass AA"
     },
     {
      "name": "Layout (overflow, 44 px taps, notch/home bar)",
@@ -790,16 +718,14 @@
    "suite": "smoke",
    "name": "Globe Mars",
    "kind": "perf",
-   "p50Ms": 249.98999999999978,
-   "avgMs": 249.99000000000004,
-   "p95Ms": 249.99000000000024,
-   "avgFps": 4.000160006400256,
-   "frames": 2,
-   "drawsPerSec": 0.8888493844719484,
-   "level": "amber",
-   "reasons": [
-    "Layout (overflow, 44 px taps, notch/home bar): 1 issue(s): <input>Relief exaggeratio tap target 96x16 (< 44)"
-   ],
+   "p50Ms": 233.30000000000018,
+   "avgMs": 212.9555555555556,
+   "p95Ms": 250,
+   "avgFps": 4.6958155066263165,
+   "frames": 9,
+   "drawsPerSec": 4.180602006689325,
+   "level": "green",
+   "reasons": [],
    "visual": [
     {
      "name": "Full viewport",
@@ -811,25 +737,19 @@
      "name": "Blank canvas",
      "pass": true,
      "skipped": false,
-     "detail": "contrast range 180 (mean 35)"
-    },
-    {
-     "name": "Grain / flicker",
-     "pass": true,
-     "skipped": false,
-     "detail": "mean frame-to-frame difference 0.00 of 255 (limit 4)"
+     "detail": "contrast range 207 (mean 88)"
     },
     {
      "name": "Text legibility (WCAG AA)",
      "pass": true,
      "skipped": false,
-     "detail": "17 text items checked, all pass AA"
+     "detail": "18 text items checked, all pass AA"
     },
     {
      "name": "Layout (overflow, 44 px taps, notch/home bar)",
-     "pass": false,
+     "pass": true,
      "skipped": false,
-     "detail": "1 issue(s): <input>Relief exaggeratio tap target 96x16 (< 44)"
+     "detail": "19 elements checked"
     },
     {
      "name": "Readouts (NaN / undefined / empty)",
@@ -844,16 +764,14 @@
    "suite": "smoke",
    "name": "Globe Moon",
    "kind": "perf",
-   "p50Ms": 249.99000000000024,
-   "avgMs": 258.26,
-   "p95Ms": 266.52999999999975,
-   "avgFps": 3.8720669093161932,
-   "frames": 2,
-   "drawsPerSec": 1,
-   "level": "amber",
-   "reasons": [
-    "Layout (overflow, 44 px taps, notch/home bar): 1 issue(s): <input>Relief exaggeratio tap target 96x16 (< 44)"
-   ],
+   "p50Ms": 166.69999999999982,
+   "avgMs": 177.7583333333333,
+   "p95Ms": 249.89999999999964,
+   "avgFps": 5.625615301673622,
+   "frames": 12,
+   "drawsPerSec": 5.086685600441649,
+   "level": "green",
+   "reasons": [],
    "visual": [
     {
      "name": "Full viewport",
@@ -865,25 +783,19 @@
      "name": "Blank canvas",
      "pass": true,
      "skipped": false,
-     "detail": "contrast range 161 (mean 31)"
-    },
-    {
-     "name": "Grain / flicker",
-     "pass": true,
-     "skipped": false,
-     "detail": "mean frame-to-frame difference 0.00 of 255 (limit 4)"
+     "detail": "contrast range 220 (mean 58)"
     },
     {
      "name": "Text legibility (WCAG AA)",
      "pass": true,
      "skipped": false,
-     "detail": "16 text items checked, all pass AA"
+     "detail": "17 text items checked, all pass AA"
     },
     {
      "name": "Layout (overflow, 44 px taps, notch/home bar)",
-     "pass": false,
+     "pass": true,
      "skipped": false,
-     "detail": "1 issue(s): <input>Relief exaggeratio tap target 96x16 (< 44)"
+     "detail": "18 elements checked"
     },
     {
      "name": "Readouts (NaN / undefined / empty)",
@@ -898,12 +810,12 @@
    "suite": "smoke",
    "name": "Globe Venus",
    "kind": "perf",
-   "p50Ms": 249.99000000000024,
-   "avgMs": 258.32500000000005,
-   "p95Ms": 266.65999999999985,
-   "avgFps": 3.8710926158908343,
-   "frames": 2,
-   "drawsPerSec": 0.8888888888888888,
+   "p50Ms": 133.30000000000018,
+   "avgMs": 138.88,
+   "p95Ms": 183.29999999999973,
+   "avgFps": 7.200460829493088,
+   "frames": 15,
+   "drawsPerSec": 6.7934782608695645,
    "level": "green",
    "reasons": [],
    "visual": [
@@ -917,25 +829,19 @@
      "name": "Blank canvas",
      "pass": true,
      "skipped": false,
-     "detail": "contrast range 191 (mean 39)"
-    },
-    {
-     "name": "Grain / flicker",
-     "pass": true,
-     "skipped": false,
-     "detail": "mean frame-to-frame difference 0.00 of 255 (limit 4)"
+     "detail": "contrast range 191 (mean 75)"
     },
     {
      "name": "Text legibility (WCAG AA)",
      "pass": true,
      "skipped": false,
-     "detail": "15 text items checked, all pass AA"
+     "detail": "17 text items checked, all pass AA"
     },
     {
      "name": "Layout (overflow, 44 px taps, notch/home bar)",
      "pass": true,
      "skipped": false,
-     "detail": "20 elements checked"
+     "detail": "17 elements checked"
     },
     {
      "name": "Readouts (NaN / undefined / empty)",
@@ -950,16 +856,14 @@
    "suite": "smoke",
    "name": "Globe Mercury",
    "kind": "perf",
-   "p50Ms": 250,
-   "avgMs": 250,
-   "p95Ms": 250,
-   "avgFps": 4,
-   "frames": 2,
-   "drawsPerSec": 0.8891655181609112,
-   "level": "amber",
-   "reasons": [
-    "Layout (overflow, 44 px taps, notch/home bar): 1 issue(s): <input>Relief exaggeratio tap target 96x16 (< 44)"
-   ],
+   "p50Ms": 199.9000000000001,
+   "avgMs": 193.33,
+   "p95Ms": 233.30000000000018,
+   "avgFps": 5.17250297418921,
+   "frames": 10,
+   "drawsPerSec": 4.671587405401168,
+   "level": "green",
+   "reasons": [],
    "visual": [
     {
      "name": "Full viewport",
@@ -971,25 +875,19 @@
      "name": "Blank canvas",
      "pass": true,
      "skipped": false,
-     "detail": "contrast range 213 (mean 49)"
-    },
-    {
-     "name": "Grain / flicker",
-     "pass": true,
-     "skipped": false,
-     "detail": "mean frame-to-frame difference 0.00 of 255 (limit 4)"
+     "detail": "contrast range 225 (mean 66)"
     },
     {
      "name": "Text legibility (WCAG AA)",
      "pass": true,
      "skipped": false,
-     "detail": "15 text items checked, all pass AA"
+     "detail": "16 text items checked, all pass AA"
     },
     {
      "name": "Layout (overflow, 44 px taps, notch/home bar)",
-     "pass": false,
+     "pass": true,
      "skipped": false,
-     "detail": "1 issue(s): <input>Relief exaggeratio tap target 96x16 (< 44)"
+     "detail": "18 elements checked"
     },
     {
      "name": "Readouts (NaN / undefined / empty)",
@@ -1004,12 +902,12 @@
    "suite": "smoke",
    "name": "Globe Saturn",
    "kind": "perf",
-   "p50Ms": 250,
-   "avgMs": 250,
-   "p95Ms": 250,
-   "avgFps": 4,
-   "frames": 2,
-   "drawsPerSec": 0.9999500025000612,
+   "p50Ms": 149.9000000000001,
+   "avgMs": 144.04999999999998,
+   "p95Ms": 166.60000000000036,
+   "avgFps": 6.942034015966679,
+   "frames": 14,
+   "drawsPerSec": 6.45399225520874,
    "level": "green",
    "reasons": [],
    "visual": [
@@ -1023,13 +921,7 @@
      "name": "Blank canvas",
      "pass": true,
      "skipped": false,
-     "detail": "contrast range 254 (mean 38)"
-    },
-    {
-     "name": "Grain / flicker",
-     "pass": true,
-     "skipped": false,
-     "detail": "mean frame-to-frame difference 0.00 of 255 (limit 4)"
+     "detail": "contrast range 253 (mean 61)"
     },
     {
      "name": "Text legibility (WCAG AA)",
@@ -1056,12 +948,12 @@
    "suite": "smoke",
    "name": "Globe Io",
    "kind": "perf",
-   "p50Ms": 249.98999999999978,
-   "avgMs": 249.99000000000004,
-   "p95Ms": 249.99000000000024,
-   "avgFps": 4.000160006400256,
-   "frames": 2,
-   "drawsPerSec": 0.8888888888888888,
+   "p50Ms": 116.69999999999982,
+   "avgMs": 120.82499999999997,
+   "p95Ms": 166.5999999999999,
+   "avgFps": 8.276432857438445,
+   "frames": 16,
+   "drawsPerSec": 7.714933217611413,
    "level": "green",
    "reasons": [],
    "visual": [
@@ -1075,13 +967,7 @@
      "name": "Blank canvas",
      "pass": true,
      "skipped": false,
-     "detail": "contrast range 198 (mean 42)"
-    },
-    {
-     "name": "Grain / flicker",
-     "pass": true,
-     "skipped": false,
-     "detail": "mean frame-to-frame difference 0.00 of 255 (limit 4)"
+     "detail": "contrast range 187 (mean 69)"
     },
     {
      "name": "Text legibility (WCAG AA)",
@@ -1093,7 +979,7 @@
      "name": "Layout (overflow, 44 px taps, notch/home bar)",
      "pass": true,
      "skipped": false,
-     "detail": "19 elements checked"
+     "detail": "18 elements checked"
     },
     {
      "name": "Readouts (NaN / undefined / empty)",
@@ -1108,12 +994,12 @@
    "suite": "smoke",
    "name": "Globe Europa",
    "kind": "perf",
-   "p50Ms": 249.98999999999978,
-   "avgMs": 250,
-   "p95Ms": 250.01000000000022,
-   "avgFps": 4,
-   "frames": 2,
-   "drawsPerSec": 0.8895214374664957,
+   "p50Ms": 116.59999999999991,
+   "avgMs": 113.88333333333331,
+   "p95Ms": 133.4000000000001,
+   "avgFps": 8.780916142250843,
+   "frames": 18,
+   "drawsPerSec": 8.277765003449069,
    "level": "green",
    "reasons": [],
    "visual": [
@@ -1127,19 +1013,59 @@
      "name": "Blank canvas",
      "pass": true,
      "skipped": false,
-     "detail": "contrast range 173 (mean 38)"
-    },
-    {
-     "name": "Grain / flicker",
-     "pass": true,
-     "skipped": false,
-     "detail": "mean frame-to-frame difference 0.00 of 255 (limit 4)"
+     "detail": "contrast range 186 (mean 75)"
     },
     {
      "name": "Text legibility (WCAG AA)",
      "pass": true,
      "skipped": false,
      "detail": "14 text items checked, all pass AA"
+    },
+    {
+     "name": "Layout (overflow, 44 px taps, notch/home bar)",
+     "pass": true,
+     "skipped": false,
+     "detail": "18 elements checked"
+    },
+    {
+     "name": "Readouts (NaN / undefined / empty)",
+     "pass": true,
+     "skipped": false,
+     "detail": "0 readouts fine"
+    }
+   ],
+   "errors": []
+  },
+  "smoke/globe-titan": {
+   "suite": "smoke",
+   "name": "Globe Titan",
+   "kind": "perf",
+   "p50Ms": 150,
+   "avgMs": 170.8333333333333,
+   "p95Ms": 350.10000000000036,
+   "avgFps": 5.8536585365853675,
+   "frames": 12,
+   "drawsPerSec": 5.460253901805971,
+   "level": "green",
+   "reasons": [],
+   "visual": [
+    {
+     "name": "Full viewport",
+     "pass": true,
+     "skipped": false,
+     "detail": "canvas 393x852 covers 393x852"
+    },
+    {
+     "name": "Blank canvas",
+     "pass": true,
+     "skipped": false,
+     "detail": "contrast range 248 (mean 68)"
+    },
+    {
+     "name": "Text legibility (WCAG AA)",
+     "pass": true,
+     "skipped": false,
+     "detail": "15 text items checked, all pass AA"
     },
     {
      "name": "Layout (overflow, 44 px taps, notch/home bar)",
@@ -1156,68 +1082,16 @@
    ],
    "errors": []
   },
-  "smoke/globe-titan": {
-   "suite": "smoke",
-   "name": "Globe Titan",
-   "kind": "perf",
-   "p50Ms": 250,
-   "avgMs": 250,
-   "p95Ms": 250,
-   "avgFps": 4,
-   "frames": 2,
-   "drawsPerSec": 0.8888098835661996,
-   "level": "green",
-   "reasons": [],
-   "visual": [
-    {
-     "name": "Full viewport",
-     "pass": true,
-     "skipped": false,
-     "detail": "canvas 393x852 covers 393x852"
-    },
-    {
-     "name": "Blank canvas",
-     "pass": true,
-     "skipped": false,
-     "detail": "contrast range 235 (mean 53)"
-    },
-    {
-     "name": "Grain / flicker",
-     "pass": true,
-     "skipped": false,
-     "detail": "mean frame-to-frame difference 0.00 of 255 (limit 4)"
-    },
-    {
-     "name": "Text legibility (WCAG AA)",
-     "pass": true,
-     "skipped": false,
-     "detail": "15 text items checked, all pass AA"
-    },
-    {
-     "name": "Layout (overflow, 44 px taps, notch/home bar)",
-     "pass": true,
-     "skipped": false,
-     "detail": "20 elements checked"
-    },
-    {
-     "name": "Readouts (NaN / undefined / empty)",
-     "pass": true,
-     "skipped": false,
-     "detail": "0 readouts fine"
-    }
-   ],
-   "errors": []
-  },
   "quick/a": {
    "suite": "quick",
    "name": "Drift idle",
    "kind": "perf",
-   "p50Ms": 500,
-   "avgMs": 376.17619047619047,
-   "p95Ms": 550,
-   "avgFps": 2.6583287972961,
-   "frames": 21,
-   "drawsPerSec": 2.59163272861903,
+   "p50Ms": 383.3000000000002,
+   "avgMs": 547.6,
+   "p95Ms": 950,
+   "avgFps": 1.8261504747991233,
+   "frames": 14,
+   "drawsPerSec": 1.7361757009808994,
    "level": "green",
    "reasons": [],
    "visual": [
@@ -1231,7 +1105,7 @@
      "name": "Blank canvas",
      "pass": true,
      "skipped": false,
-     "detail": "contrast range 29 (mean 23)"
+     "detail": "contrast range 28 (mean 22)"
     },
     {
      "name": "Text legibility (WCAG AA)",
@@ -1258,16 +1132,14 @@
    "suite": "quick",
    "name": "Jupiter still view",
    "kind": "perf",
-   "p50Ms": 83.39999999999964,
-   "avgMs": 89.57500000000005,
-   "p95Ms": 100,
-   "avgFps": 11.163829193413335,
-   "frames": 8,
-   "drawsPerSec": 0.9774096201541419,
-   "level": "amber",
-   "reasons": [
-    "Layout (overflow, 44 px taps, notch/home bar): 1 issue(s): <button.v-grab>Open details tap target 393x28 (< 44)"
-   ],
+   "p50Ms": 66.80000000000018,
+   "avgMs": 90.74444444444443,
+   "p95Ms": 166.60000000000036,
+   "avgFps": 11.019958369046163,
+   "frames": 9,
+   "drawsPerSec": 1.0932678992249696,
+   "level": "green",
+   "reasons": [],
    "visual": [
     {
      "name": "Full viewport",
@@ -1285,7 +1157,7 @@
      "name": "Grain / flicker",
      "pass": true,
      "skipped": false,
-     "detail": "mean frame-to-frame difference 0.66 of 255 (limit 4)"
+     "detail": "mean frame-to-frame difference 0.68 of 255 (limit 6)"
     },
     {
      "name": "Text legibility (WCAG AA)",
@@ -1295,9 +1167,9 @@
     },
     {
      "name": "Layout (overflow, 44 px taps, notch/home bar)",
-     "pass": false,
+     "pass": true,
      "skipped": false,
-     "detail": "1 issue(s): <button.v-grab>Open details tap target 393x28 (< 44)"
+     "detail": "10 elements checked"
     },
     {
      "name": "Readouts (NaN / undefined / empty)",
@@ -1312,17 +1184,14 @@
    "suite": "quick",
    "name": "Mars sky at night",
    "kind": "perf",
-   "p50Ms": 266.7000000000007,
-   "avgMs": 288.08214285714286,
-   "p95Ms": 366.59999999999945,
-   "avgFps": 3.4712321634454457,
-   "frames": 28,
-   "drawsPerSec": 3.3452807646356035,
-   "level": "amber",
-   "reasons": [
-    "Text legibility (WCAG AA): 6 of 9 text items below AA; worst: \"Earth\" 4.2:1 (11px), \"Venus\" 4.2:1 (11px), \"Jupiter\" 4.2:1 (11px)",
-    "Layout (overflow, 44 px taps, notch/home bar): 2 issue(s): <button.v-grab>Open details tap target 393x28 (< 44); <input>Scrub time within  tap target 353x28 (< 44)"
-   ],
+   "p50Ms": 233.39999999999964,
+   "avgMs": 245.5794117647059,
+   "p95Ms": 300,
+   "avgFps": 4.07200258691929,
+   "frames": 34,
+   "drawsPerSec": 3.9527529761906472,
+   "level": "green",
+   "reasons": [],
    "visual": [
     {
      "name": "Full viewport",
@@ -1334,25 +1203,25 @@
      "name": "Blank canvas",
      "pass": true,
      "skipped": false,
-     "detail": "contrast range 64 (mean 17)"
+     "detail": "contrast range 246 (mean 17)"
     },
     {
      "name": "Grain / flicker",
      "pass": true,
      "skipped": false,
-     "detail": "mean frame-to-frame difference 0.60 of 255 (limit 4)"
+     "detail": "mean frame-to-frame difference 0.63 of 255 (limit 6)"
     },
     {
      "name": "Text legibility (WCAG AA)",
-     "pass": false,
+     "pass": true,
      "skipped": false,
-     "detail": "6 of 9 text items below AA; worst: \"Earth\" 4.2:1 (11px), \"Venus\" 4.2:1 (11px), \"Jupiter\" 4.2:1 (11px)"
+     "detail": "9 text items checked, all pass AA"
     },
     {
      "name": "Layout (overflow, 44 px taps, notch/home bar)",
-     "pass": false,
+     "pass": true,
      "skipped": false,
-     "detail": "2 issue(s): <button.v-grab>Open details tap target 393x28 (< 44); <input>Scrub time within  tap target 353x28 (< 44)"
+     "detail": "11 elements checked"
     },
     {
      "name": "Readouts (NaN / undefined / empty)",
@@ -1367,16 +1236,14 @@
    "suite": "quick",
    "name": "Globe Jupiter live",
    "kind": "perf",
-   "p50Ms": 549.9000000000005,
-   "avgMs": 547.7533333333333,
-   "p95Ms": 600,
-   "avgFps": 1.8256392780205202,
-   "frames": 15,
-   "drawsPerSec": 1.7146188402316704,
-   "level": "amber",
-   "reasons": [
-    "Layout (overflow, 44 px taps, notch/home bar): 7 issue(s): <button.gl-toggle>Live tap target 63x36 (< 44); <button.gl-speed>1× tap target 37x36 (< 44); <button.gl-speed>60× tap target 47x36 (< 44); <button.gl-speed>600× tap target 55x36 (< 44)"
-   ],
+   "p50Ms": 583.3000000000011,
+   "avgMs": 631.64,
+   "p95Ms": 983.3000000000002,
+   "avgFps": 1.583180292571718,
+   "frames": 10,
+   "drawsPerSec": 1.0595465140919686,
+   "level": "green",
+   "reasons": [],
    "visual": [
     {
      "name": "Full viewport",
@@ -1388,7 +1255,7 @@
      "name": "Blank canvas",
      "pass": true,
      "skipped": false,
-     "detail": "contrast range 255 (mean 40)"
+     "detail": "contrast range 255 (mean 49)"
     },
     {
      "name": "Text legibility (WCAG AA)",
@@ -1398,9 +1265,9 @@
     },
     {
      "name": "Layout (overflow, 44 px taps, notch/home bar)",
-     "pass": false,
+     "pass": true,
      "skipped": false,
-     "detail": "7 issue(s): <button.gl-toggle>Live tap target 63x36 (< 44); <button.gl-speed>1× tap target 37x36 (< 44); <button.gl-speed>60× tap target 47x36 (< 44); <button.gl-speed>600× tap target 55x36 (< 44)"
+     "detail": "24 elements checked"
     },
     {
      "name": "Readouts (NaN / undefined / empty)",
@@ -1421,10 +1288,8 @@
    "avgFps": 0,
    "frames": 0,
    "drawsPerSec": 0,
-   "level": "amber",
-   "reasons": [
-    "Layout (overflow, 44 px taps, notch/home bar): 1 issue(s): <button.v-grab>Open details tap target 393x28 (< 44)"
-   ],
+   "level": "green",
+   "reasons": [],
    "visual": [
     {
      "name": "Full viewport",
@@ -1435,8 +1300,8 @@
     {
      "name": "Blank canvas",
      "pass": true,
-     "skipped": true,
-     "detail": "no frame was drawn while checking"
+     "skipped": false,
+     "detail": "contrast range 39 (mean 36)"
     },
     {
      "name": "Text legibility (WCAG AA)",
@@ -1446,9 +1311,9 @@
     },
     {
      "name": "Layout (overflow, 44 px taps, notch/home bar)",
-     "pass": false,
+     "pass": true,
      "skipped": false,
-     "detail": "1 issue(s): <button.v-grab>Open details tap target 393x28 (< 44)"
+     "detail": "9 elements checked"
     },
     {
      "name": "Readouts (NaN / undefined / empty)",
@@ -1469,11 +1334,8 @@
    "avgFps": 0,
    "frames": 0,
    "drawsPerSec": 0,
-   "level": "amber",
-   "reasons": [
-    "Text legibility (WCAG AA): 1 of 14 text items below AA; worst: \"Mars\" 3.9:1 (12px)",
-    "Layout (overflow, 44 px taps, notch/home bar): 1 issue(s): <button.pc-still>Still view tap target 94x30 (< 44)"
-   ],
+   "level": "green",
+   "reasons": [],
    "visual": [
     {
      "name": "Canvas checks",
@@ -1483,15 +1345,15 @@
     },
     {
      "name": "Text legibility (WCAG AA)",
-     "pass": false,
+     "pass": true,
      "skipped": false,
-     "detail": "1 of 14 text items below AA; worst: \"Mars\" 3.9:1 (12px)"
+     "detail": "14 text items checked, all pass AA"
     },
     {
      "name": "Layout (overflow, 44 px taps, notch/home bar)",
-     "pass": false,
+     "pass": true,
      "skipped": false,
-     "detail": "1 issue(s): <button.pc-still>Still view tap target 94x30 (< 44)"
+     "detail": "7 elements checked"
     },
     {
      "name": "Readouts (NaN / undefined / empty)",
@@ -1512,10 +1374,8 @@
    "avgFps": 0,
    "frames": 0,
    "drawsPerSec": 0,
-   "level": "amber",
-   "reasons": [
-    "Text legibility (WCAG AA): 3 of 17 text items below AA; worst: \"Mars\" 3.9:1 (12px), \"See it on the Globe\" 3.9:1 (14px), \"Why this number\" 3.9:1 (14px)"
-   ],
+   "level": "green",
+   "reasons": [],
    "visual": [
     {
      "name": "Canvas checks",
@@ -1525,9 +1385,9 @@
     },
     {
      "name": "Text legibility (WCAG AA)",
-     "pass": false,
+     "pass": true,
      "skipped": false,
-     "detail": "3 of 17 text items below AA; worst: \"Mars\" 3.9:1 (12px), \"See it on the Globe\" 3.9:1 (14px), \"Why this number\" 3.9:1 (14px)"
+     "detail": "17 text items checked, all pass AA"
     },
     {
      "name": "Layout (overflow, 44 px taps, notch/home bar)",
@@ -1548,16 +1408,14 @@
    "suite": "quick",
    "name": "Globe Mars",
    "kind": "perf",
-   "p50Ms": 249.98999999999978,
-   "avgMs": 258.27499999999964,
-   "p95Ms": 266.5599999999995,
-   "avgFps": 3.8718420288452284,
-   "frames": 2,
-   "drawsPerSec": 0.24999687503901544,
-   "level": "amber",
-   "reasons": [
-    "Layout (overflow, 44 px taps, notch/home bar): 1 issue(s): <input>Relief exaggeratio tap target 96x16 (< 44)"
-   ],
+   "p50Ms": 233.30000000000018,
+   "avgMs": 242.14999999999995,
+   "p95Ms": 300,
+   "avgFps": 4.129671691100558,
+   "frames": 34,
+   "drawsPerSec": 3.9731694206182393,
+   "level": "green",
+   "reasons": [],
    "visual": [
     {
      "name": "Full viewport",
@@ -1569,25 +1427,19 @@
      "name": "Blank canvas",
      "pass": true,
      "skipped": false,
-     "detail": "contrast range 180 (mean 35)"
-    },
-    {
-     "name": "Grain / flicker",
-     "pass": true,
-     "skipped": false,
-     "detail": "mean frame-to-frame difference 0.00 of 255 (limit 4)"
+     "detail": "contrast range 174 (mean 124)"
     },
     {
      "name": "Text legibility (WCAG AA)",
      "pass": true,
      "skipped": false,
-     "detail": "17 text items checked, all pass AA"
+     "detail": "20 text items checked, all pass AA"
     },
     {
      "name": "Layout (overflow, 44 px taps, notch/home bar)",
-     "pass": false,
+     "pass": true,
      "skipped": false,
-     "detail": "1 issue(s): <input>Relief exaggeratio tap target 96x16 (< 44)"
+     "detail": "19 elements checked"
     },
     {
      "name": "Readouts (NaN / undefined / empty)",
@@ -1602,12 +1454,12 @@
    "suite": "quick",
    "name": "Globe Venus",
    "kind": "perf",
-   "p50Ms": 233.32400000000052,
-   "avgMs": 250,
-   "p95Ms": 266.6759999999995,
-   "avgFps": 4,
-   "frames": 2,
-   "drawsPerSec": 0.25,
+   "p50Ms": 150,
+   "avgMs": 151.27692307692305,
+   "p95Ms": 183.5,
+   "avgFps": 6.610393572663481,
+   "frames": 52,
+   "drawsPerSec": 6.4672594987873895,
    "level": "green",
    "reasons": [],
    "visual": [
@@ -1621,25 +1473,19 @@
      "name": "Blank canvas",
      "pass": true,
      "skipped": false,
-     "detail": "contrast range 191 (mean 39)"
-    },
-    {
-     "name": "Grain / flicker",
-     "pass": true,
-     "skipped": false,
-     "detail": "mean frame-to-frame difference 0.00 of 255 (limit 4)"
+     "detail": "contrast range 187 (mean 108)"
     },
     {
      "name": "Text legibility (WCAG AA)",
      "pass": true,
      "skipped": false,
-     "detail": "15 text items checked, all pass AA"
+     "detail": "17 text items checked, all pass AA"
     },
     {
      "name": "Layout (overflow, 44 px taps, notch/home bar)",
      "pass": true,
      "skipped": false,
-     "detail": "20 elements checked"
+     "detail": "18 elements checked"
     },
     {
      "name": "Readouts (NaN / undefined / empty)",
@@ -1654,17 +1500,14 @@
    "suite": "quick",
    "name": "Conditions card (Mars)",
    "kind": "perf",
-   "p50Ms": 316.7000000000007,
-   "avgMs": 328.45416666666665,
-   "p95Ms": 433.3000000000002,
-   "avgFps": 3.044564817516396,
-   "frames": 24,
-   "drawsPerSec": 2.9073993312985476,
-   "level": "amber",
-   "reasons": [
-    "Text legibility (WCAG AA): 2 of 36 text items below AA; worst: \"Conditions\" 3.9:1 (20px), \"TYPICAL\" 4.4:1 (10px)",
-    "Layout (overflow, 44 px taps, notch/home bar): 2 issue(s): <button.v-grab>Close details tap target 393x4 (< 44); <input>Scrub time within  tap target 353x28 (< 44)"
-   ],
+   "p50Ms": 233.30000000000018,
+   "avgMs": 245.94848484848487,
+   "p95Ms": 283.40000000000055,
+   "avgFps": 4.06589209368801,
+   "frames": 33,
+   "drawsPerSec": 3.932363350373836,
+   "level": "green",
+   "reasons": [],
    "visual": [
     {
      "name": "Full viewport",
@@ -1676,25 +1519,25 @@
      "name": "Blank canvas",
      "pass": true,
      "skipped": false,
-     "detail": "contrast range 61 (mean 17)"
+     "detail": "contrast range 69 (mean 17)"
     },
     {
      "name": "Grain / flicker",
      "pass": true,
      "skipped": false,
-     "detail": "mean frame-to-frame difference 0.63 of 255 (limit 4)"
+     "detail": "mean frame-to-frame difference 0.67 of 255 (limit 6)"
     },
     {
      "name": "Text legibility (WCAG AA)",
-     "pass": false,
+     "pass": true,
      "skipped": false,
-     "detail": "2 of 36 text items below AA; worst: \"Conditions\" 3.9:1 (20px), \"TYPICAL\" 4.4:1 (10px)"
+     "detail": "34 text items checked, all pass AA"
     },
     {
      "name": "Layout (overflow, 44 px taps, notch/home bar)",
-     "pass": false,
+     "pass": true,
      "skipped": false,
-     "detail": "2 issue(s): <button.v-grab>Close details tap target 393x4 (< 44); <input>Scrub time within  tap target 353x28 (< 44)"
+     "detail": "11 elements checked"
     },
     {
      "name": "Readouts (NaN / undefined / empty)",
@@ -1709,12 +1552,12 @@
    "suite": "leak",
    "name": "Drift idle (leak check)",
    "kind": "leak",
-   "p50Ms": 499.89999999999964,
-   "avgMs": 385.16666666666674,
-   "p95Ms": 566.7000000000003,
-   "avgFps": 2.596278667243617,
+   "p50Ms": 383.3000000000002,
+   "avgMs": 562.4750000000001,
+   "p95Ms": 833.3000000000002,
+   "avgFps": 1.7778567936352723,
    "frames": 0,
-   "drawsPerSec": 2.4519152182207034,
+   "drawsPerSec": 1.3049719431035405,
    "level": "green",
    "reasons": [],
    "visual": [
@@ -1722,7 +1565,29 @@
      "name": "Leak check (leave and re-enter twice)",
      "pass": true,
      "skipped": false,
-     "detail": "stable (textures 11, buffers 18, programs 4, global listeners 11)"
+     "detail": "stable (textures 13, buffers 18, programs 4, global listeners 11)"
+    }
+   ],
+   "errors": []
+  },
+  "leak/g:leak": {
+   "suite": "leak",
+   "name": "Globe Jupiter live (leak check)",
+   "kind": "leak",
+   "p50Ms": 766.7000000000003,
+   "avgMs": 788.8666666666668,
+   "p95Ms": 849.9000000000001,
+   "avgFps": 1.267641342009634,
+   "frames": 0,
+   "drawsPerSec": 0.9883376161295485,
+   "level": "green",
+   "reasons": [],
+   "visual": [
+    {
+     "name": "Leak check (leave and re-enter twice)",
+     "pass": true,
+     "skipped": false,
+     "detail": "stable (textures 6, buffers 50, programs 7, global listeners 10)"
     }
    ],
    "errors": []
@@ -1737,16 +1602,58 @@
    "avgFps": 0,
    "frames": 0,
    "drawsPerSec": 0,
-   "level": "red",
-   "reasons": [
-    "Leak check (leave and re-enter twice): grew on the second return: Texture 15→19, Framebuffer 11→14"
-   ],
+   "level": "green",
+   "reasons": [],
    "visual": [
     {
      "name": "Leak check (leave and re-enter twice)",
-     "pass": false,
+     "pass": true,
      "skipped": false,
-     "detail": "grew on the second return: Texture 15→19, Framebuffer 11→14"
+     "detail": "stable (textures 11, buffers 17, programs 4, global listeners 10)"
+    }
+   ],
+   "errors": []
+  },
+  "leak/k:leak": {
+   "suite": "leak",
+   "name": "Station night with lightning (leak check)",
+   "kind": "leak",
+   "p50Ms": null,
+   "avgMs": null,
+   "p95Ms": null,
+   "avgFps": 0,
+   "frames": 0,
+   "drawsPerSec": 0,
+   "level": "green",
+   "reasons": [],
+   "visual": [
+    {
+     "name": "Leak check (leave and re-enter twice)",
+     "pass": true,
+     "skipped": false,
+     "detail": "stable (textures 11, buffers 17, programs 4, global listeners 10)"
+    }
+   ],
+   "errors": []
+  },
+  "leak/f:leak": {
+   "suite": "leak",
+   "name": "Home screen idle (leak check)",
+   "kind": "leak",
+   "p50Ms": null,
+   "avgMs": null,
+   "p95Ms": null,
+   "avgFps": 0,
+   "frames": 0,
+   "drawsPerSec": 0,
+   "level": "green",
+   "reasons": [],
+   "visual": [
+    {
+     "name": "Leak check (leave and re-enter twice)",
+     "pass": true,
+     "skipped": false,
+     "detail": "stable (textures 0, buffers 0, programs 0, global listeners 5)"
     }
    ],
    "errors": []
@@ -1755,12 +1662,12 @@
    "suite": "leak",
    "name": "Mars Jezero day (leak check)",
    "kind": "leak",
-   "p50Ms": 283.3000000000002,
-   "avgMs": 293.32,
-   "p95Ms": 383.2999999999997,
-   "avgFps": 3.4092458748124916,
+   "p50Ms": 250,
+   "avgMs": 248.4818181818182,
+   "p95Ms": 283.3000000000002,
+   "avgFps": 4.024439322430761,
    "frames": 0,
-   "drawsPerSec": 3.141690229343387,
+   "drawsPerSec": 3.65217968724129,
    "level": "green",
    "reasons": [],
    "visual": [
@@ -1773,16 +1680,38 @@
    ],
    "errors": []
   },
+  "leak/now:leak": {
+   "suite": "leak",
+   "name": "Right now (leak check)",
+   "kind": "leak",
+   "p50Ms": null,
+   "avgMs": null,
+   "p95Ms": null,
+   "avgFps": 0,
+   "frames": 0,
+   "drawsPerSec": 0,
+   "level": "green",
+   "reasons": [],
+   "visual": [
+    {
+     "name": "Leak check (leave and re-enter twice)",
+     "pass": true,
+     "skipped": false,
+     "detail": "stable (textures 0, buffers 0, programs 0, global listeners 5)"
+    }
+   ],
+   "errors": []
+  },
   "leak/globe-mars:leak": {
    "suite": "leak",
    "name": "Globe Mars (leak check)",
    "kind": "leak",
-   "p50Ms": 250,
-   "avgMs": 250.01999999999998,
-   "p95Ms": 250.03999999999996,
-   "avgFps": 3.9996800255979523,
+   "p50Ms": null,
+   "avgMs": null,
+   "p95Ms": null,
+   "avgFps": 0,
    "frames": 0,
-   "drawsPerSec": 0.6411078343374293,
+   "drawsPerSec": 0,
    "level": "green",
    "reasons": [],
    "visual": [
@@ -1791,6 +1720,50 @@
      "pass": true,
      "skipped": false,
      "detail": "stable (textures 6, buffers 14, programs 4, global listeners 10)"
+    }
+   ],
+   "errors": []
+  },
+  "leak/globe-moon:leak": {
+   "suite": "leak",
+   "name": "Globe Moon (leak check)",
+   "kind": "leak",
+   "p50Ms": null,
+   "avgMs": null,
+   "p95Ms": null,
+   "avgFps": 0,
+   "frames": 0,
+   "drawsPerSec": 0,
+   "level": "green",
+   "reasons": [],
+   "visual": [
+    {
+     "name": "Leak check (leave and re-enter twice)",
+     "pass": true,
+     "skipped": false,
+     "detail": "stable (textures 6, buffers 10, programs 3, global listeners 10)"
+    }
+   ],
+   "errors": []
+  },
+  "leak/conditions:leak": {
+   "suite": "leak",
+   "name": "Conditions card (Mars) (leak check)",
+   "kind": "leak",
+   "p50Ms": 249.9000000000001,
+   "avgMs": 268.5,
+   "p95Ms": 366.5999999999999,
+   "avgFps": 3.7243947858473,
+   "frames": 0,
+   "drawsPerSec": 2.9477269749768933,
+   "level": "green",
+   "reasons": [],
+   "visual": [
+    {
+     "name": "Leak check (leave and re-enter twice)",
+     "pass": true,
+     "skipped": false,
+     "detail": "stable (textures 5, buffers 26, programs 5, global listeners 13)"
     }
    ],
    "errors": []

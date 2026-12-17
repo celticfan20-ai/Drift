@@ -5,7 +5,7 @@ import { IceParticles } from './particles.js'
 import { STATIONS, SUN_DEG_PER_SEC, SUN_START_DEG } from '../jupiter.js'
 import { sunAtSite } from '../../../lib/astro/site.js'
 import { now as astroNow } from '../../../lib/astro/clock.js'
-import { startLoop, pixelCap, isSaver, getFpsCap, getPowerMode } from '../../../lib/perf/power.js'
+import { startLoop, pixelCap, isSaver, isLow, getFpsCap, getPowerMode } from '../../../lib/perf/power.js'
 import { probe } from '../../../lib/perf/probe.js'
 import { makeNoiseTextures, makeBlueNoise } from './noiseTex.js'
 
@@ -99,7 +99,7 @@ export class JupiterScene {
     })
     this.uniforms.uShadowTex.value = this.shadowRT.texture
     this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)
-    this.tier = debug.tier ?? (isSaver() ? 2 : 1)
+    this.tier = debug.tier ?? (isSaver() || isLow() ? 2 : 1)
     this._touched = performance.now() // last time the user did anything (drives the idle cloud rate)
     this._cloudFrame = 0
     this.water = false
@@ -699,7 +699,7 @@ export class JupiterScene {
   // (about 85% GPU load at 1.5x / tier 0 measured on an iPhone, enough to run hot). "Smooth 60"
   // (plugged in) allows 1.5x and tier 0; Battery saver is lower still.
   _prBase() { return getPowerMode() === '60' ? 1.5 : 1.25 }
-  _minTier() { return isSaver() ? 2 : getPowerMode() === '60' ? 0 : 1 }
+  _minTier() { return isSaver() || isLow() ? 2 : getPowerMode() === '60' ? 0 : 1 }
 
   _renderInfo() {
     const c = this.uniforms.uCRes.value

@@ -103,7 +103,7 @@ export class PanoramaViewer {
     this.place = place
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' })
     this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace // the image is already display-referred
-    this.pixelRatio = pixelCap(1.75)
+    this.pixelRatio = pixelCap(1.35)
     this.renderer.setPixelRatio(this.pixelRatio)
 
     this.fovMin = 28 * DEG

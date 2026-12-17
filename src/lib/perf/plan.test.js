@@ -25,7 +25,7 @@ describe('buildSteps', () => {
   })
   it('everything chains smoke, full, heat and 4 A/B variants on the heaviest scene', () => {
     const s = buildSteps('everything', T)
-    expect(s.filter((x) => x.kind === 'heat')).toHaveLength(1)
+    expect(s.filter((x) => x.kind === 'heat').length).toBeGreaterThanOrEqual(1) // heaviest + Station idle + live Jupiter globe when present
     expect(s.filter((x) => x.kind === 'ab').map((x) => x.variant)).toEqual(AB_VARIANTS.map((v) => v.id))
     expect(s.find((x) => x.kind === 'heat').testId).toBe('a')
     expect(planSeconds(s) / 60).toBeGreaterThan(8)
@@ -35,6 +35,7 @@ describe('buildSteps', () => {
   })
   it('heat length is configurable', () => {
     expect(buildSteps('heat', T, { heatMin: 5 })[0].sec).toBe(300)
+    expect(buildSteps('heat', T, { heatTest: 'a' })).toHaveLength(1)
     expect(buildSteps('heat', T)[0].sec).toBe(600)
   })
 })

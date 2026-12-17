@@ -4,9 +4,11 @@ import { probe } from './probe.js'
 // Power settings and the one frame loop every WebGL scene uses.
 //  - mode '30'    : default. Scenes render at 30 fps (nearly everything changes slowly).
 //  - mode '60'    : "Smooth 60", for when the phone is plugged in.
+//  - mode 'low'   : 24 fps, pixel ratio capped at 1.15, scenes start on their lower cloud tiers (about 0.7x the GPU work of '30').
 //  - mode 'saver' : battery saver. 20 fps, lower cloud resolution/steps, lower pixel ratio.
 const KEY = 'drift.power'
-const FPS = { saver: 20, 30: 30, 60: 60 }
+const FPS = { saver: 20, low: 24, 30: 30, 60: 60 }
+// Default is '30' (Medium). '60' is opt-in only: nothing in the app ever switches to it on its own.
 let mode = '30'
 try { const v = localStorage.getItem(KEY); if (v && FPS[v]) mode = v } catch { /* private mode */ }
 // ?power=60|30|saver for tests and debugging (not stored)
@@ -15,6 +17,7 @@ const subs = new Set()
 
 export const getPowerMode = () => mode
 export const isSaver = () => mode === 'saver'
+export const isLow = () => mode === 'low'
 export const getFpsCap = () => FPS[mode]
 export function setPowerMode(m) {
   if (!FPS[m]) return
@@ -25,7 +28,7 @@ export function setPowerMode(m) {
 export const usePowerMode = () => useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f) }, getPowerMode, getPowerMode)
 
 /** Max device-pixel ratio for a 3D canvas: about 1.5-2x is plenty; the UI around it stays sharp. */
-export const pixelCap = (base = 1.5) => Math.min(window.devicePixelRatio || 1, isSaver() ? Math.min(base, 1.1) : base)
+export const pixelCap = (base = 1.5) => Math.min(window.devicePixelRatio || 1, isSaver() ? Math.min(base, 1.1) : isLow() ? Math.min(base, 1.15) : base)
 
 const hiddenSubs = new Set()
 /** cb(hidden:boolean) on visibilitychange / pagehide / pageshow. Returns an unsubscribe. */

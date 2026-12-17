@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { STARS } from '../../lib/astro/stars.data.js'
-import { startLoop, getFpsCap, isSaver, pixelCap } from '../../lib/perf/power.js'
+import { startLoop, getFpsCap, isSaver, isLow, pixelCap } from '../../lib/perf/power.js'
+import { probe } from '../../lib/perf/probe.js'
 import { now as clockNow } from '../../lib/astro/clock.js'
 import { stationSky, horizonDipDeg } from '../../lib/astro/station.js'
 import { sceneFrame } from '../globe/geo.js'
@@ -98,7 +99,7 @@ export class StationScene {
     if (this.puff) this._buildPuffs()
 
     this.timeScale = debug.speed ?? 8
-    this.scale = debug.scale ?? (this.puff ? (isSaver() ? 0.7 : 1.0) : isSaver() ? 0.4 : 0.5)
+    this.scale = debug.scale ?? (this.puff ? (isSaver() ? 0.7 : isLow() ? 0.75 : 1.0) : isSaver() ? 0.4 : 0.5)
     this.cur = null
     this.look = { yaw: 0, pitch: 0, ty: 0, tp: 0, drag: false, last: 0 }
     this.heading = 0 // degrees, follows the Sun slowly
@@ -128,13 +129,13 @@ export class StationScene {
     const target = 1000 / this._fps()
     this._slow = dtMs > target * 1.45 ? (this._slow || 0) + 1 : Math.max(0, (this._slow || 0) - 1)
     this._fast = dtMs < target * 1.12 ? (this._fast || 0) + 1 : 0
-    const maxS = this.puff ? (isSaver() ? 0.8 : 1.0) : isSaver() ? 0.42 : 0.55
+    const maxS = this.puff ? (isSaver() ? 0.8 : isLow() ? 0.85 : 1.0) : isSaver() ? 0.42 : 0.55
     if (this._slow > 12 && this.scale > 0.3) { this.scale = Math.max(0.3, this.scale * 0.9); this._slow = 0; this.resize() }
     else if (this._fast > 240 && this.scale < maxS) { this.scale = Math.min(maxS, this.scale * 1.06); this._fast = 0; this.resize() }
   }
 
   _buildPuffs() {
-    const list = buildPuffs(this.comp, this.site.altKm, isSaver() ? 0.6 : 1)
+    const list = buildPuffs(this.comp, this.site.altKm, isSaver() ? 0.6 : isLow() ? 0.75 : 1)
     this.atlas = bakePuffAtlas(this.renderer)
     this.U.uAtlas = { value: this.atlas.texture }
     const P = packPuffs(list)
@@ -178,15 +179,16 @@ export class StationScene {
     const L = this.look
     let id = null, x0 = 0, y0 = 0, y1 = 0, p1 = 0
     c.style.touchAction = 'none'
-    c.addEventListener('pointerdown', (e) => { id = e.pointerId; x0 = e.clientX; y0 = e.clientY; y1 = L.ty; p1 = L.tp; L.drag = true; try { c.setPointerCapture(id) } catch { /* ignore */ } })
-    c.addEventListener('pointermove', (e) => {
+    this._pd = (e) => { id = e.pointerId; x0 = e.clientX; y0 = e.clientY; y1 = L.ty; p1 = L.tp; L.drag = true; try { c.setPointerCapture(id) } catch { /* ignore */ } }
+    this._pm = (e) => {
       if (!L.drag || e.pointerId !== id) return
       const k = this.fov / c.clientHeight // degrees per CSS pixel at this field of view
       L.ty = clamp(y1 - (e.clientX - x0) * k * 0.9, -30, 30)
       L.tp = clamp(p1 + (e.clientY - y0) * k * 0.9, -20, 25)
-    })
-    const up = () => { L.drag = false; L.last = performance.now() }
-    c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up)
+    }
+    this._pu = () => { L.drag = false; L.last = performance.now() }
+    c.addEventListener('pointerdown', this._pd); c.addEventListener('pointermove', this._pm)
+    c.addEventListener('pointerup', this._pu); c.addEventListener('pointercancel', this._pu)
     this._onResize = () => this.resize()
     window.addEventListener('resize', this._onResize)
   }
@@ -205,7 +207,7 @@ export class StationScene {
     if (this.cur && this.cur.width === w && this.cur.height === h) return
     for (const r of [this.cur, ...(this.hist || [])]) r?.dispose()
     const mk = () => new THREE.WebGLRenderTarget(w, h, { count: 2, type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false })
-    this.cur = mk(); this.hist = [mk(), mk()]; this.hi = 0
+    this.cur = mk(); this.hist = this.puff ? [] : [mk(), mk()]; this.hi = 0 // the puff path has no history buffers
     this.reset = 4
     this.P.uTexel.value.set(1 / w, 1 / h)
     this.A.uTexel.value.set(1 / w, 1 / h)
@@ -393,6 +395,7 @@ export class StationScene {
 
   /** One simulation + render step. `dtMs` is the time since the last drawn frame. */
   _frame(t, force = false) {
+    if (this.disposed) return
     const t0 = performance.now()
     const dtMs = this._lastT ? Math.min(100, t - this._lastT) : 33
     this._lastT = t
@@ -401,7 +404,9 @@ export class StationScene {
     this.frames++
     this._adapt(dtMs)
     if (this.look.drag || this._flashing || this.dimAmt < 0) this._activeAt = performance.now()
-    this._calm = performance.now() - (this._activeAt ?? 0) > 8000 && this.frames > 120
+    const calm = performance.now() - (this._activeAt ?? 0) > 8000 && this.frames > 120
+    if (calm !== this._calm) probe.idle(calm) // tell the perf lab this slowdown is on purpose
+    this._calm = calm
     const U = this.U, A = this.A
     // cloud time: advances faster than real time (real winds would look frozen over minutes); the sleep timer slows it
     const dtc = (dtMs / 1000) * this.timeScale * (1 - 0.8 * this.dimAmt)
@@ -482,9 +487,19 @@ export class StationScene {
   }
 
   dispose() {
-    this.stop?.()
+    if (this.disposed) return
+    this.disposed = true
+    this.stop?.(); this.stop = null
     window.removeEventListener('resize', this._onResize)
-    for (const r of [this.cur, ...(this.hist || [])]) r?.dispose(); this.noise?.dispose(); this.blue?.dispose(); this.matA.dispose(); this.matB.dispose(); this.matC.dispose(); this.starMat.dispose(); this.stars.geometry.dispose(); this.puffMesh?.geometry.dispose(); this.atlas?.dispose(); this.puffMat?.dispose()
+    const c = this.canvas
+    c.removeEventListener('pointerdown', this._pd); c.removeEventListener('pointermove', this._pm)
+    c.removeEventListener('pointerup', this._pu); c.removeEventListener('pointercancel', this._pu)
+    for (const r of [this.cur, ...(this.hist || [])]) r?.dispose()
+    this.cur = null; this.hist = []
+    this.noise?.dispose(); this.blue?.dispose(); this.atlas?.dispose()
+    for (const m of [this.matA, this.matB, this.matC, this.starMat, this.puffMat]) m?.dispose()
+    this.quad.geometry.dispose(); this.stars.geometry.dispose(); this.puffMesh?.geometry.dispose()
     this.renderer.dispose()
+    this.renderer.forceContextLoss() // iOS keeps only a few WebGL contexts: free this one now
   }
 }

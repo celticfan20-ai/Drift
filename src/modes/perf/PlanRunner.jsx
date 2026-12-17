@@ -13,6 +13,7 @@ import './perf.css'
 // (or goes back to /perf with the finished report). Stop still produces a report.
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 let done = false
+const READY_MAX = 75 // seconds to wait for a scene that reports readiness
 
 async function readBattery() {
   try { const b = await navigator.getBattery?.(); return b ? { level: Math.round(b.level * 100), charging: b.charging } : null } catch { return null }
@@ -24,6 +25,9 @@ async function leakCycles(rec) {
   for (let i = 0; i < 2; i++) {
     navigate('/'); await sleep(1500)
     navigate(back); await sleep(3000)
+    // textures keep arriving for a while on a slow device: take the reading once the count has stopped moving (up to 10 s more)
+    let prev = -1
+    for (let k = 0; k < 20; k++) { const n = rec.inst.snapshot().gl.live?.Texture; if (n === prev) break; prev = n; await sleep(500) }
     snaps.push(rec.inst.snapshot().gl)
     snaps[i].listeners = rec.inst.snapshot().listeners
   }
@@ -34,7 +38,10 @@ async function finishStep(plan, step, rec, reason) {
   if (done) return
   done = true
   const t = testById(step.testId)
-  const sum = rec ? rec.summary(Math.max(1, rec.elapsed())) : {}
+  rec?.freeze() // numbers cover the measuring window only; the checks below never count
+  const sum = rec ? rec.summary(Math.max(1, rec.frozen ?? rec.elapsed())) : {}
+  sum.onDemand = t.budget?.fps === 0 && (sum.drawsPerSec || 0) < 5 // draws only when something changes
+  if (rec && t.readyWhen) sum.ready = rec.readyAt ?? null
   let visual = []
   try {
     if (step.kind === 'leak' && reason === 'done') visual = await leakCycles(rec)
@@ -49,7 +56,7 @@ async function finishStep(plan, step, rec, reason) {
   res.verdict = verdict(res, t.budget, { ci: !!plan.ci })
   const p = loadPlan() || plan
   p.results[stepKey(step)] = res
-  probe.rec = null; probe.autoPan = false
+  probe.rec = null; probe.autoPan = false; probe.autoZoom = false
   try { await t.teardown?.({}) } catch { /* ignore */ }
   rec?.dispose()
   if (reason === 'stopped') { p.status = 'stopped'; p.stopped = true } else { p.idx += 1; if (p.idx >= p.steps.length) p.status = 'done' }
@@ -73,7 +80,10 @@ export default function PlanRunner() {
     savePlan(plan)
     const rec = new Recorder({ sliceSec: step.kind === 'heat' ? 5 : 30 })
     probe.rec = rec // attached during render so the scene's first frame is seen
-    probe.autoPan = !!testById(step.testId)?.pan
+    const tt = testById(step.testId)
+    const scripted = step.kind !== 'leak' // a leak check must see the same state on every visit: the scripted drag would load different map tiles each time
+    probe.autoPan = scripted && (!!tt?.pan || tt?.script === 'globe')
+    probe.autoZoom = scripted && tt?.script === 'globe'
     return { plan, step, rec }
   })
   const label = useRef(null)
@@ -83,7 +93,7 @@ export default function PlanRunner() {
     if (interrupted) { finishStep(plan, step, null, 'interrupted'); return }
     const t = testById(step.testId)
     const t0 = performance.now()
-    let measured = false, setupDone = false, thumbsDone = false, ended = false
+    let measured = false, setupDone = false, thumbsDone = false, ended = false, readyOk = !t.readyWhen || !!plan.ci, frozenAt = 0, nudged = false
     let lock = null
     const keepAwake = async () => { try { lock = await navigator.wakeLock?.request('screen') } catch { /* not allowed */ } }
     keepAwake()
@@ -99,6 +109,15 @@ export default function PlanRunner() {
     const id = setInterval(() => {
       if (done || ended) return
       const el = (performance.now() - t0) / 1000
+      // a scene that needs time to get going (the lab's atmosphere precompute) is not measured until it is ready
+      if (!measured && el >= step.warm && t.readyWhen && !readyOk) {
+        let ok = false
+        try { ok = !!t.readyWhen() } catch { /* not ready */ }
+        if (ok || el >= READY_MAX) { readyOk = true; rec.readyAt = ok ? Math.round(el) : null; rec.setInfo({ readyAfterSec: ok ? Math.round(el) : null, neverReady: !ok }) } else {
+          if (label.current) label.current.textContent = `${plan.idx + 1}/${plan.steps.length} · waiting for ${t.name} to get ready`
+          return
+        }
+      }
       if (!measured && el >= step.warm) { measured = true; rec.resetMetrics() }
       const m = measured ? rec.elapsed() : 0
       const left = timeLeft(plan.steps, plan.idx, measured ? m + step.warm : el)
@@ -106,12 +125,20 @@ export default function PlanRunner() {
       if (!measured) return
       if (!setupDone && m >= 1.5) { setupDone = true; try { t.setup?.({ click }) } catch { /* the test's problem, shown as no-op */ } }
       if (measured && m >= 0.5) { try { t.run?.({ click, elapsed: m, rec }) } catch { /* ignore */ } }
-      if (!thumbsDone && m >= Math.max(step.sec - 2, step.sec * 0.5)) {
+      if (isStill(t) && !nudged && m >= step.sec * 0.4) {
+        // on-demand scene: poke it a few times inside the window so there are real draws to time (cost per draw)
+        nudged = true
+        for (const d of [0, 300, 600]) setTimeout(() => window.dispatchEvent(new Event('resize')), d)
+      }
+      if (m >= step.sec && !thumbsDone) {
+        // measure first, then check: freeze the numbers, and only then read frames back for the visual detectors
         thumbsDone = true
+        rec.freeze()
+        frozenAt = performance.now()
         rec.requestThumbs(3)
         if (isStill(t)) { window.dispatchEvent(new Event('resize')); setTimeout(() => window.dispatchEvent(new Event('resize')), 250); setTimeout(() => window.dispatchEvent(new Event('resize')), 500) }
       }
-      if (m >= step.sec) { ended = true; clearInterval(id); finishStep(plan, step, rec, 'done') }
+      if (thumbsDone && (performance.now() - frozenAt > 1500 || rec.rawThumbs.length >= 3)) { ended = true; clearInterval(id); finishStep(plan, step, rec, 'done') }
     }, 250)
     return () => { clearInterval(id); document.removeEventListener('visibilitychange', onVis); lock?.release?.() }
   }, [ctx])

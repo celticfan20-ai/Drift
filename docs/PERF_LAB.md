@@ -6,11 +6,11 @@
 
 | Button | What it does | Time |
 |---|---|---|
-| **Test everything** | Smoke (3 s a route) → Full (10 s a scene) → leak checks → 5 min heat soak on the heaviest scene → tier A/B (4 × 60 s) | ~20-25 min |
+| **Test everything** | Smoke (3 s a route) → Full (10 s a scene) → leak checks → 5 min heat soaks on the heaviest scene, Station idle and the live Jupiter globe → tier A/B (4 × 60 s) | ~20-25 min |
 | Quick | the tests flagged `quick: true`, 8 s each | ~3 min |
 | Full | every registered test, 20 s each, plus leak checks | ~12+ min |
-| Heat | one soak of 5 / 10 / 15 min on a scene you choose (default: the heaviest) | 10 min |
-| Tier A/B | the heaviest scene at high / medium / low / battery saver, 60 s each | ~5 min |
+| Heat | soaks of 5 / 10 / 15 min on a scene you choose, or by default three: Drift idle (the heaviest), Station idle and Globe Jupiter live | 10 min each |
+| Tier A/B | the heaviest scene at high (60 fps, opt-in only) / medium (30, the default) / low (24 fps, lower resolution and fewer steps) / battery saver (20), 60 s each | ~5 min |
 | Smoke | every distinct route, 5 s each, only errors + visual failures matter | ~4 min |
 
 Before a run the lab asks you to **leave the phone alone, unplugged** and keeps the screen awake (Wake Lock). The pill in the corner shows step, time left and **Stop**; a stopped run still gives a report. `?autorun=everything|quick|full|heat|smoke` starts a suite without the confirmation (add `&ci=1` for the short CI timings).
@@ -82,3 +82,13 @@ Writes `docs/perf/latest.json` and `docs/perf/latest.md`. Exit code is non-zero 
 ## What it cannot measure on iPhone
 
 Battery level/charging and thermal state (Safari has no Battery or thermal API, so the report says "not available"), GPU milliseconds (`EXT_disjoint_timer_query` is normally absent in Safari), JS heap (`performance.memory` is Chrome-only; WebGL texture memory is an estimate from the calls the app makes), real WebGL memory use, and Low Power Mode (guessed from the rAF rate). Heat is therefore judged from sustained fps loss and the relative heat-risk estimate; for real temperature use the "how warm is the phone" readings in the legacy single-test section.
+
+
+## Measuring rules (added after the first real-iPhone run)
+* **Measure first, check after.** The frame numbers cover the measuring window only. At the end the recorder is frozen, then the 32x32 readbacks for the visual checks are taken, so the lab's own readbacks never count as slow frames.
+* **Intentional idle is not slow.** A scene that throttles itself on purpose calls `probe.idle(true)` (Station does after 8 s of calm: 15 fps). Idle frames are left out of frame times and the 1% low, and reported as `idleFrames`.
+* **On-demand scenes** (budget `fps: 0` and under 5 draws a second: static Globe, Home, Conditions, Now) report `on-demand` with the number of draws and the cost per draw (`ms/draw` average and 95th percentile) instead of fps. 0 fps is a pass. Scenes with a continuous loop but a zero fps budget (Jupiter still view, Mars views) still get a 1% low check of 20 fps.
+* **Globe tests are scripted.** Every Globe test (`script: 'globe'`) runs a slow automatic drag, tilt and zoom in and out (`probe.autoPan`, `probe.autoZoom`), so it measures the moving globe a finger would see, not the idle 4 Hz redraw. Live Jupiter runs at 600x. A static Globe Mars test (`globe-mars-still`) measures cost per draw.
+* **Texture memory budget**: amber above 60 MB estimated (`TEX_BUDGET_MB` in `plan.js`).
+* **Ready gate**: a test with `readyWhen` (the Drift lab, whose atmosphere precompute takes a while) is not measured until the scene says it is ready (up to 75 s; then it is measured anyway and flagged "never ready"). The Drift lab uses `?sun=30` so the picture is not a night-time black. It is skipped in headless CI (`skipCi`), where the software renderer blocks the page for minutes.
+* **Leak checks** now cover Drift idle, Globe Jupiter live, Globe Mars and Moon, Station day and night, Home, Now, Mars Jezero and the Conditions card.

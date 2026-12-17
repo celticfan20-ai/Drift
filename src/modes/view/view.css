@@ -35,10 +35,11 @@
 
 /* bottom sheet */
 .v-sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--glass-strong); border-width: 1px 0 0; border-radius: var(--r-3) var(--r-3) 0 0; padding-bottom: calc(var(--safe-bottom) + var(--sp-3)); max-height: 70vh; display: flex; flex-direction: column; transition: opacity var(--dur-3) var(--ease); }
-.v-grab { height: 28px; width: 100%; display: grid; place-items: center; touch-action: none; }
+.v-grab { position: relative; height: 28px; width: 100%; display: grid; place-items: center; touch-action: none; }
+.v-grab::after { content: ''; position: absolute; left: 0; right: 0; top: -22px; bottom: -18px; } /* hit slop: 44 px tall, the handle looks the same */
 .v-grab-bar { width: 40px; height: 4px; border-radius: 2px; background: var(--text-3); opacity: 0.7; }
 .v-scrub { padding: 0 var(--gutter) var(--sp-1); }
-.v-scrub input[type=range], .warm input { -webkit-appearance: none; appearance: none; width: 100%; height: 28px; background: transparent; }
+.v-scrub input[type=range], .warm input { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin: -8px 0; background: transparent; } /* 44 px hit area; the 2 px track and 20 px thumb are unchanged */
 .v-scrub input[type=range]::-webkit-slider-runnable-track { height: 2px; background: var(--hairline-strong); border-radius: 1px; }
 .v-scrub input[type=range]::-moz-range-track { height: 2px; background: var(--hairline-strong); }
 .v-scrub input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: -9px; border-radius: 50%; background: var(--accent); box-shadow: var(--glow); border: 0; }

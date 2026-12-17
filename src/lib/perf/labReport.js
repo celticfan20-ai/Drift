@@ -69,6 +69,7 @@ export function buildLabReport(plan, meta = {}, { prevRun = null, curRun = null 
   L.push('')
   L.push('== ALL CHECKS ==  (fps avg / 1% low / 0.1% low / p50 / p95 / p99 ms / long>50 / hitch>100)')
   for (const r of rs.filter((x) => x.kind === 'perf' || x.kind == null)) {
+    if (r.onDemand) { L.push(`${ICON[r.level]} ${r.name}: on-demand (draws only when something changes) · ${r.draws ?? 0} draws${r.drawMsAvg != null ? ` · ${f1(r.drawMsAvg)} ms/draw avg, ${f1(r.drawMsP95)} p95` : ' · 0 fps is a pass'}`); continue }
     L.push(`${ICON[r.level]} ${r.name}: ${f1(r.avgFps)} / ${f1(r.low1Fps)} / ${f1(r.low01Fps)} / ${f1(r.p50Ms)} / ${f1(r.p95Ms)} / ${f1(r.p99Ms)} / ${r.longFrames ?? 'n/a'} / ${r.hitches ?? 'n/a'} · draws ${f1(r.drawsPerSec)}/s ${sparkText(r.spark?.slice(0, 40))}`)
     const rn = r.render || {}
     if (rn.canvas) L.push(`        render: pixelRatio ${rn.pixelRatio} · canvas ${rn.canvas}${rn.tier != null ? ` · tier ${rn.tier}` : ''}${rn.fpsCap ? ` · cap ${rn.fpsCap}` : ''}`)

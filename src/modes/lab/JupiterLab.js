@@ -373,5 +373,6 @@ export class JupiterLab {
     this.composer.dispose()
     this.generator.dispose()
     this.renderer.dispose()
+    this.renderer.forceContextLoss()
   }
 }

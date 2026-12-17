@@ -15,7 +15,7 @@ export const NAV_SEC = 2 // page load + scene start, on top of warm-up and measu
 export const AB_VARIANTS = [
   { id: 'high', label: 'High (60 fps)', params: 'power=60', risk: 1.0 },
   { id: 'medium', label: 'Medium (30 fps)', params: 'power=30', risk: 0.5 },
-  { id: 'low', label: 'Low (30 fps, lowest scene tier)', params: 'power=30&tier=3', risk: 0.35 },
+  { id: 'low', label: 'Low (24 fps, lower resolution and steps)', params: 'power=low', risk: 0.35 },
   { id: 'saver', label: 'Battery saver', params: 'power=saver', risk: 0.25 },
 ]
 
@@ -37,6 +37,7 @@ const perfStep = (t, sec, warm, extra = {}) => ({ kind: 'perf', testId: t.id, se
  * Every test gets at least one step in "full"; "smoke" visits each distinct route once.
  */
 export function buildSteps(suite, tests, opts = {}) {
+  if (opts.ci) tests = tests.filter((t) => !t.skipCi) // the software renderer blocks the page for minutes on the lab's atmosphere precompute
   const k = opts.ci && suite === 'smoke' ? 0.4 : 1 // CI smoke is short; quick/leak keep real windows so frame times have enough frames to compare
   const s = (n) => Math.max(2, Math.round(n * k))
   const heavy = (opts.heatTest && tests.find((t) => t.id === opts.heatTest)) || heaviest(tests)
@@ -44,7 +45,9 @@ export function buildSteps(suite, tests, opts = {}) {
   const leakSteps = () => leakIds.map((id) => ({ kind: 'leak', testId: id, sec: 3, warm: 1 }))
   const smoke = (sec = 5, warm = 2) => uniqueByScene(tests).map((t) => perfStep(t, s(sec), s(warm), { smoke: true }))
   const full = (sec = 20) => tests.map((t) => perfStep(t, s(sec), s(3)))
-  const heat = (min) => (heavy ? [{ kind: 'heat', testId: heavy.id, sec: opts.ci ? 20 : min * 60, warm: 2 }] : [])
+  // heat soaks: the heaviest test (Drift idle) plus Station idle and the live Jupiter globe, unless one test is asked for
+  const soakIds = opts.heatTest ? [heavy?.id] : [heavy?.id, 'j', 'g'].filter((id, i, a) => id && a.indexOf(id) === i && tests.some((t) => t.id === id))
+  const heat = (min) => soakIds.map((id) => ({ kind: 'heat', testId: id, sec: opts.ci ? 20 : min * 60, warm: 2 }))
   const ab = () => (heavy ? AB_VARIANTS.map((v) => ({ kind: 'ab', testId: heavy.id, sec: opts.ci ? 8 : 60, warm: 3, variant: v.id })) : [])
   switch (suite) {
     case 'smoke': return smoke()
@@ -69,6 +72,7 @@ export const planSeconds = (steps) => timeLeft(steps, 0)
 export const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.max(0, Math.round(s % 60))).padStart(2, '0')}`
 
 // ---------- verdicts ----------
+export const TEX_BUDGET_MB = 60 // estimated texture memory above this is amber
 export const DEFAULT_BUDGET = { fps: 24, low1: 15 }
 /**
  * green / amber / red for one finished result, plus the reasons.
@@ -90,6 +94,10 @@ export function verdict(r, budget = DEFAULT_BUDGET, { ci = false } = {}) {
     if (budget.low1 > 0 && r.low1Fps < budget.low1) amber.push(`1% low ${r.low1Fps.toFixed(1)} fps (budget ${budget.low1})`)
     if (r.hitches > 2) amber.push(`${r.hitches} hitches >100 ms`)
   }
+  if (budget.fps === 0 && budget.low1 > 0 && !r.onDemand && r.frames > 30 && !ci && r.low1Fps < budget.low1) amber.push(`1% low ${r.low1Fps.toFixed(1)} fps (budget ${budget.low1})`)
+  if (r.onDemand && r.drawMsP95 > 50) amber.push(`a draw takes ${r.drawMsP95.toFixed(0)} ms (95th percentile)`)
+  if (r.lab?.gl?.texMB > TEX_BUDGET_MB) amber.push(`texture memory ~${Math.round(r.lab.gl.texMB)} MB (budget ${TEX_BUDGET_MB} MB)`)
+  if (r.render?.neverReady) amber.push('scene never reported ready: measured anyway')
   if (r.lab?.errors?.some((e) => e.kind === 'console.warn')) amber.push('console warnings')
   const badNet = (r.lab?.net || []).filter((n) => !n.status || n.status >= 400)
   if (badNet.length) amber.push(`${badNet.length} failed request(s): ${badNet[0].url}`)
