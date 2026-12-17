@@ -31,9 +31,9 @@ uniform vec3 uSun, uCam, uAtmo, uRim;
 uniform float uAmb, uBump, uHA, uTime, uDetail, uAtmoK, uPix;
 // Invented close-up cloud structure: warped fbm, squashed along y so the puffs stretch east-west with the flow.
 // Octaves fade out when their cells get smaller than ~2 pixels, so it never shimmers.
-float dtl(vec3 n, int oct) {
-  vec3 q = vec3(n.x, n.y * 1.7, n.z) * 120.0;
-  q += 1.1 * vec3(vn3(q * 0.5 + 3.1), vn3(q * 0.5 + 7.7), vn3(q * 0.5 + 1.3)) - 0.55;
+vec3 dbase(vec3 n) { return vec3(n.x, n.y * 1.7, n.z) * 120.0; }
+vec3 dwarp(vec3 q) { return 1.1 * vec3(vn3(q * 0.5 + 3.1), vn3(q * 0.5 + 7.7), vn3(q * 0.5 + 1.3)) - 0.55; }
+float dtlq(vec3 q, int oct) {                       // q is already warped
   float s = 0.0, w = 1.0, tw = 0.0, cell = 0.0100;
   for (int i = 0; i < 5; i++) {
     if (i >= oct) break;
@@ -65,15 +65,21 @@ void main() {
   float he = H(uv + vec2(tx.x, 0.0)) - H(uv - vec2(tx.x, 0.0));
   float hs = H(uv - vec2(0.0, tx.y)) - H(uv + vec2(0.0, tx.y));
   vec3 gradv = (he * east / cl + hs * north) * uBump;   // slope from the map height
-  float d0 = 0.0;
-  if (uDetail > 0.01) {
-    float d = dtl(n, 5);
+  float d0 = 0.0; vec3 wv = vec3(0.0);
+  bool useDet = uDetail > 0.01 && sd > -0.15;      // nothing to see of the fine detail on the night side
+  if (useDet) {
+    vec3 q0 = dbase(n);
+    wv = dwarp(q0);
+    float d = dtlq(q0 + wv, 5);
     d0 = d - 0.5;
-    // screen-space slope: step one and a bit pixels east and north on the sphere
-    float st = uPix * 1.1;
-    float de = dtl(normalize(n + east * st), 5);
-    float dn_ = dtl(normalize(n + north * st), 5);
-    gradv += ((de - d) * east + (dn_ - d) * north) * (HD / st) * uDetail * 1.5;
+    // slope from screen-space derivatives (one noise evaluation instead of three)
+    vec3 dpx = dFdx(vP), dpy = dFdy(vP);
+    vec3 r1 = cross(dpy, n), r2 = cross(n, dpx);
+    float det = dot(dpx, r1);
+    vec3 sg = sign(det) * (dFdx(d) * r1 + dFdy(d) * r2) / max(abs(det), 1e-20);
+    vec3 dg = sg * HD * uDetail * 1.5;
+    float dl = length(dg); if (dl > 1.3) dg *= 1.3 / dl;
+    gradv += dg;
     // puffs: cream and bright on top, tan-brown in the troughs
     vec3 hi = alb * 1.22 + vec3(0.05, 0.04, 0.03);
     vec3 lo = alb * vec3(0.62, 0.5, 0.4);
@@ -96,12 +102,13 @@ void main() {
     float slope = max(sd, 0.0) / tl;
     float stepA = clamp(uPix * 3.0, 0.00025, 0.0022);
     for (int i = 1; i <= 6; i++) {
+      if (useDet && i > 4) break;                  // close up each tap is dear and the steps are short anyway
       float a = float(i) * stepA;
       vec2 off = vec2(dir.x * a / (2.0 * PI * cl), -dir.y * a / PI);
       float hh = H(uv + off) * uHA;
-      if (uDetail > 0.01 && i <= 4) {
+      if (useDet && i <= 3) {
         vec3 pn = normalize(n + (east * dir.x + north * dir.y) * a);
-        hh += (dtl(pn, 2) - 0.5) * HD * 2.0 * uDetail;
+        hh += (dtlq(dbase(pn) + wv, 2) - 0.5) * HD * 2.0 * uDetail;
       }
       float over = hh - (h0 * uHA + d0 * HD * 2.0 * uDetail) - a * slope;
       shade = max(shade, smoothstep(0.0, max(0.0004, stepA * 0.7), over));
@@ -139,13 +146,15 @@ void main() {
   float h = texture2D(uHeight, q).r;
   float h2 = texture2D(uHeight, vec2(fract(uv.x * uScale + uSeed), clamp(uv.y * uScale * 0.5 + 0.2, 0.001, 0.999))).r;
   float m = smoothstep(uThr, uThr + 0.16, h * 0.75 + h2 * 0.35);
+  if (m < 0.01) discard;                               // most of a shell is empty: skip the rest of the work
   if (uClose > 0.01) { // close up: break the layer into fine puffs that drift with it (invented)
     vec3 pn = vec3(n.x, n.y * 2.4, n.z) * (60.0 + uSeed * 8.0);
     pn.x += shift * 40.0;
-    float pf = vn3(pn) * 0.65 + vn3(pn * 2.3 + 4.0) * 0.35;
-    m = mix(m, m * smoothstep(0.38, 0.72, pf) * 1.35, uClose);
+    float pf = vn3(pn);
+    m = mix(m, m * smoothstep(0.3, 0.75, pf) * 1.35, uClose);
+    if (m < 0.01) discard;
   }
-  vec3 alb = mix(vec3(1.0, 0.95, 0.88), pow(texture2D(uMap, q).rgb, vec3(1.14)) * 1.3, 0.6);
+  vec3 alb = mix(vec3(0.98, 0.78, 0.6), vec3(1.0, 0.95, 0.88), h);   // warm in the low parts, cream on top (no extra map fetch)
   float sd = dot(n, uSun);
   float lit = smoothstep(-0.07, 0.18, sd);
   vec3 V = normalize(uCam - vP);

@@ -223,6 +223,7 @@ export class GlobeScene {
     this.moving = 0
     // camera state: focus point on the surface, distance from it (radii), tilt from straight down, heading from north
     this.cam = { lat: 10, lon: 0, L: 2.6, tilt: 0, heading: 0 }
+    this.dprAdapt = 1
     this.vel = { x: 0, y: 0 }
     this.flight = null
     this.exag = 2
@@ -590,6 +591,28 @@ export class GlobeScene {
     if (!this._raf && !this.hidden && !this.disposed) this._raf = requestAnimationFrame((t) => this._tick(t))
   }
 
+  /** Jupiter close-ups draw at up to 3x pixel density; if frames get slow it steps itself down. */
+  _wantDpr() {
+    const close = this.world?.jupiter && this.baseMat?.uniforms.uDetail.value > 0.5
+    return Math.max(1, Math.min(pixelCap(close ? 3 : 2), close ? 3 : 2) * (close ? this.dprAdapt || 1 : 1))
+  }
+  _adaptDpr(now) {
+    const last = this._rt || 0; this._rt = now
+    const moving = this.flight || performance.now() - this.moving < 400 || Math.abs(this.vel.x) > 1e-4 || Math.abs(this.vel.y) > 1e-4
+    let dt = now - last
+    if (!this.world?.jupiter || this.baseMat?.uniforms.uDetail.value < 0.5 || !moving || dt <= 0 || dt > 2000) { this._slow = 0; return }
+    dt = Math.min(dt, 200) // a very slow frame still counts as slow, but a single stall does not
+    this._ema = this._ema ? this._ema * 0.9 + dt * 0.1 : dt
+    if (this._ema > 42 && this.dpr > 1.3) { if (++this._slow > 20) { this.dprAdapt = Math.max(0.5, (this.dprAdapt || 1) * 0.8); this._ema = 33; this._slow = 0 } } else this._slow = 0
+  }
+  _syncDpr() {
+    const want = this._wantDpr()
+    if (Math.abs(want - this.dpr) < 0.2) return
+    this.dpr = want
+    this.renderer.setPixelRatio(want)
+    this.renderer.setSize(this.W, this.H, false)
+  }
+
   _tick(now) {
     this._raf = 0
     if (this.disposed || this.hidden) return
@@ -611,6 +634,8 @@ export class GlobeScene {
   }
 
   _render(now) {
+    this._adaptDpr(now)
+    this._syncDpr()
     this._applyCamera()
     this._updateTiles(now)
     const cp = this.camera.position
