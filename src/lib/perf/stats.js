@@ -4,6 +4,26 @@ export function percentile(sortedAsc, p) {
   const i = Math.min(sortedAsc.length - 1, Math.max(0, Math.ceil((p / 100) * sortedAsc.length) - 1))
   return sortedAsc[i]
 }
+/** fps of the slowest `frac` of frames (0.01 = "1% low", 0.001 = "0.1% low"); always at least one frame. */
+export function low(sortedAsc, frac) {
+  if (!sortedAsc.length) return 0
+  const n = Math.max(1, Math.ceil(sortedAsc.length * frac))
+  return 1000 / mean(sortedAsc.slice(sortedAsc.length - n))
+}
+/** ~`bins` numbers (the worst frame time in each bin, ms, rounded) for a tiny chart. */
+export function sparkline(frames, bins = 40) {
+  if (!frames.length) return []
+  const per = Math.max(1, Math.ceil(frames.length / bins))
+  const out = []
+  for (let i = 0; i < frames.length; i += per) out.push(Math.round(Math.max(...frames.slice(i, i + per))))
+  return out
+}
+/** Unicode sparkline of a number series (higher = taller). */
+export function sparkText(vals) {
+  if (!vals?.length) return ''
+  const L = '▁▂▃▄▅▆▇█', lo = Math.min(...vals), hi = Math.max(...vals)
+  return vals.map((v) => L[hi === lo ? 0 : Math.min(7, Math.floor(((v - lo) / (hi - lo)) * 7.999))]).join('')
+}
 const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null)
 
 /**
@@ -27,7 +47,12 @@ export function summarize(dts, { durationSec, sliceSec = 30, slices = null, gpu 
     low1Fps: worst.length ? 1000 / mean(worst) : 0,
     p50Ms: percentile(sorted, 50),
     p95Ms: percentile(sorted, 95),
+    p99Ms: percentile(sorted, 99),
+    medianFps: sorted.length ? 1000 / percentile(sorted, 50) : 0,
+    low01Fps: low(sorted, 0.001),
     longFrames: frames.filter((d) => d > 50).length,
+    hitches: frames.filter((d) => d > 100).length,
+    spark: sparkline(frames),
     gpuAvgMs: g.length ? mean(g) : null,
     gpuP95Ms: g.length ? percentile(g, 95) : null,
     sliceFps: slices ? sliceRates(slices, durationSec, sliceSec) : [],

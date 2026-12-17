@@ -1,4 +1,5 @@
 import { summarize } from './stats.js'
+import { installInstruments } from './instrument.js'
 
 // Collects what one test run sees. Attached to `probe.rec` only while a test runs.
 export class Recorder {
@@ -22,6 +23,9 @@ export class Recorder {
       else if (this._hiddenAt) { this.hiddenSec += (performance.now() - this._hiddenAt) / 1000; this._hiddenAt = null }
     }
     document.addEventListener('visibilitychange', this._onVis)
+    this.inst = installInstruments() // errors, WebGL, listeners, network (removed in dispose)
+    this.thumbs = []
+    this._wantThumb = 0
   }
 
   elapsed() { return (performance.now() - this.t0) / 1000 }
@@ -74,11 +78,14 @@ export class Recorder {
       hiddenSec: Math.round(this.hiddenSec),
       tiers: this.tiers,
       render: this.infoNow,
+      lab: this.inst.snapshot(),
+      thumbs: this.thumbs.length ? this.thumbs.map((t) => t.data) : undefined,
     }
   }
 
   dispose() {
     document.removeEventListener('visibilitychange', this._onVis)
+    this.inst.uninstall()
   }
 }
 

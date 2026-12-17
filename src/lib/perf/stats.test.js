@@ -62,3 +62,27 @@ describe('report text', () => {
     expect(throttleVerdict(cur.results)[0]).toMatch(/fell/)
   })
 })
+
+import { low, sparkline, sparkText } from './stats.js'
+describe('metric math', () => {
+  const frames = [...Array(990).fill(16.67), ...Array(9).fill(40), 200] // 1000 frames
+  it('percentiles, 1% and 0.1% lows, medians, hitches', () => {
+    const s = summarize(frames, { durationSec: 17 })
+    expect(s.p50Ms).toBeCloseTo(16.67, 1)
+    expect(s.p95Ms).toBeCloseTo(16.67, 1)
+    expect(s.p99Ms).toBeCloseTo(16.67, 1) // the 990th of 1000 is still a normal frame
+    expect(s.medianFps).toBeCloseTo(60, 0)
+    expect(s.low01Fps).toBeCloseTo(5, 1) // the single worst frame, 200 ms
+    expect(s.low1Fps).toBeCloseTo(1000 / 56, 1) // the slowest 10 frames (1%): 9 x 40 ms and 200 ms
+    expect(s.longFrames).toBe(1); expect(s.hitches).toBe(1)
+  })
+  it('low() is the fps of the slowest fraction, never empty', () => {
+    expect(low([10, 20, 30, 40], 0.5)).toBeCloseTo(1000 / 35, 3)
+    expect(low([10], 0.001)).toBe(100); expect(low([], 0.01)).toBe(0)
+  })
+  it('sparkline keeps the worst of each bin and renders text', () => {
+    const sp = sparkline([10, 12, 50, 11, 10, 9], 3); expect(sp).toEqual([12, 50, 10])
+    expect(sparkText([1, 5, 10])).toBe('▁▄█')
+    expect(sparkline([])).toEqual([])
+  })
+})
