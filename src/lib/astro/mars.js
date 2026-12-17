@@ -71,3 +71,27 @@ export function marsLocalTime(siteKey, date = new Date()) {
 }
 
 export const marsSol = (siteKey, date = new Date()) => marsLocalTime(siteKey, date).sol
+
+/**
+ * Areocentric solar longitude Ls (degrees, 0 = northern spring equinox, 90 = northern summer solstice, 180 = autumn,
+ * 270 = southern summer solstice), from the Mars24 algorithm (Allison & McEwen 2000, GISS):
+ *   M = 19.3871° + 0.52402073° · ΔT          mean anomaly,   ΔT = JD_TT − 2451545.0
+ *   α_FMS = 270.3863° + 0.52403840° · ΔT     fictitious mean Sun
+ *   ν − M = equation of centre (5 terms) + planetary perturbations Σ A_i cos(0.985626° ΔT/τ_i + φ_i)
+ *   Ls = α_FMS + (ν − M)
+ */
+const LS_PBS = [
+  [0.0071, 2.2353, 49.409], [0.0057, 2.7543, 168.173], [0.0039, 1.1177, 191.837], [0.0037, 15.7866, 21.736],
+  [0.0021, 2.1354, 15.704], [0.0020, 2.4694, 95.528], [0.0018, 32.8493, 49.095],
+]
+export function marsLs(date = new Date()) {
+  const dT = Astronomy.MakeTime(date).tt // days since J2000 (TT)
+  const D2R = Math.PI / 180
+  const M = (19.3871 + 0.52402073 * dT) * D2R
+  const aFms = 270.3863 + 0.52403840 * dT
+  let pbs = 0
+  for (const [A, tau, phi] of LS_PBS) pbs += A * Math.cos((0.985626 * dT / tau + phi) * D2R)
+  const eoc = (10.691 + 3.0e-7 * dT) * Math.sin(M) + 0.623 * Math.sin(2 * M) + 0.050 * Math.sin(3 * M)
+    + 0.005 * Math.sin(4 * M) + 0.0005 * Math.sin(5 * M) + pbs
+  return (((aFms + eoc) % 360) + 360) % 360
+}
