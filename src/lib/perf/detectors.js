@@ -85,6 +85,7 @@ export function layout(els, vw, vh, insets = { top: 0, bottom: 0 }) {
 export function leakCheck(first, second, slack = 2) {
   const keys = ['Texture', 'Buffer', 'Program', 'Framebuffer', 'Renderbuffer', 'VertexArray']
   const grew = keys.filter((k) => (second.live?.[k] ?? 0) - (first.live?.[k] ?? 0) > slack).map((k) => `${k} ${first.live[k]}→${second.live[k]}`)
+  if ((second.liveContexts ?? 0) > (first.liveContexts ?? 0)) grew.push(`live WebGL contexts ${first.liveContexts}→${second.liveContexts}`)
   const lst = (second.listeners ?? 0) - (first.listeners ?? 0)
   if (lst > 4) grew.push(`listeners ${first.listeners}→${second.listeners}`)
   const mb = (second.texMB ?? 0) - (first.texMB ?? 0)

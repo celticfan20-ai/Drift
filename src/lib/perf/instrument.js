@@ -22,7 +22,7 @@ const KINDS = ['Texture', 'Buffer', 'Program', 'Shader', 'Framebuffer', 'Renderb
 
 export function installInstruments() {
   const errors = []
-  const gl = { contexts: [], lost: 0, restored: 0, shaderErrors: [], live: Object.fromEntries(KINDS.map((k) => [k, 0])), texBytes: 0 }
+  const gl = { ctxs: [], lost: 0, restored: 0, shaderErrors: [] }
   const net = []
   let listeners = 0
   const undo = []
@@ -57,19 +57,20 @@ export function installInstruments() {
     let renderer = 'unknown'
     try { const d = ctx.getExtension('WEBGL_debug_renderer_info'); renderer = d ? ctx.getParameter(d.UNMASKED_RENDERER_WEBGL) : ctx.getParameter(ctx.RENDERER) } catch { /* ignore */ }
     const info = { renderer, webgl2: typeof WebGL2RenderingContext !== 'undefined' && ctx instanceof WebGL2RenderingContext, maxTexture: ctx.getParameter(ctx.MAX_TEXTURE_SIZE), exts: ctx.getSupportedExtensions()?.length ?? 0, canvas }
-    gl.contexts.push(info)
+    const rec = { ctx, info, live: Object.fromEntries(KINDS.map((k) => [k, 0])), texBytes: 0 }
+    gl.ctxs.push(rec)
     canvas.addEventListener('webglcontextlost', () => { gl.lost++ }, false)
     canvas.addEventListener('webglcontextrestored', () => { gl.restored++ }, false)
     for (const K of KINDS) {
       const c = ctx[`create${K}`], d = ctx[`delete${K}`]
       if (typeof c !== 'function') continue
-      ctx[`create${K}`] = function (...a) { const r = c.apply(this, a); if (r) gl.live[K]++; return r }
-      ctx[`delete${K}`] = function (o) { if (o) { gl.live[K]--; if (K === 'Texture' && o.__bytes) { gl.texBytes -= o.__bytes; o.__bytes = 0 } } return d.call(this, o) }
+      ctx[`create${K}`] = function (...a) { const r = c.apply(this, a); if (r) rec.live[K]++; return r }
+      ctx[`delete${K}`] = function (o) { if (o) { rec.live[K]--; if (K === 'Texture' && o.__bytes) { rec.texBytes -= o.__bytes; o.__bytes = 0 } } return d.call(this, o) }
     }
     const bound = {}
     const bt = ctx.bindTexture
     ctx.bindTexture = function (t, tex) { bound[t] = tex; return bt.call(this, t, tex) }
-    const addBytes = (target, n) => { const t = bound[target]; if (t) { t.__bytes = (t.__bytes || 0) + n; gl.texBytes += n } }
+    const addBytes = (target, n) => { const t = bound[target]; if (t) { t.__bytes = (t.__bytes || 0) + n; rec.texBytes += n } }
     const wrapTex = (name, calc) => { const o = ctx[name]; if (typeof o !== 'function') return; ctx[name] = function (...a) { try { addBytes(a[0], calc(a)) } catch { /* ignore */ } return o.apply(this, a) } }
     wrapTex('texImage2D', (a) => (a.length >= 8 ? textureBytes(a[3], a[4], 1, a[2]) : textureBytes(a[5]?.width || a[5]?.videoWidth || 1, a[5]?.height || a[5]?.videoHeight || 1, 1, a[2])))
     wrapTex('texStorage2D', (a) => textureBytes(a[3], a[4], 1, a[2], a[1]))
@@ -100,12 +101,15 @@ export function installInstruments() {
       try {
         res = performance.getEntriesByType('resource').filter((e) => e.startTime >= t0 - 1 && (e.duration > 1500 || e.responseStatus >= 400)).map((e) => ({ url: e.name.slice(0, 120), status: e.responseStatus || null, ms: Math.round(e.duration), bytes: e.transferSize || null }))
       } catch { /* ignore */ }
-      const c0 = gl.contexts[0]
+      const alive = gl.ctxs.filter((c) => { try { return !c.ctx.isContextLost() } catch { return false } })
+      const live = Object.fromEntries(KINDS.map((k) => [k, alive.reduce((a, c) => a + c.live[k], 0)]))
+      const texBytes = alive.reduce((a, c) => a + c.texBytes, 0)
+      const c0 = gl.ctxs[0]?.info
       return {
         errors: dedupe(errors),
         gl: {
-          contexts: gl.contexts.length, lost: gl.lost, restored: gl.restored, shaderErrors: [...new Set(gl.shaderErrors)],
-          live: { ...gl.live }, texMB: Math.round((gl.texBytes / 1048576) * 10) / 10,
+          contexts: gl.ctxs.length, liveContexts: alive.length, lost: gl.lost, restored: gl.restored, shaderErrors: [...new Set(gl.shaderErrors)],
+          live, texMB: Math.round((texBytes / 1048576) * 10) / 10,
           renderer: c0?.renderer, webgl2: c0?.webgl2, maxTexture: c0?.maxTexture, exts: c0?.exts,
         },
         listeners,
