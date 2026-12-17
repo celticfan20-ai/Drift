@@ -97,6 +97,6 @@ export function buildLabReport(plan, meta = {}, { prevRun = null, curRun = null 
 
 /** The same data as JSON (for pasting into tools). Raw frame arrays are not included. */
 export function buildLabJson(plan, meta = {}) {
-  const strip = (r) => { const { dts, rawThumbs, ...rest } = r; return rest }
+  const strip = (r) => { const rest = { ...r }; delete rest.dts; delete rest.rawThumbs; return rest }
   return JSON.stringify({ meta, suite: plan.suite, startedAt: plan.startedAt, finishedAt: plan.finishedAt, stopped: plan.stopped, device: plan.device, batteryEnd: plan.batteryEnd, results: Object.fromEntries(Object.entries(plan.results).map(([k, r]) => [k, strip(r)])) }, null, 1)
 }

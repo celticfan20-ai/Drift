@@ -58,7 +58,7 @@ async function finishStep(plan, step, rec, reason) {
     p.batteryEnd = await readBattery()
     saveRunRecord(compactRun(p, buildMeta(p.device)))
   }
-  p.steps[p.idx] && (p.steps[p.idx].started = false)
+  if (p.steps[p.idx]) p.steps[p.idx].started = false
   savePlan(p)
   window.location.assign(p.status === 'running' ? stepUrl(p.steps[p.idx], p.idx) : '/perf')
 }

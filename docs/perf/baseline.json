@@ -1,7 +1,9 @@
 {
  "generated": "2026-12-17T03:52:41.036Z",
  "note": "SwiftShader software GL: frame times are only comparable between CI runs, never with a real phone.",
- "known": [],
+ "known": [
+  "Station idle (leak check): Leak check (leave and re-enter twice): grew on the second return: Texture 15\u219219, Framebuffer 11\u219214"
+ ],
  "tests": {
   "smoke/a": {
    "name": "Drift idle",

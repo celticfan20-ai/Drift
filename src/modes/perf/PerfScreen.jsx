@@ -3,7 +3,7 @@ import { navigate } from '../../lib/router.js'
 import { IconBack } from '../../ui/Icons.jsx'
 import { IconButton } from '../../ui/Chrome.jsx'
 import { collectDevice } from '../../lib/perf/device.js'
-import { TESTS, testById } from '../../lib/perf/index.js'
+import { TESTS } from '../../lib/perf/index.js'
 import { SUITE_INFO, buildSteps, diffRuns, loadPlan, loadRuns, mmss, newPlan, planSeconds, savePlan, soakDrop } from '../../lib/perf/plan.js'
 import { abTable, buildLabJson, buildLabReport, counts, rows } from '../../lib/perf/labReport.js'
 import { buildMeta } from '../../lib/perf/meta.js'
@@ -169,6 +169,8 @@ export default function PerfScreen() {
         <h1 className="t-display">Perf lab</h1>
         <p>Finds bugs and heat problems on this phone and gives you one report to paste. Nothing runs until you press a button.</p>
 
+        {finished && !ready && <Results plan={plan} runs={runs} />}
+
         {ready ? (
           <section className="perf-card glass perf-ready">
             <div className="leave t-display">Leave the phone alone,<br />unplugged.</div>
@@ -210,8 +212,6 @@ export default function PerfScreen() {
           </>
         )}
 
-        {finished && <Results plan={plan} runs={runs} />}
-
         {runs.length > 0 && !ready && (
           <>
             <h2 className="t-display">Last runs</h2>
@@ -235,7 +235,6 @@ export default function PerfScreen() {
           <summary>Single tests with battery and warmth readings</summary>
           {showLegacy && <LegacyPerf />}
         </details>
-        {testById('a') && null}
         {plan && !running && <button className="perf-btn quiet" style={{ marginTop: 16 }} onClick={discard}>Clear this report</button>}
       </div>
     </div>

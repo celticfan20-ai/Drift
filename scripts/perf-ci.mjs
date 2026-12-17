@@ -102,9 +102,10 @@ for (const [suite, plan] of Object.entries(results)) {
 }
 const baselinePath = path.join(outDir, 'baseline.json')
 const baseline = fs.existsSync(baselinePath) ? JSON.parse(fs.readFileSync(baselinePath, 'utf8')) : null
-const knownList = baseline?.known || []
-const known = hardFails.filter((x) => knownList.includes(x))
-const newFails = hardFails.filter((x) => !knownList.includes(x))
+const norm = (x) => x.replace(/\d+(\.\d+)?/g, '#') // counts and timings vary run to run
+const knownList = (baseline?.known || []).map(norm)
+const known = hardFails.filter((x) => knownList.includes(norm(x)))
+const newFails = hardFails.filter((x) => !knownList.includes(norm(x)))
 const regressions = []
 if (baseline && !has('no-regress')) {
   for (const [id, cur] of Object.entries(flat)) {

@@ -18,4 +18,12 @@ await p.waitForURL('**/perf', { timeout: 120000 }); await p.waitForTimeout(1500)
 await shot('04-results-top')
 await p.evaluate(() => document.querySelector('.perf').scrollTo(0, 700)); await p.waitForTimeout(300); await shot('05-results-list')
 await p.evaluate(() => { document.querySelector('.perf').scrollTo(0, 700); document.querySelector('.perf-res')?.setAttribute('open', '') }); await p.waitForTimeout(300); await shot('06-drilldown')
+// heat soak and tier A/B (short CI timings; the real ones are 5-15 min and 60 s per tier)
+for (const [suite, name] of [['ab', '07-tier-ab'], ['heat', '08-heat-soak']]) {
+  await p.goto(`${base}/perf?autorun=${suite}&ci=1`, { waitUntil: 'commit' }).catch(() => {})
+  await p.waitForTimeout(3000)
+  await p.waitForURL('**/perf', { timeout: 180000 }); await p.waitForTimeout(1500)
+  await p.evaluate(() => document.querySelector('.perf').scrollTo(0, 0)); await shot(name + '-top')
+  await p.evaluate(() => document.querySelector('.perf').scrollTo(0, 420)); await p.waitForTimeout(300); await shot(name)
+}
 await b.close()
