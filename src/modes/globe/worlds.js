@@ -183,12 +183,12 @@ export const WORLDS = {
   },
   saturn: {
     id: 'saturn', name: 'Saturn', radiusKm: 58232, sunBody: 'saturn', sunAu: 9.58, noSurface: true, rings: true,
-    color: { pending: true, file: '/globe/saturn-color.webp', hue: [0.88, 0.8, 0.6], contrast: 0.6, bands: 'saturn' },
+    color: { base: '/globe/saturn-color.webp' },
     dem: null, soft: 2,
     atmosphere: { color: [0.9, 0.8, 0.55], rim: [0.9, 0.8, 0.55], strength: 0.45, height: 0.012 },
     ambient: 0.03, reliefGain: 0,
-    note: 'Cloud tops only: Saturn has no surface. Bands are a model, not a photograph.',
-    credit: 'Cloud-top map (NASA/JPL/SSI), if installed; otherwise a procedural placeholder. Ring layout from Cassini measurements.',
+    note: 'Cloud tops only: Saturn has no surface. The colours are a stylised map of the cloud bands, not a photograph.',
+    credit: 'Cloud-band map: Solar System Scope (CC BY 4.0), a stylised texture based on NASA imagery. Ring layout from Cassini measurements.',
     facts: [['Equatorial radius', '58,232 km'], ['Day', '10 h 33 min'], ['Year', '29.4 Earth years'], ['Gravity at the cloud tops', '10.4 m/s² (1.06 g)'], ['Temperature at the 1-bar level', '−139 °C'], ['Rings', 'span 282,000 km but are mostly less than 10 m thick']],
     pins: [
       { id: 'hexagon', name: 'North polar hexagon', lat: 78, lon: 0, rank: 1, text: 'A six-sided jet stream circling the pole, with a storm at its heart.', num: 'about 30,000 km across' },
