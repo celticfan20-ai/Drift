@@ -46,6 +46,9 @@ export default function StationMode({ siteId = DEFAULT_SITE }) {
     keep: q.has('keep'),
     freeze: q.has('freeze'),
     flash: q.has('flash') ? Number(q.get('flash')) : undefined,
+    clouds: q.get('clouds') || undefined, // 'raymarch' keeps the volumetric march; default is lit puffs
+    nopuffs: q.has('nopuffs'),
+    comp: q.get('comp') || undefined,       // composition a / b / c (src/modes/station/composition.js)
   }), [q])
   const canvasRef = useRef(null)
   const sceneRef = useRef(null)

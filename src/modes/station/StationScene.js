@@ -6,6 +6,10 @@ import { stationSky, horizonDipDeg } from '../../lib/astro/station.js'
 import { sceneFrame } from '../globe/geo.js'
 import { quadVert, presentFrag } from './shaders.js'
 import { sceneFrag, accumFrag } from './cloudShader.js'
+import { puffVert, puffFrag } from './puffShader.js'
+import { bakePuffAtlas } from './puffBake.js'
+import { buildPuffs, packPuffs } from './puffField.js'
+import { compositionFor } from './composition.js'
 import { makeNoiseTextures, makeBlueNoise } from '../drift/scene/noiseTex.js'
 import { zonalWind } from '../../lib/astro/station.js'
 
@@ -53,6 +57,9 @@ export class StationScene {
     this.onFrame = onFrame
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'default', preserveDrawingBuffer: !!debug.keep })
     this.renderer.autoClear = true
+    this.puff = debug.clouds !== 'raymarch' // lit puffs by default; ?clouds=raymarch keeps the volumetric march
+    this.comp = compositionFor(debug.comp)
+    this.fov = this.puff ? this.comp.camera.fov : 62
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2))
     this.quad.frustumCulled = false
     this.scene = new THREE.Scene(); this.scene.add(this.quad)
@@ -68,6 +75,7 @@ export class StationScene {
       uU0: { value: 0 }, uKv: { value: 0 }, uStrain: { value: 0 }, uBelt: { value: 0.6 }, uDeepGlow: { value: 0.3 },
       uFlash: { value: Array.from({ length: 6 }, () => new THREE.Vector3()) }, uFlashI: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) },
       uMoonL: { value: new THREE.Vector3(0, 1, 0) }, uMoonLC: { value: new THREE.Vector3() },
+      uHead: { value: 0 }, uVeil: { value: 0 }, uAmbK: { value: 1 }, uPuffK: { value: 1 }, uSoftHz: { value: this.puff ? 1 : 0 },
     }
     this.noise = makeNoiseTextures(this.renderer) // Drift's baked 3D noise (about 11 MB), generated once on the GPU
     this.blue = makeBlueNoise(THREE)
@@ -83,13 +91,14 @@ export class StationScene {
     this.matA = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: quadVert, fragmentShader: sceneFrag, uniforms: this.U, depthTest: false, depthWrite: false })
     this.P = {
       uTex: { value: null }, uTexel: { value: new THREE.Vector2() }, uExposure: { value: 1 }, uSunScr: { value: new THREE.Vector2(0.5, 0.5) },
-      uSunGlow: { value: 0 }, uNightK: { value: 0 }, uDim: { value: 0 }, uGrain: { value: 0.012 }, uAspect: { value: 0.46 }, uSeed: { value: 0 },
+      uSunGlow: { value: 0 }, uNightK: { value: 0 }, uDim: { value: 0 }, uGrain: { value: 0.012 }, uRays: { value: 0 }, uAspect: { value: 0.46 }, uSeed: { value: 0 },
     }
     this.matC = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: quadVert, fragmentShader: presentFrag, uniforms: this.P, depthTest: false, depthWrite: false })
     this._buildStars()
+    if (this.puff) this._buildPuffs()
 
     this.timeScale = debug.speed ?? 8
-    this.scale = debug.scale ?? (isSaver() ? 0.4 : 0.5)
+    this.scale = debug.scale ?? (this.puff ? (isSaver() ? 0.7 : 1.0) : isSaver() ? 0.4 : 0.5)
     this.cur = null
     this.look = { yaw: 0, pitch: 0, ty: 0, tp: 0, drag: false, last: 0 }
     this.heading = 0 // degrees, follows the Sun slowly
@@ -113,15 +122,36 @@ export class StationScene {
 
   // adaptive internal resolution: shrink the low-res target when frames take too long, grow it back when there is room
   _adapt(dtMs) {
+    this.U.uSteps.value = this.puff ? 0 : isSaver() ? 54 : 84
+    this.U.uLightSteps.value = this.puff ? 0 : isSaver() ? 3 : 5
     if (this.debug.scale !== undefined || this.debug.freeze) return
     const target = 1000 / this._fps()
     this._slow = dtMs > target * 1.45 ? (this._slow || 0) + 1 : Math.max(0, (this._slow || 0) - 1)
     this._fast = dtMs < target * 1.12 ? (this._fast || 0) + 1 : 0
-    const maxS = isSaver() ? 0.42 : 0.55
+    const maxS = this.puff ? (isSaver() ? 0.8 : 1.0) : isSaver() ? 0.42 : 0.55
     if (this._slow > 12 && this.scale > 0.3) { this.scale = Math.max(0.3, this.scale * 0.9); this._slow = 0; this.resize() }
     else if (this._fast > 240 && this.scale < maxS) { this.scale = Math.min(maxS, this.scale * 1.06); this._fast = 0; this.resize() }
-    this.U.uSteps.value = isSaver() ? 54 : 84
-    this.U.uLightSteps.value = isSaver() ? 3 : 5
+  }
+
+  _buildPuffs() {
+    const list = buildPuffs(this.comp, this.site.altKm, isSaver() ? 0.6 : 1)
+    this.atlas = bakePuffAtlas(this.renderer)
+    this.U.uAtlas = { value: this.atlas.texture }
+    const P = packPuffs(list)
+    this.puffCount = P.n
+    const base = new THREE.PlaneGeometry(2, 2)
+    const g = new THREE.InstancedBufferGeometry()
+    g.index = base.index; g.setAttribute('position', base.getAttribute('position'))
+    g.setAttribute('aCenter', new THREE.InstancedBufferAttribute(P.center, 3))
+    g.setAttribute('aSize', new THREE.InstancedBufferAttribute(P.size, 4))
+    g.setAttribute('aShape', new THREE.InstancedBufferAttribute(P.shape, 4))
+    g.instanceCount = P.n
+    this.puffMat = new THREE.ShaderMaterial({
+      glslVersion: THREE.GLSL3, vertexShader: puffVert, fragmentShader: puffFrag, uniforms: this.U, depthTest: false, depthWrite: false, transparent: true,
+      blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
+    })
+    this.puffMesh = new THREE.Mesh(g, this.puffMat); this.puffMesh.frustumCulled = false
+    this.puffScene = new THREE.Scene(); this.puffScene.add(this.puffMesh)
   }
 
   _buildStars() {
@@ -151,7 +181,7 @@ export class StationScene {
     c.addEventListener('pointerdown', (e) => { id = e.pointerId; x0 = e.clientX; y0 = e.clientY; y1 = L.ty; p1 = L.tp; L.drag = true; try { c.setPointerCapture(id) } catch { /* ignore */ } })
     c.addEventListener('pointermove', (e) => {
       if (!L.drag || e.pointerId !== id) return
-      const k = 62 / c.clientHeight // degrees per CSS pixel at this field of view
+      const k = this.fov / c.clientHeight // degrees per CSS pixel at this field of view
       L.ty = clamp(y1 - (e.clientX - x0) * k * 0.9, -30, 30)
       L.tp = clamp(p1 + (e.clientY - y0) * k * 0.9, -20, 25)
     })
@@ -179,16 +209,21 @@ export class StationScene {
     this.reset = 4
     this.P.uTexel.value.set(1 / w, 1 / h)
     this.A.uTexel.value.set(1 / w, 1 / h)
-    this.U.uPix.value = (2 * Math.tan((62 * D2R) / 2)) / h
+    this.U.uPix.value = (2 * Math.tan((this.fov * D2R) / 2)) / h
     this.U.uSunVis.value = 1.6 * this.U.uPix.value
   }
 
   // The view direction: the Sun's azimuth while the Sun is up (re-aimed very slowly), otherwise holds still.
   _targetHeading() {
     const s = this.sky.sun
-    return s.el > -4 ? s.az : this.heading
+    if (s.el <= -4) return this.heading
+    if (this.puff) { // put the low Sun where the composition wants it on the screen
+      const hfov = 2 * Math.atan(Math.tan((this.fov * D2R) / 2) * (this.W / this.H)) / D2R
+      return s.az - (this.comp.sun.screen[0] - 0.5) * hfov
+    }
+    return s.az
   }
-  faceSun() { this.look.ty = 0; this.look.tp = 0; this.heading = this.sky.sun.az }
+  faceSun() { this.look.ty = 0; this.look.tp = 0; this.heading = this._targetHeading() }
 
   _updateSky(force) {
     const t = performance.now()
@@ -234,7 +269,7 @@ export class StationScene {
       if (f > bf) { bf = f; best = m }
     }
     if (best) { const d = w(best.enu).normalize(); U.uMoonL.value.copy(d); U.uMoonLC.value.set(best.color[0], best.color[1], best.color[2]).multiplyScalar(0.012 * Math.min(2, bf) * nightK) } else U.uMoonLC.value.set(0, 0, 0)
-    this.P.uExposure.value = this.exposure * (1 - 0.0)
+    this.P.uExposure.value = this.exposure * (this.puff ? (this.comp.camera.exposure ?? 0.7) : 1)
   }
 
   _camera(t) {
@@ -247,16 +282,22 @@ export class StationScene {
     this.heading += clamp(d, -0.05, 0.05)
     const sway = Math.sin(t / 1000 * 0.21) * 0.25 // a very slight breathing sway, degrees
     const sunEl = this.sky.sun.el
-    const base = clamp(-6 + Math.max(0, sunEl - 8) * 0.75, -6, 16)
+    let base = clamp(-6 + Math.max(0, sunEl - 8) * 0.75, -6, 16)
+    if (this.puff) { // composition: the horizon sits where the config says; the pitch only rises once the Sun climbs out of the frame
+      const dip = horizonDipDeg(this.site.altKm)
+      const hp = -dip - (0.5 - this.comp.camera.horizon) * this.fov
+      base = clamp(hp + Math.max(0, sunEl - (this.comp.sun.hold - 6)) * 0.8, -12, 18)
+    }
     const az = (this.heading + L.yaw + sway * 0.6) * D2R
     const p = (base + L.pitch + Math.sin(t / 1000 * 0.17 + 1) * 0.15) * D2R
     const f = new THREE.Vector3(Math.cos(p) * Math.sin(az), Math.sin(p), Math.cos(p) * Math.cos(az))
     const r = new THREE.Vector3(Math.cos(az), 0, -Math.sin(az))
     const u = new THREE.Vector3().crossVectors(f, r).normalize()
     this.U.uCamF.value.copy(f); this.U.uCamR.value.copy(r); this.U.uCamU.value.copy(u)
-    const th2 = Math.tan((62 * D2R) / 2) // vertical half-fov
+    const th2 = Math.tan((this.fov * D2R) / 2) // vertical half-fov
     this.U.uTan.value.set(th2 * (this.W / this.H), th2)
-    this.camState = { az: az / D2R, pitch: p / D2R, fov: 62 }
+    this.camState = { az: az / D2R, pitch: p / D2R, fov: this.fov }
+    this.U.uHead.value = this.heading * D2R
   }
 
   /** Screen position (CSS px) of a world direction, or null when behind the camera. */
@@ -375,12 +416,23 @@ export class StationScene {
     const hj = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b) } return r }
     const k = 1 + (this.frames % 16)
     U.uJit.value.set((hj(k, 2) - 0.5) * 2 / this.cur.width, (hj(k, 3) - 0.5) * 2 / this.cur.height)
-    // pass A: scene into cur
+    // pass A: the backdrop (sky, Sun, Moons, the dark deck below) into cur
     this.quad.material = this.matA
     this.renderer.setRenderTarget(this.cur)
     this.renderer.render(this.scene, this.cam)
+    let next
+    if (this.puff) {
+      // lit puffs, back to front, straight on top of the backdrop: no marching, no accumulation
+      const sEl = this.sky.sun.el
+      U.uVeil.value = smooth(-6, 0.5, sEl) * (1 - smooth(18, 38, sEl)) * (1 - this.sky.sunCover * 0.0)
+      this.renderer.autoClear = false
+      if (!this.debug.nopuffs) this.renderer.render(this.puffScene, this.cam)
+      this.renderer.autoClear = true
+      next = this.cur
+      this.P.uRays.value = 0.0
+    } else {
     // pass B: accumulate with the reprojected history
-    const prev = this.hist[this.hi], next = this.hist[1 - this.hi]
+    const prev = this.hist[this.hi]; next = this.hist[1 - this.hi]
     A.uCur.value = this.cur.textures[0]; A.uCurA.value = this.cur.textures[1]
     A.uHist.value = prev.textures[0]; A.uHistA.value = prev.textures[1]
     A.uReset.value = this.reset > 0 ? 1 : 0
@@ -390,6 +442,7 @@ export class StationScene {
     this.renderer.setRenderTarget(next)
     this.renderer.render(this.scene, this.cam)
     this.hi = 1 - this.hi
+    }
     A.uPF.value.copy(U.uCamF.value); A.uPR.value.copy(U.uCamR.value); A.uPU.value.copy(U.uCamU.value); A.uPTan.value.copy(U.uTan.value)
     // present
     this.P.uTex.value = next.textures[0]
@@ -431,7 +484,7 @@ export class StationScene {
   dispose() {
     this.stop?.()
     window.removeEventListener('resize', this._onResize)
-    for (const r of [this.cur, ...(this.hist || [])]) r?.dispose(); this.noise?.dispose(); this.blue?.dispose(); this.matA.dispose(); this.matB.dispose(); this.matC.dispose(); this.starMat.dispose(); this.stars.geometry.dispose()
+    for (const r of [this.cur, ...(this.hist || [])]) r?.dispose(); this.noise?.dispose(); this.blue?.dispose(); this.matA.dispose(); this.matB.dispose(); this.matC.dispose(); this.starMat.dispose(); this.stars.geometry.dispose(); this.puffMesh?.geometry.dispose(); this.atlas?.dispose(); this.puffMat?.dispose()
     this.renderer.dispose()
   }
 }

@@ -149,6 +149,7 @@ layout(location = 1) out vec4 outAux;
 uniform vec3 uCamF, uCamR, uCamU;
 uniform vec2 uTan;
 uniform float uPix;
+uniform float uSoftHz;
 ${skyGlsl}
 ${cloudGlsl}
 
@@ -177,6 +178,13 @@ void main() {
   float opq;
   vec3 dc = discs(rd, opq);
   vec3 bg = mix(skyL * uSunI + dc, dc, opq);       // the sky dims in an eclipse; the discs stay
+  if (uSoftHz > 0.5) { // art grade for the puff view: a gold glow round a low Sun, the sky darkening overhead
+    float ang = acos(clamp(dot(rd, uSunDir), -1.0, 1.0));
+    float low = 1.0 - smoothstep(0.1, 0.5, uSunDir.y);
+    bg += vec3(1.0, 0.62, 0.22) * 0.10 * low * exp(-ang * ang / 0.12) * uSunI;
+    bg += vec3(0.9, 0.55, 0.25) * 0.025 * low * exp(-ang * ang / 0.8);
+    bg *= mix(1.0, 0.5, smoothstep(0.05, 0.6, rd.y));
+  }
   vec3 inH = skyRadiance(normalize(vec3(rd.x, 0.012, rd.z)));  // horizon colour for the aerial perspective
   float skyOpen = 1.0;
 
@@ -273,6 +281,7 @@ void main() {
     beyond = mix(bg, inH, 0.0);
   }
   vec3 col = cloudCol + T * beyond;
+  if (uSoftHz > 0.5) { float hb = exp(-pow((rd.y + 0.026) / 0.020, 2.0)); col = mix(col, inH * 0.85, hb * 0.55); }
   open = open * T;
   outCol = vec4(min(col, vec3(60000.0)), open);
   outAux = vec4(tSumA > 0.05 ? tCloud : (tDeck > 0.0 && T > 0.3 ? tDeck : 0.0), tSumA, 0.0, 1.0);

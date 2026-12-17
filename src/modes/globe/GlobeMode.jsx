@@ -405,7 +405,10 @@ export default function GlobeMode({ bodyId }) {
       )}
 
       {canDive && !pin && !tour && (
-        <button className="globe-dive glass" onClick={dive}>Dive in<span>live, inside the clouds</span></button>
+        <div className="globe-dive glass globe-dive-2" role="group" aria-label="Dive into Jupiter">
+          <button onClick={dive}>Float<span>live Drift, inside the clouds</span></button>
+          <button onClick={() => navigate('/station/jupiter')}>Station<span>one fixed spot, real Sun and moons</span></button>
+        </div>
       )}
 
       {world.dem && !pin && !tour && (

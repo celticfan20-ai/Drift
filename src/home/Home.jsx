@@ -127,7 +127,16 @@ export default function Home() {
           </ul>
         </section>
 
-        <section className="h-more" style={{ '--i': 6 }}>
+        <button className="h-station" style={{ '--i': 6 }} onClick={() => navigate('/station/jupiter')} aria-label="Open Station, a fixed point inside Jupiter's clouds">
+          <img src="/home/station.webp" alt="" loading="lazy" />
+          <span className="h-station-copy">
+            <span className="t-eyebrow">Station</span>
+            <b>Stand inside Jupiter's clouds</b>
+            <small>One fixed spot above the cloud tops, in the real light of the real Sun and moons</small>
+          </span>
+        </button>
+
+        <section className="h-more" style={{ '--i': 7 }}>
           <h2 className="h-h2 t-display">More</h2>
           <button className="row" onClick={() => navigate('/drift')}><span><b>Drift</b><small>Real-time Jupiter clouds, wind down</small></span><IconChevron /></button>
           <button className="row" onClick={() => navigate('/drift-lab')}><span><b>Lab</b><small>Jupiter clouds experiment</small></span><IconChevron /></button>

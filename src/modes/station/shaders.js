@@ -18,6 +18,7 @@ uniform float uDim;
 uniform float uGrain;
 uniform float uAspect;
 uniform float uSeed;
+uniform float uRays;
 vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
 float h21(vec2 p) { p = fract(p * vec2(443.897, 441.423)); p += dot(p, p + 19.19); return fract(p.x * p.y); }
 void main() {
@@ -28,6 +29,13 @@ void main() {
   vec2 d = (vUv - uSunScr) * vec2(uAspect, 1.0);
   float r = length(d);
   c += vec3(1.0, 0.82, 0.6) * uSunGlow * (0.0011 / (r * r + 0.0020) + 0.00022 / (r + 0.03));
+  if (uRays > 0.0 && uSunGlow > 0.0) { // light shafts: how much open sky lies between this pixel and the Sun
+    vec2 sv = uSunScr - vUv; float acc = 0.0;
+    float j = h21(vUv * 733.0 + uSeed);
+    for (int i = 0; i < 24; i++) acc += texture(uTex, vUv + sv * ((float(i) + j) / 24.0 * 0.95)).a;
+    acc /= 24.0;
+    c += vec3(1.0, 0.76, 0.5) * uRays * uSunGlow * acc * exp(-r * 2.4);
+  }
   c *= uExposure;
   c = aces(c);
   c = pow(c, vec3(1.0 / 2.2));
