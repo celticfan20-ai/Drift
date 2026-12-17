@@ -31,7 +31,7 @@ describe('buildSteps', () => {
     expect(planSeconds(s) / 60).toBeGreaterThan(8)
   })
   it('ci shortens', () => {
-    expect(planSeconds(buildSteps('quick', T, { ci: true }))).toBeLessThan(planSeconds(buildSteps('quick', T)))
+    expect(planSeconds(buildSteps('smoke', T, { ci: true }))).toBeLessThan(planSeconds(buildSteps('smoke', T)))
   })
   it('heat length is configurable', () => {
     expect(buildSteps('heat', T, { heatMin: 5 })[0].sec).toBe(300)
@@ -85,4 +85,14 @@ describe('soak', () => {
   })
   it('null when too short', () => expect(soakDrop([30, 30], 5)).toBe(null))
   it('heat risk scales to the hottest', () => expect(heatRisk([{ drawsPerSec: 60, pixels: 100 }, { drawsPerSec: 30, pixels: 100 }, { drawsPerSec: 20, pixels: 50 }])).toEqual([100, 50, 17]))
+})
+describe('verdict classes', () => {
+  const base = { frames: 100, avgFps: 30, low1Fps: 20, hitches: 0, lab: { errors: [] }, visual: [] }
+  it('tap-target / legibility failures are amber, blank is red', () => {
+    expect(verdict({ ...base, visual: [{ name: 'Layout (overflow, 44 px taps, notch/home bar)', pass: false, detail: 'x' }] }).level).toBe('amber')
+    expect(verdict({ ...base, visual: [{ name: 'Text legibility (WCAG AA)', pass: false, detail: 'x' }] }).level).toBe('amber')
+    expect(verdict({ ...base, visual: [{ name: 'Leak check (leave and re-enter twice)', pass: false, detail: 'x' }] }).level).toBe('red')
+  })
+  it('ci ignores software-renderer fps', () => expect(verdict({ ...base, avgFps: 2 }, { fps: 24, low1: 15 }, { ci: true }).level).toBe('green'))
+  it('leak suite is only leak steps', () => expect(buildSteps('leak', T).map((x) => x.kind)).toEqual(['leak']))
 })

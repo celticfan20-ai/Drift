@@ -37,13 +37,16 @@ export function installInstruments() {
   for (const k of ['error', 'warn']) add(console, k, (o) => (...a) => { errors.push({ kind: `console.${k}`, msg: msgOf(a) }); return o.apply(console, a) })
 
   // --- event listeners (net count) ---
+  // only listeners on things that outlive a scene count: window, document, <html>/<body>, visualViewport, media queries, other non-DOM targets.
+  // Listeners on elements that get removed are garbage collected with the element and are not leaks.
+  const countable = (k) => !(k instanceof Node) || k === document || k === document.documentElement || k === document.body
   const seen = new WeakMap()
   add(EventTarget.prototype, 'addEventListener', (o) => function (type, fn, opt) {
-    if (fn) { let s = seen.get(this); if (!s) seen.set(this, (s = new Set())); if (!s.has(fn)) { s.add(fn); listeners++ } }
+    try { const k = this ?? window; if (fn && typeof k === 'object' && countable(k) && !(opt && typeof opt === 'object' && (opt.once || opt.signal))) { let s = seen.get(k); if (!s) seen.set(k, (s = new Set())); if (!s.has(fn)) { s.add(fn); listeners++ } } } catch { /* counting must never break the page */ }
     return o.call(this, type, fn, opt)
   })
   add(EventTarget.prototype, 'removeEventListener', (o) => function (type, fn, opt) {
-    const s = seen.get(this); if (fn && s?.delete(fn)) listeners--
+    try { const k = this ?? window; const s = typeof k === 'object' ? seen.get(k) : null; if (fn && s?.delete(fn)) listeners-- } catch { /* ignore */ }
     return o.call(this, type, fn, opt)
   })
 

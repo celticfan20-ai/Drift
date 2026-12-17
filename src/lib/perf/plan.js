@@ -6,6 +6,8 @@ export const SUITE_INFO = {
   everything: { label: 'Test everything', about: '~20 min' },
   quick: { label: 'Quick', about: '~3 min' },
   full: { label: 'Full', about: '~12 min, all scenes' },
+  ab: { label: 'Tier A/B', about: '4 tiers × 60 s, fps vs heat risk' },
+  leak: { label: 'Leak check', about: 'leave and re-enter each scene twice' },
   heat: { label: 'Heat', about: '10 min soak' },
   smoke: { label: 'Smoke', about: 'every route, 5 s each' },
 }
@@ -35,9 +37,9 @@ const perfStep = (t, sec, warm, extra = {}) => ({ kind: 'perf', testId: t.id, se
  * Every test gets at least one step in "full"; "smoke" visits each distinct route once.
  */
 export function buildSteps(suite, tests, opts = {}) {
-  const k = opts.ci ? 0.4 : 1
+  const k = opts.ci && suite === 'smoke' ? 0.4 : 1 // CI smoke is short; quick/leak keep real windows so frame times have enough frames to compare
   const s = (n) => Math.max(2, Math.round(n * k))
-  const heavy = heaviest(tests)
+  const heavy = (opts.heatTest && tests.find((t) => t.id === opts.heatTest)) || heaviest(tests)
   const leakIds = tests.filter((t) => t.leak).map((t) => t.id)
   const leakSteps = () => leakIds.map((id) => ({ kind: 'leak', testId: id, sec: 3, warm: 1 }))
   const smoke = (sec = 5, warm = 2) => uniqueByScene(tests).map((t) => perfStep(t, s(sec), s(warm), { smoke: true }))
@@ -48,6 +50,8 @@ export function buildSteps(suite, tests, opts = {}) {
     case 'smoke': return smoke()
     case 'quick': return tests.filter((t) => t.quick).map((t) => perfStep(t, s(8), s(3)))
     case 'full': return [...full(20), ...leakSteps()]
+    case 'ab': return ab()
+    case 'leak': return leakSteps()
     case 'heat': return heat(opts.heatMin || 10)
     case 'everything': return [...smoke(3, 1), ...full(10), ...leakSteps(), ...heat(opts.heatMin || 5), ...ab()]
     default: return []
@@ -71,15 +75,16 @@ export const DEFAULT_BUDGET = { fps: 24, low1: 15 }
  * red: any JS error, visual FAIL, lost WebGL context, shader error, or average fps below 60% of budget.
  * amber: below budget, 1% low under budget, long hitches, or warnings.
  */
-export function verdict(r, budget = DEFAULT_BUDGET) {
+export function verdict(r, budget = DEFAULT_BUDGET, { ci = false } = {}) {
   const red = [], amber = []
   if (!r) return { level: 'red', reasons: ['no result'] }
   const errs = r.lab?.errors?.filter((e) => e.kind !== 'console.warn') || []
   if (errs.length) red.push(`${errs.length} JS error${errs.length > 1 ? 's' : ''}: ${errs[0].msg}`.slice(0, 160))
-  for (const v of (r.visual || [])) if (!v.pass && !v.skipped) (v.warn ? amber : red).push(`${v.name}: ${v.detail}`)
-  if (r.lab?.gl?.lost && r.lab.gl.lost > (r.lab.gl.restored || 0)) red.push('WebGL context lost')
+  // legibility and layout (small tap targets, edge crowding) are design polish: amber. Blank / not full-screen / bad readouts / leaks are red.
+  for (const v of (r.visual || [])) if (!v.pass && !v.skipped) (v.warn || /legibility|^layout/i.test(v.name) ? amber : red).push(`${v.name}: ${v.detail}`)
+  if (r.kind !== 'leak' && r.lab?.gl?.lost && r.lab.gl.lost > (r.lab.gl.restored || 0)) red.push('WebGL context lost') // leaving a scene releases its context on purpose
   if (r.lab?.gl?.shaderErrors?.length) red.push(`shader error: ${String(r.lab.gl.shaderErrors[0]).slice(0, 100)}`)
-  if (budget.fps > 0 && r.frames > 0) {
+  if (budget.fps > 0 && r.frames > 0 && !ci) { // CI runs on a software renderer: fps means nothing there
     if (r.avgFps < budget.fps * 0.6) red.push(`avg ${r.avgFps.toFixed(1)} fps, far below ${budget.fps}`)
     else if (r.avgFps < budget.fps) amber.push(`avg ${r.avgFps.toFixed(1)} fps (budget ${budget.fps})`)
     if (budget.low1 > 0 && r.low1Fps < budget.low1) amber.push(`1% low ${r.low1Fps.toFixed(1)} fps (budget ${budget.low1})`)

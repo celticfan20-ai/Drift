@@ -46,7 +46,7 @@ async function finishStep(plan, step, rec, reason) {
   const res = { ...sum, name: step.kind === 'ab' ? `${t.name} [${step.variant}]` : step.kind === 'heat' ? `${t.name} (heat soak)` : step.kind === 'leak' ? `${t.name} (leak check)` : t.name, kind: step.kind, variant: step.variant, plannedSec: step.sec, reason, visual, pixels: c ? c.width * c.height : null, route: t.route }
   if (step.kind === 'leak') { res.frames = 0; res.lab = rec.inst.snapshot() }
   if (step.kind === 'heat') res.soak = soakDrop(sum.sliceFps, 5)
-  res.verdict = verdict(res, t.budget)
+  res.verdict = verdict(res, t.budget, { ci: !!plan.ci })
   const p = loadPlan() || plan
   p.results[stepKey(step)] = res
   probe.rec = null; probe.autoPan = false

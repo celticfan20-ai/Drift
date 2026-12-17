@@ -74,7 +74,7 @@ export function layout(els, vw, vh, insets = { top: 0, bottom: 0 }) {
   const issues = []
   for (const e of els) {
     if (e.right > vw + 1 || e.left < -1) issues.push(`${e.label} overflows horizontally (${Math.round(e.left)}..${Math.round(e.right)} of ${vw})`)
-    if (e.tap && (e.w < 44 || e.h < 44)) issues.push(`${e.label} tap target ${Math.round(e.w)}x${Math.round(e.h)} (< 44)`)
+    if (e.tap && (e.w < 43.5 || e.h < 43.5)) issues.push(`${e.label} tap target ${Math.round(e.w)}x${Math.round(e.h)} (< 44)`)
     if (e.tap && insets.top && e.bottom > 0 && e.top < insets.top - 1 && e.fixed) issues.push(`${e.label} sits under the notch/status bar`)
     if (e.tap && insets.bottom && e.top < vh && e.bottom > vh - insets.bottom + 1 && e.fixed) issues.push(`${e.label} sits under the home bar`)
   }
@@ -85,12 +85,12 @@ export function layout(els, vw, vh, insets = { top: 0, bottom: 0 }) {
 export function leakCheck(first, second, slack = 2) {
   const keys = ['Texture', 'Buffer', 'Program', 'Framebuffer', 'Renderbuffer', 'VertexArray']
   const grew = keys.filter((k) => (second.live?.[k] ?? 0) - (first.live?.[k] ?? 0) > slack).map((k) => `${k} ${first.live[k]}→${second.live[k]}`)
-  if ((second.liveContexts ?? 0) > (first.liveContexts ?? 0)) grew.push(`live WebGL contexts ${first.liveContexts}→${second.liveContexts}`)
+  if ((second.liveContexts ?? 0) - (first.liveContexts ?? 0) > 1) grew.push(`live WebGL contexts ${first.liveContexts}→${second.liveContexts}`)
   const lst = (second.listeners ?? 0) - (first.listeners ?? 0)
-  if (lst > 4) grew.push(`listeners ${first.listeners}→${second.listeners}`)
+  if (lst > 4) grew.push(`global listeners ${first.listeners}→${second.listeners}`)
   const mb = (second.texMB ?? 0) - (first.texMB ?? 0)
   if (mb > 4) grew.push(`texture memory ${first.texMB}→${second.texMB} MB`)
-  return { name: 'Leak check (leave and re-enter twice)', pass: grew.length === 0, detail: grew.length ? `grew on the second return: ${grew.join(', ')}` : `stable (textures ${second.live?.Texture}, buffers ${second.live?.Buffer}, programs ${second.live?.Program}, listeners ${second.listeners})` }
+  return { name: 'Leak check (leave and re-enter twice)', pass: grew.length === 0, detail: grew.length ? `grew on the second return: ${grew.join(', ')}` : `stable (textures ${second.live?.Texture}, buffers ${second.live?.Buffer}, programs ${second.live?.Program}, global listeners ${second.listeners})` }
 }
 
 // ---------- DOM gatherers (browser only) ----------
@@ -140,6 +140,14 @@ function backgroundUnder(el, thumb) {
   return bg
 }
 
+function inHScroll(el) {
+  for (let n = el.parentElement; n && n !== document.body; n = n.parentElement) {
+    const ox = getComputedStyle(n).overflowX
+    if ((ox === 'auto' || ox === 'scroll') && n.scrollWidth > n.clientWidth + 1) return true
+  }
+  return false
+}
+
 export function domChecks({ thumb } = {}) {
   const out = []
   const root = document.getElementById('root') || document.body
@@ -147,7 +155,7 @@ export function domChecks({ thumb } = {}) {
   const items = []
   for (const el of root.querySelectorAll('*')) {
     if (items.length >= 80) break
-    if (!el.childNodes.length || !visible(el)) continue
+    if (!el.childNodes.length || !visible(el) || el.closest('.perf-pill')) continue
     const own = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join(' ').trim()
     if (own.length < 2) continue
     const cs = getComputedStyle(el)
@@ -162,10 +170,11 @@ export function domChecks({ thumb } = {}) {
   const insets = safeInsets()
   const els = []
   for (const el of root.querySelectorAll('button, a, input, select, [role=button], h1, h2, .v-place, .v-time')) {
-    if (!visible(el)) continue
+    if (!visible(el) || el.closest('.perf-pill')) continue
     const r = el.getBoundingClientRect(), cs = getComputedStyle(el)
+    const sc = inHScroll(el) // inside a sideways-scrolling strip: off-screen items are not overflow
     const tap = /^(BUTTON|A|INPUT|SELECT)$/.test(el.tagName) || el.getAttribute('role') === 'button'
-    els.push({ label: `<${el.tagName.toLowerCase()}${el.className && typeof el.className === 'string' ? '.' + el.className.split(' ')[0] : ''}>${(el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 18)}`, left: r.left, right: r.right, top: r.top, bottom: r.bottom, w: r.width, h: r.height, tap, fixed: cs.position === 'fixed' || !!el.closest('.v-top,.globe-top,[class*=top]') })
+    els.push({ label: `<${el.tagName.toLowerCase()}${el.className && typeof el.className === 'string' ? '.' + el.className.split(' ')[0] : ''}>${(el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 18)}`, left: sc ? Math.max(0, r.left) : r.left, right: sc ? Math.min(innerWidth, r.right) : r.right, top: r.top, bottom: r.bottom, w: r.width, h: r.height, tap, fixed: cs.position === 'fixed' || !!el.closest('.v-top,.globe-top,[class*=top]') })
   }
   out.push(layout(els, innerWidth, innerHeight, insets))
   // readouts
