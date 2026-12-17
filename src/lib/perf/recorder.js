@@ -1,5 +1,6 @@
 import { summarize } from './stats.js'
 import { installInstruments } from './instrument.js'
+import { captureThumb } from './detectors.js'
 
 // Collects what one test run sees. Attached to `probe.rec` only while a test runs.
 export class Recorder {
@@ -24,7 +25,7 @@ export class Recorder {
     }
     document.addEventListener('visibilitychange', this._onVis)
     this.inst = installInstruments() // errors, WebGL, listeners, network (removed in dispose)
-    this.thumbs = []
+    this.rawThumbs = [] // 32x32 frames read back for the visual detectors (kept in memory only)
     this._wantThumb = 0
   }
 
@@ -57,7 +58,11 @@ export class Recorder {
     this._open = true
   }
 
+  /** Read the next n drawn frames back as thumbnails (called just after a render, same task, so WebGL still has the image). */
+  requestThumbs(n = 3) { this._wantThumb = n; this.rawThumbs = [] }
+
   gpuEnd() {
+    if (this._wantThumb && this._gl?.canvas) { const t = captureThumb(this._gl.canvas); if (t) this.rawThumbs.push(t); this._wantThumb-- }
     if (!this._open) return
     this._gl.endQuery(this._ext.TIME_ELAPSED_EXT)
     this._pending = this._q
@@ -79,7 +84,6 @@ export class Recorder {
       tiers: this.tiers,
       render: this.infoNow,
       lab: this.inst.snapshot(),
-      thumbs: this.thumbs.length ? this.thumbs.map((t) => t.data) : undefined,
     }
   }
 
