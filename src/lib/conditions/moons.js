@@ -52,7 +52,7 @@ function airless(bodyKey, site, date, o) {
 export const moonConditions = (site, date) => airless('moon', site, date, {
   astro: 'Earth', tNoon1au: 390, night: 95, spread: 20, extremes: 'Equator: ~95 K at night, ~390 K at noon. Permanently shadowed polar craters drop to ~25–40 K.',
   dayNote: 'The Moon’s day (sunrise to sunrise) lasts 29.5 Earth days.', dayPlain: 'Two weeks of sunlight, then two weeks of night.',
-  plain: (k) => (k > 350 ? 'Hotter than boiling water, in vacuum.' : k < 130 ? 'Colder than Antarctica by a wide margin.' : 'Warming or cooling quickly.'),
+  plain: (k) => (k > 350 ? 'Sunlight alone does this: there is no air to carry the heat away.' : k < 130 ? 'Colder than Antarctica by a wide margin.' : 'Warming or cooling quickly.'),
   how: 'Real measurements by LRO Diviner agree within ~±20 K at the equator.', atmNote: 'A trace exosphere, billions of times thinner than Earth’s air.', atmHow: 'LADEE and Apollo measurements.',
 })
 export const mercuryConditions = (site, date) => airless('mercury', site, date, {
