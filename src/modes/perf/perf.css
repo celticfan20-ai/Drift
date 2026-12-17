@@ -37,3 +37,5 @@
 .perf-pre { white-space: pre-wrap; word-break: break-word; font-family: var(--font-mono); font-size: 11px; line-height: 1.5; color: var(--text-2); max-height: 280px; overflow: auto; padding: var(--sp-3); border-radius: var(--r-1); border: 1px solid var(--hairline); }
 .perf-actions { display: grid; gap: var(--sp-2); margin: var(--sp-3) 0; }
 .perf-ok { color: var(--live); font-size: var(--fs-14); margin: var(--sp-2) 0; }
+
+.perf-leave { color: var(--accent-mars); }

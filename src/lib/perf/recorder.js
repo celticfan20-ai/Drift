@@ -29,6 +29,13 @@ export class Recorder {
     this._wantThumb = 0
   }
 
+  /** Start measuring now: drop everything recorded during warm-up (errors and WebGL info are kept). */
+  resetMetrics() {
+    this.t0 = performance.now()
+    this.dts = []; this.slices = [0]; this.last = null; this.gpu = []
+    this.passes = { cloud: [], main: [] }; this.tiers = []; this.hiddenSec = 0
+  }
+
   elapsed() { return (performance.now() - this.t0) / 1000 }
 
   frame(now, gl) {

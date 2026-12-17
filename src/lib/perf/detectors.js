@@ -182,7 +182,9 @@ export function canvasChecks({ thumbs = [], still = false } = {}) {
   if (!c) return [{ name: 'Canvas checks', pass: true, skipped: true, detail: 'no canvas on this page' }]
   const vw = window.visualViewport?.width || innerWidth, vh = window.visualViewport?.height || innerHeight
   const res = [viewportCoverage(c.getBoundingClientRect(), Math.round(vw), Math.round(vh))]
-  res.push(blankCanvas(thumbs.at(-1) || captureThumb(c)))
-  if (still) res.push(grain(thumbs.at(-2), thumbs.at(-1)))
+  // a WebGL canvas can only be read right after it renders, so without a captured frame we skip rather than guess
+  if (!thumbs.length) { res.push({ name: 'Blank canvas', pass: true, skipped: true, detail: 'no frame was drawn while checking' }); return res }
+  res.push(blankCanvas(thumbs.at(-1)))
+  if (still && thumbs.length > 1) res.push(grain(thumbs.at(-2), thumbs.at(-1)))
   return res
 }
