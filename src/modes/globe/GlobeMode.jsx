@@ -43,6 +43,8 @@ export default function GlobeMode({ bodyId }) {
   const sceneRef = useRef(null)
   const pinEls = useRef({})
   const hudRef = useRef(null)
+  const debugRef = useRef(null)
+  const debug = typeof location !== 'undefined' && /[?&]debug/.test(location.search)
   const compassRef = useRef(null)
   const [pin, setPin] = useState(null)
   const [sheet, setSheet] = useState(null) // 'facts' | 'about'
@@ -87,6 +89,16 @@ export default function GlobeMode({ bodyId }) {
         if (compassRef.current) compassRef.current.style.transform = `rotate(${(sc.cam.heading * 180) / Math.PI}deg)`
       },
     })
+    if (debug) {
+      scene._debug = () => {
+        const el = debugRef.current
+        if (!el) return
+        const vv = window.visualViewport, r = (q) => document.querySelector(q)?.getBoundingClientRect()
+        const st = r('.globe-stage'), gl = r('.globe'), wl = r('.globe-worlds')
+        el.textContent = `inner ${innerWidth}x${innerHeight}\nvv ${vv ? Math.round(vv.width) + 'x' + Math.round(vv.height) : '-'}\nscreen ${screen.width}x${screen.height}\nstandalone ${navigator.standalone === true}\nglobe-h ${document.documentElement.style.getPropertyValue('--globe-h') || 'auto'}\nstage ${st && Math.round(st.height)}  ui ${gl && Math.round(gl.height)}\npicker bottom ${wl && Math.round(wl.bottom)}`
+      }
+      scene._debug()
+    }
     sceneRef.current = scene
     window.__globe = scene // debug / screenshots
     return () => { tourToken.current++; scene.dispose(); sceneRef.current = null; delete window.__globe }
@@ -252,6 +264,7 @@ export default function GlobeMode({ bodyId }) {
 
   return (
     <div className={`globe ${ui ? '' : 'quiet'}`} data-world={id}>
+      {debug && <pre className="globe-debug" ref={debugRef} />}
       <div className="globe-stage"><canvas ref={canvasRef} className="globe-canvas" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} /></div>
       <div className="globe-scrim top" /><div className="globe-scrim bot" />
 

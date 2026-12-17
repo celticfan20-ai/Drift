@@ -471,6 +471,15 @@ export class GlobeScene {
 
   // ---- size + camera ---------------------------------------------------------------------------------------
   _resize() {
+    // Installed iOS apps can report a layout viewport a few dozen px short of the screen (home-bar area). There,
+    // size the Globe boxes from the real screen height so the picture reaches the physical bottom edge.
+    const standalone = window.navigator.standalone === true || window.matchMedia?.('(display-mode: standalone), (display-mode: fullscreen)').matches
+    const land = window.innerWidth > window.innerHeight
+    const sh = Math.max(window.screen.width, window.screen.height), sw = Math.min(window.screen.width, window.screen.height)
+    const root = document.documentElement
+    if (standalone && window.screen.height > 0) root.style.setProperty('--globe-h', Math.max(land ? sw : sh, window.innerHeight) + 'px')
+    else root.style.removeProperty('--globe-h')
+    this._debug?.()
     const vv = window.visualViewport
     const w = Math.round(this.canvas.clientWidth || window.innerWidth)
     const h = Math.round(Math.max(this.canvas.clientHeight || 0, window.innerHeight, vv ? vv.height : 0))
@@ -850,6 +859,7 @@ export class GlobeScene {
     window.visualViewport?.removeEventListener('resize', this._resize)
     window.removeEventListener('orientationchange', this._resize)
     this._ro?.disconnect()
+    document.documentElement.style.removeProperty('--globe-h')
     this._offVis?.()
     this._clearWorld()
     this.starMat.dispose(); this.skyMat.dispose(); this.stars.geometry.dispose(); this.skyMesh.geometry.dispose()
