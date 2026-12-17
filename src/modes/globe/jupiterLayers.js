@@ -2,6 +2,7 @@
 // and a few thin transparent shells that slide over each other at slightly different speeds.
 // Approximate on purpose: heights are not measured; they are only derived from brightness.
 import * as THREE from 'three'
+import { liveGlsl, liveUniforms } from './jupiterLive.js'
 
 export const JUP_HEIGHT_ARC = 0.0042 // artistic cloud height in radii, for shadow length and bump
 
@@ -25,7 +26,7 @@ export const jupVert = /* glsl */ `
 varying vec2 vUv; varying vec3 vN; varying vec3 vP;
 void main() { vUv = uv; vN = position; vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`
 
-export const jupFrag = /* glsl */ `${common}
+export const jupFrag = /* glsl */ `${common}${liveGlsl}
 uniform sampler2D uMap, uHeight;
 uniform vec3 uSun, uCam, uAtmo, uRim;
 uniform float uAmb, uBump, uHA, uTime, uDetail, uAtmoK, uPix;
@@ -53,8 +54,11 @@ void main() {
   vec3 north = cross(n, east);
   float lat = asin(clamp(n.y, -1.0, 1.0));
   float cl = max(cos(lat), 0.22);
-  vec2 uv = vUv;
-  vec3 alb = pow(texture2D(uMap, uv).rgb, vec3(1.14));
+  float shRev = bandShiftRev(lat * 57.29578);             // differential rotation: this latitude's slide, in revolutions
+  float shA = shRev * 6.2831853;
+  vec3 nr = vec3(n.x * cos(shA) - n.z * sin(shA), n.y, n.z * cos(shA) + n.x * sin(shA)); // n moved back by the slide, for the invented detail
+  vec2 uv = vec2(vUv.x - shRev, vUv.y);
+  vec3 alb = pow(textureGrad(uMap, vec2(fract(uv.x), uv.y), dFdx(vUv), dFdy(vUv)).rgb, vec3(1.14));
 
   vec3 sun = uSun;
   float sd = dot(n, sun);
@@ -68,7 +72,7 @@ void main() {
   float d0 = 0.0; vec3 wv = vec3(0.0);
   bool useDet = uDetail > 0.01 && sd > -0.15;      // nothing to see of the fine detail on the night side
   if (useDet) {
-    vec3 q0 = dbase(n);
+    vec3 q0 = dbase(nr);
     wv = dwarp(q0);
     float d = dtlq(q0 + wv, 5);
     d0 = d - 0.5;
@@ -107,7 +111,7 @@ void main() {
       vec2 off = vec2(dir.x * a / (2.0 * PI * cl), -dir.y * a / PI);
       float hh = H(uv + off) * uHA;
       if (useDet && i <= 3) {
-        vec3 pn = normalize(n + (east * dir.x + north * dir.y) * a);
+        vec3 pn = normalize(nr + (east * dir.x + north * dir.y) * a);
         hh += (dtlq(dbase(pn) + wv, 2) - 0.5) * HD * 2.0 * uDetail;
       }
       float over = hh - (h0 * uHA + d0 * HD * 2.0 * uDetail) - a * slope;
@@ -118,9 +122,13 @@ void main() {
   float diff = max(dot(nn, sun), 0.0);
   diff = mix(diff, max(sd, 0.0), 0.3 * (1.0 - 0.6 * uDetail));
   diff *= 1.0 - 0.7 * shade * clamp(1.5 - sd * 1.2, 0.0, 1.0);
+  diff *= 1.0 - 0.88 * moonShadow(n);                     // a Galilean moon's shadow
   vec3 col = alb * (uAmb + lit * diff * 1.12);
   // a hint of warm light bleeding through the terminator
   col += alb * vec3(0.9, 0.45, 0.2) * 0.06 * smoothstep(0.0, -0.12, sd) * smoothstep(-0.3, -0.05, sd);
+
+  // lightning on the night side: soft warm-white glows that light the cloud around them
+  if (uFlN > 0) col += vec3(1.0, 0.86, 0.66) * flashGlow(n) * smoothstep(0.06, -0.12, sd) * (0.3 + 1.2 * lum);
 
   // limb: darkening, then a thin blue-ish haze at grazing angles, warm toward the Sun
   vec3 V = normalize(uCam - vP);
@@ -133,7 +141,7 @@ void main() {
   #include <colorspace_fragment>
 }`
 
-export const shellFrag = /* glsl */ `${common}
+export const shellFrag = /* glsl */ `${common}${liveGlsl}
 uniform sampler2D uMap, uHeight;
 uniform vec3 uSun, uCam;
 uniform float uAmb, uTime, uRate, uShear, uThr, uAlpha, uSeed, uScale, uClose;
@@ -141,7 +149,7 @@ void main() {
   vec3 n = normalize(vN);
   float lat = asin(clamp(n.y, -1.0, 1.0));
   float shift = uTime * uRate * jet(lat, uSeed) * 0.0001 * uShear; // revolutions
-  vec2 uv = vec2(vUv.x - shift, vUv.y);
+  vec2 uv = vec2(vUv.x - shift - bandShiftRev(lat * 57.29578), vUv.y);
   vec2 q = vec2(fract(uv.x), clamp(uv.y, 0.001, 0.999));
   float h = texture2D(uHeight, q).r;
   float h2 = texture2D(uHeight, vec2(fract(uv.x * uScale + uSeed), clamp(uv.y * uScale * 0.5 + 0.2, 0.001, 0.999))).r;
@@ -161,11 +169,17 @@ void main() {
   float ndv = clamp(dot(n, V), 0.0, 1.0);
   float a = m * uAlpha * (0.5 + 1.6 * (1.0 - ndv)) * (1.0 + 0.9 * uClose);      // thicker along the line of sight at the limb
   vec3 col = alb * (uAmb + lit * (0.35 + 0.85 * max(sd, 0.0)) * 1.1);
-  gl_FragColor = vec4(col, clamp(a, 0.0, 0.8) * (0.25 + 0.75 * smoothstep(-0.25, 0.1, sd)));
+  float alpha = clamp(a, 0.0, 0.8) * (0.25 + 0.75 * smoothstep(-0.25, 0.1, sd));
+  if (uFlN > 0) {                                      // the same flashes, scattered by this cloud layer
+    float g = flashGlow(n) * smoothstep(0.06, -0.12, sd);
+    col += vec3(1.0, 0.86, 0.66) * g * 1.1;
+    alpha = max(alpha, clamp(g * 0.7, 0.0, 0.7) * smoothstep(0.01, 0.2, m));
+  }
+  gl_FragColor = vec4(col, alpha);
   #include <colorspace_fragment>
 }`
 
-export function makeJupiterBase(map, height, w) {
+export function makeJupiterBase(map, height, w, live = liveUniforms()) {
   const a = w.atmosphere
   return new THREE.ShaderMaterial({
     vertexShader: jupVert, fragmentShader: jupFrag,
@@ -174,6 +188,7 @@ export function makeJupiterBase(map, height, w) {
       uSun: { value: new THREE.Vector3(1, 0, 0) }, uCam: { value: new THREE.Vector3() },
       uAtmo: { value: new THREE.Vector3(...a.color) }, uRim: { value: new THREE.Vector3(...a.rim) }, uAtmoK: { value: a.strength },
       uAmb: { value: w.ambient }, uBump: { value: 2.4 }, uHA: { value: JUP_HEIGHT_ARC }, uTime: { value: 0 }, uDetail: { value: 0 }, uPix: { value: 0.001 },
+      ...live,
     },
   })
 }
@@ -185,13 +200,14 @@ const SHELLS = [
   { r: 1.0095, rate: 13.0, thr: 0.68, alpha: 0.11, seed: 4.1, scale: 4.3 },
 ]
 
-export function makeJupiterShells(map, height, w) {
+export function makeJupiterShells(map, height, w, live = liveUniforms()) {
   return SHELLS.map((s, i) => {
     const mat = new THREE.ShaderMaterial({
       vertexShader: jupVert, fragmentShader: shellFrag, transparent: true, depthWrite: false, side: THREE.FrontSide,
       uniforms: {
         uMap: { value: map }, uHeight: { value: height }, uSun: { value: new THREE.Vector3(1, 0, 0) }, uCam: { value: new THREE.Vector3() },
         uAmb: { value: w.ambient }, uTime: { value: 0 }, uRate: { value: s.rate }, uShear: { value: 1 }, uThr: { value: s.thr }, uAlpha: { value: s.alpha }, uSeed: { value: s.seed }, uScale: { value: s.scale }, uClose: { value: 0 },
+        ...live,
       },
     })
     const mesh = new THREE.Mesh(new THREE.SphereGeometry(s.r, 192, 96), mat)

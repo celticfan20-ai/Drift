@@ -15,6 +15,7 @@ export const TESTS = [
   { id: 'c', name: 'Drift deep, lightning', sec: 300, route: '/drift', params: 'autostart&station=3', what: 'Down in the water clouds, where the lightning is.' },
   { id: 'd', name: 'Jupiter still view', sec: 180, route: '/view/jupiter', params: '', what: 'The rendered panorama with flashes and the live overlay.' },
   { id: 'e', name: 'Mars sky at night', sec: 180, route: '/view/jezero', params: '', night: true, what: 'Jezero at night with the Milky Way, stars and moons.' },
+  { id: 'g', name: 'Globe Jupiter live', sec: 180, route: '/globe/jupiter', params: 'live=1&speed=60', what: 'The live Jupiter globe: planet turning, moons, lightning and auroras at 60× so everything moves.' },
   { id: 'f', name: 'Home screen idle', sec: 120, route: '/', params: '', what: 'Just the Home screen, left alone.' },
 ]
 export const testById = (id) => TESTS.find((t) => t.id === id)

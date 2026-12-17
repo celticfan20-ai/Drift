@@ -172,11 +172,11 @@ export const WORLDS = {
     dem: null, soft: 2,
     atmosphere: { color: [0.95, 0.7, 0.46], rim: [0.55, 0.7, 1.0], strength: 0.6, height: 0.02 },
     ambient: 0.03, reliefGain: 0,
-    note: 'Cloud tops only. Colours: Cassini map, Dec 2000. The 3D relief, shadows and sliding layers are invented; the Great Red Spot\'s position is approximate.',
+    note: 'Cloud tops only (Cassini map, Dec 2000). The relief is invented; the Great Red Spot, lightning and auroras are modelled. See About for what is real.',
     credit: 'Cloud-top map: Cassini ISS, NASA/JPL/Space Science Institute (PIA07782, December 2000, 3601×1801, enhanced colour).',
     facts: [['Equatorial radius', '69,911 km'], ['Day', '9 h 56 min'], ['Year', '11.86 Earth years'], ['Gravity at the cloud tops', '24.8 m/s² (2.5 g)'], ['Temperature at the 1-bar level', '−108 °C'], ['Moons', '95 known']],
     pins: [
-      { id: 'grs', name: 'Great Red Spot', lat: -21, lon: -47.5, rank: 1, place: 'jupiter', placeHref: '/drift?station=1&autostart&yaw=-90', text: 'A storm wider than Earth that has raged for centuries (position approximate).', num: 'about 14,000 km across, shrinking' },
+      { id: 'grs', name: 'Great Red Spot', lat: -20.3, lon: -48.75, band: true, rank: 1, place: 'jupiter', placeHref: '/drift?station=1&autostart&yaw=-90', text: 'A storm wider than Earth that has raged for centuries. Its longitude here is approximate: a measured value plus a steady drift.', num: 'about 14,000 km across, shrinking' },
     ],
     tour: ['grs'],
     tourCaptions: { grs: 'The Great Red Spot, a storm larger than our planet. The pale and dark bands are cloud belts and zones.' },

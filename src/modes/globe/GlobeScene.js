@@ -2,13 +2,16 @@
 // star backdrop, inertial orbit camera. Renders ON DEMAND: when nothing moves, nothing is drawn.
 import * as THREE from 'three'
 import { STARS } from '../../lib/astro/stars.data.js'
-import { pixelCap, onVisibility } from '../../lib/perf/power.js'
+import { pixelCap, onVisibility, isSaver, getFpsCap } from '../../lib/perf/power.js'
 import {
   toVec3, fromVec3, tileBounds, ancestorRect, tileUrl, levelForView, minDistFor, sunDirection, approxMoonSun,
   sceneFrame, tileCols, tileRows, clamp, D2R, R2D,
 } from './geo.js'
+import { probe } from '../../lib/perf/probe.js'
 import { makePlaceholder } from './placeholder.js'
 import { makeJupiterBase, makeJupiterShells } from './jupiterLayers.js'
+import { liveUniforms, Lightning, makeAurora, makeMoons } from './jupiterLive.js'
+import { rotationDeg, moonScene, grsShift0, bandShift, subEarthPoint, MOONS } from '../../lib/astro/jovian.js'
 
 const FOV = 50
 const TILE_BYTES = 256 * 256 * 4
@@ -209,13 +212,15 @@ function patchGeometry(z, x, y, seg) {
 }
 
 export class GlobeScene {
-  constructor(canvas, { onFrame, onStatus } = {}) {
+  constructor(canvas, { onFrame, onStatus, onTele } = {}) {
     this.canvas = canvas
     this.onFrame = onFrame
     this.onStatus = onStatus
+    this.onTele = onTele
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'low-power', alpha: false })
     this.renderer.setClearColor(0x02030a, 1)
     this.scene = new THREE.Scene()
+    this.fov = FOV
     this.camera = new THREE.PerspectiveCamera(FOV, 1, 0.01, 400)
     this.dirty = true
     this.animating = false
@@ -256,7 +261,8 @@ export class GlobeScene {
     this.minL = 0.05
     this.demMaxZ = world.dem?.maxZ ?? 0
     // base textures: bundled low-res (tiled worlds) or the one global map / placeholder
-    this.baseMat = world.jupiter ? makeJupiterBase(null, null, world) : this._material()
+    this.live = world.jupiter ? liveUniforms() : null
+    this.baseMat = world.jupiter ? makeJupiterBase(null, null, world, this.live) : this._material()
     const loader = new THREE.TextureLoader()
     const setMap = (tex) => { tex.colorSpace = THREE.SRGBColorSpace; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.anisotropy = 4; tex.needsUpdate = true; this.baseMat.uniforms.uMap.value = tex; this.baseTex = tex; for (const m of this.jupShells || []) m.material.uniforms.uMap.value = tex; this.invalidate() }
     if (color.pending) {
@@ -301,8 +307,13 @@ export class GlobeScene {
     this.jupShells = []; this.hazeMesh = null
     if (world.jupiter) {
       // layered cloud decks + a thin bright haze line at the limb
-      this.jupShells = makeJupiterShells(null, null, world)
+      this.jupShells = makeJupiterShells(null, null, world, this.live)
       for (const m of this.jupShells) g.add(m)
+      // live extras: auroras (one noise shell), the four Galilean moons, lightning
+      this.aurora = makeAurora(); g.add(this.aurora)
+      this.moonMeshes = makeMoons(MOONS); for (const m of this.moonMeshes) g.add(m)
+      this.lightning = new Lightning()
+      this.moonScr = MOONS.map((m) => ({ id: m.id, name: m.name, x: 0, y: 0, vis: false }))
       loader.load(world.heightFile, (t) => {
         t.colorSpace = THREE.NoColorSpace; t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = false
         t.wrapS = THREE.RepeatWrapping
@@ -348,9 +359,12 @@ export class GlobeScene {
     this.patches.clear()
     for (const t of this.tiles.values()) t.tex?.dispose()
     this.tiles.clear(); this.queue.length = 0; this.okCount = 0; this.failCount = 0
-    for (const o of [this.baseMesh, this.atmoMesh, this.ringMesh, this.hazeMesh, ...(this.jupShells || [])]) if (o) { this.groups.globe.remove(o); o.material?.dispose() }
-    this.baseTex?.dispose(); this.ringTex?.dispose(); this.heightTex?.dispose(); this.heightTex = null; this.jupShells = []; this.hazeMesh = null
+    for (const o of [this.baseMesh, this.atmoMesh, this.ringMesh, this.hazeMesh, this.aurora, ...(this.moonMeshes || []), ...(this.jupShells || [])]) if (o) { this.groups.globe.remove(o); o.material?.dispose() }
+    this.baseTex?.dispose(); this.ringTex?.dispose(); this.heightTex?.dispose(); this.heightTex = null; this.jupShells = []; this.hazeMesh = null; this.aurora = null; this.moonMeshes = []; this.lightning = null; this.live = null
     this.baseMesh = this.atmoMesh = this.ringMesh = null
+    this.liveOn = false; this._shearMs = null
+    if (this.tele) { this.tele = false; this.onTele?.(false) }
+    this.fov = FOV
   }
 
   _demScale(zd) {
@@ -421,9 +435,65 @@ export class GlobeScene {
     this.invalidate()
   }
 
-  setDate(d) { this.date = d; this._updateSun(); this.invalidate() }
+  setDate(d) {
+    if (this.liveOn) return // the live clock owns the date
+    this.date = d
+    if (this.world?.jupiter && !this.liveOn) this._anchorShear(d.getTime())
+    this._updateSun(); this.invalidate()
+  }
 
-  _updateSun() {
+  // ---- live Jupiter ----------------------------------------------------------------------------------------------
+  /** Shear and the Great Red Spot are measured from this moment: bands slide from here, the Spot starts at its approximate current longitude. */
+  _anchorShear(ms) { this._shearMs = ms; this._shift0 = grsShift0(ms) }
+  /** Start / stop the real-time rotation. `speed` is a multiple of real time (1 = Live). */
+  setLive(on, speed = 1, fromMs = null) {
+    if (!this.world?.jupiter) { this.liveOn = false; return }
+    on = !!on
+    if (on && !this.liveOn) { this.simMs = fromMs ?? this.date.getTime(); this._anchorShear(this.simMs); this._lp = 0 }
+    this.liveOn = on
+    this.setSpeed(speed)
+    if (!on) { this.moonScr?.forEach((m) => { m.vis = false }) }
+    this.invalidate()
+  }
+  setSpeed(speed) {
+    if (this.liveOn) { this._simBase = this.simMs; this._perfBase = performance.now() }
+    this.speed = speed
+  }
+  jumpTo(ms) { if (!this.liveOn) return; this.simMs = ms; this._simBase = ms; this._perfBase = performance.now(); this._anchorShear(ms); this._lastSim = ms; this.date = new Date(ms); this._updateSun(false); this.invalidate() }
+  /** Latitude/longitude of a pin now: map pins that ride a cloud band (the Great Red Spot) move with the shear. */
+  pinPos(p) {
+    if (!this.world?.jupiter || !p.band) return p
+    const days = this.liveOn ? (this.simMs - this._shearMs) / 86400000 : 0
+    let lon = p.lon + bandShift(p.lat, days, this._shift0 || 0)
+    lon = ((lon + 540) % 360) - 180
+    return { ...p, lon }
+  }
+  /**
+   * "Earth view": the camera sits where Earth is, far away, through a narrow lens, so moons in front of the disc line up
+   * the way they do in a telescope (a wide lens close up would show them shifted by parallax). Toggles back to the normal lens.
+   */
+  async earthView() {
+    if (this.tele) { this.tele = false; this.fov = FOV; this.onTele?.(false); return this.flyTo({ L: 4.4 }, 1200) }
+    const e = subEarthPoint(this.date)
+    this.tele = true; this.onTele?.(true)
+    this.fov = 12
+    return this.flyTo({ lat: e.lat, lon: e.lon, L: 24, tilt: 0, heading: 0 }, 1800)
+  }
+  _advanceLive() {
+    if (!this.liveOn) return
+    const perf = performance.now()
+    const ms = (this._simBase ?? this.simMs) + (perf - (this._perfBase ?? perf)) * this.speed
+    const prev = this._lastSim ?? ms
+    this.simMs = ms; this._lastSim = ms
+    this.date = new Date(ms)
+    // the camera stays fixed in space, so the planet turns underneath it (System III, 9 h 55 m 29.7 s)
+    if (!this.flight) { const l = this.cam.lon - rotationDeg(prev, ms); this.cam.lon = ((l + 540) % 360 + 360) % 360 - 180 }
+    this._updateSun(false)
+    if (perf - (this._starsAt || 0) > 250) { this._starsAt = perf; this._placeStars() }
+  }
+
+
+  _updateSun(stars = true) {
     const w = this.world
     if (!w) return
     let s = w.sunBody ? sunDirection(w.sunBody, this.date) : approxMoonSun(w.orbitDays, this.date)
@@ -434,7 +504,27 @@ export class GlobeScene {
     if (this.hazeMat && this.hazeMesh) this.hazeMat.uniforms.uSun.value.copy(this.sun)
     if (this.ringMat) this.ringMat.uniforms.uSun.value.copy(this.sun)
     for (const p of this.patches.values()) p.mat.uniforms.uSun.value.copy(this.sun)
-    this._placeStars()
+    if (stars) this._placeStars()
+    if (w.jupiter) this._updateJovian()
+  }
+
+  /** Moons, shadows, shear and the aurora's Io spot for `this.date`. */
+  _updateJovian() {
+    const u = this.live
+    if (!u) return
+    const ms = this.date.getTime()
+    if (this._shearMs == null) this._anchorShear(ms)
+    u.uBandSh.value.set((this._shift0 || 0) / 360, (ms - this._shearMs) / 86400000, 0)
+    const ms4 = moonScene(this.date)
+    this._moons = ms4
+    ms4.forEach((m, i) => {
+      const mesh = this.moonMeshes[i]
+      mesh.position.set(m.pos[0], m.pos[1], m.pos[2])
+      const su = mesh.material.uniforms
+      su.uSunL.value.copy(this.sun); su.uLit.value = m.eclipsed ? 0.03 : 1
+      if (m.shadow) { u.uShd.value[i].set(m.shadow[0], m.shadow[1], m.shadow[2], m.radiusKm / this.world.radiusKm * 1.05); u.uShdK.value.setComponent(i, 1) } else u.uShdK.value.setComponent(i, 0)
+    })
+    if (this.aurora) { const au = this.aurora.material.uniforms; au.uSun.value.copy(this.sun); const io = ms4[0].pos; au.uIo.value.set(io[0], io[1], io[2]).normalize() }
   }
 
   // ---- sky -----------------------------------------------------------------------------------------------
@@ -491,7 +581,7 @@ export class GlobeScene {
     this.camera.updateProjectionMatrix()
     if (this.world) {
       const px = this.world.soft ?? 1
-      this.minL = minDistFor(this.world.color.maxZ ?? 3, h * dpr, FOV, px) - 1
+      this.minL = minDistFor(this.world.color.maxZ ?? 3, h * dpr, this.fov, px) - 1
       this.minL = Math.max(this.minL, 0.02)
       if (this.world.minL) this.minL = this.world.minL
     }
@@ -523,6 +613,7 @@ export class GlobeScene {
     const alt = Math.max(pos.length() - 1 - this.lift, 1e-4)
     this.camera.near = Math.max(alt * 0.12, 0.0004)
     this.camera.far = 400
+    this.camera.fov = this.fov
     this.camera.updateProjectionMatrix()
     this.camPos = pos
   }
@@ -532,7 +623,7 @@ export class GlobeScene {
   get altitudeKm() { return (this.distance - 1 - (this.lift || 0)) * (this.world?.radiusKm || 1) }
 
   // ---- interaction -----------------------------------------------------------------------------------------
-  _pxPerRad() { return (this.H * this.dpr) / (2 * Math.tan((FOV * D2R) / 2) * this.cam.L) / this.dpr } // CSS px per radian of arc at the focus
+  _pxPerRad() { return (this.H * this.dpr) / (2 * Math.tan((this.fov * D2R) / 2) * this.cam.L) / this.dpr } // CSS px per radian of arc at the focus
 
   panBy(dxPx, dyPx) {
     const k = 1 / this._pxPerRad()
@@ -545,7 +636,7 @@ export class GlobeScene {
     this.invalidate(true)
   }
   setVelocity(vx, vy) { this.vel.x = vx; this.vel.y = vy; if (vx || vy) this.invalidate(true) }
-  zoomBy(f) { this.cam.L = clamp(this.cam.L / f, this.minL, this.world?.rings ? 14 : 8); this.invalidate(true) }
+  zoomBy(f) { this.cam.L = clamp(this.cam.L / f, this.minL, this.world?.rings ? 14 : this.world?.jupiter ? 34 : 8); this.invalidate(true) }
   twist(d) { this.cam.heading += d; this.invalidate(true) }
   tiltBy(d) { this.cam.tilt = clamp(this.cam.tilt + d, 0, 75 * D2R); this.invalidate(true) }
   northUp() { this.flyTo({ heading: 0, tilt: 0 }, 600) }
@@ -605,13 +696,14 @@ export class GlobeScene {
   /** Jupiter close-ups draw at up to 3x pixel density; if frames get slow it steps itself down. */
   _wantDpr() {
     const close = this.world?.jupiter && this.baseMat?.uniforms.uDetail.value > 0.5
-    return Math.max(1, Math.min(pixelCap(close ? 3 : 2), close ? 3 : 2) * (close ? this.dprAdapt || 1 : 1))
+    return Math.max(1, Math.min(pixelCap(close ? 3 : 2), close ? 3 : 2) * (this.world?.jupiter ? this.dprAdapt || 1 : 1))
   }
   _adaptDpr(now) {
     const last = this._rt || 0; this._rt = now
     const moving = this.flight || performance.now() - this.moving < 400 || Math.abs(this.vel.x) > 1e-4 || Math.abs(this.vel.y) > 1e-4
     let dt = now - last
-    if (!this.world?.jupiter || this.baseMat?.uniforms.uDetail.value < 0.5 || !moving || dt <= 0 || dt > 2000) { this._slow = 0; return }
+    const close = this.baseMat?.uniforms.uDetail.value > 0.5
+    if (!this.world?.jupiter || !((close && moving) || this.liveOn) || dt <= 0 || dt > 2000) { this._slow = 0; return }
     dt = Math.min(dt, 200) // a very slow frame still counts as slow, but a single stall does not
     this._ema = this._ema ? this._ema * 0.9 + dt * 0.1 : dt
     if (this._ema > 42 && this.dpr > 1.3) { if (++this._slow > 20) { this.dprAdapt = Math.max(0.5, (this.dprAdapt || 1) * 0.8); this._ema = 33; this._slow = 0 } } else this._slow = 0
@@ -627,8 +719,9 @@ export class GlobeScene {
   _tick(now) {
     this._raf = 0
     if (this.disposed || this.hidden) return
-    const active = this.flight || Math.abs(this.vel.x) > 1e-4 || Math.abs(this.vel.y) > 1e-4 || this.fading
-    const cap = performance.now() - this.moving < 600 || active ? 33 : 0 // 30 fps while moving
+    const live = this.liveOn
+    const active = this.flight || Math.abs(this.vel.x) > 1e-4 || Math.abs(this.vel.y) > 1e-4 || this.fading || live
+    const cap = performance.now() - this.moving < 600 || active ? 1000 / Math.min(30, getFpsCap()) : 0 // 30 fps while moving (20 in battery saver)
     if (now - this.lastDraw < cap - 2) { this._raf = requestAnimationFrame((t) => this._tick(t)); return }
     const dt = Math.min((now - (this.lastDraw || now - 16)) / 1000, 0.1)
     this.lastDraw = now
@@ -639,14 +732,17 @@ export class GlobeScene {
       this.vel.x *= k; this.vel.y *= k
       if (Math.hypot(this.vel.x, this.vel.y) < 4) this.vel.x = this.vel.y = 0
     }
+    probe.frameBegin(now, this.renderer.getContext())
     this._render(now)
-    if (this.flight || this.vel.x || this.vel.y || this.fading || performance.now() - this.moving < 600) this._raf = requestAnimationFrame((t) => this._tick(t))
+    probe.frameEnd()
+    if (this.flight || this.vel.x || this.vel.y || this.fading || this.liveOn || performance.now() - this.moving < 600) this._raf = requestAnimationFrame((t) => this._tick(t))
     else this.dirty = false
   }
 
   _render(now) {
     this._adaptDpr(now)
     this._syncDpr()
+    this._advanceLive()
     this._applyCamera()
     this._updateTiles(now)
     const cp = this.camera.position
@@ -659,13 +755,47 @@ export class GlobeScene {
       const bu = this.baseMat.uniforms
       bu.uTime.value = this._jt
       bu.uDetail.value = clamp((0.7 - this.cam.L) / 0.5, 0, 1)
-      bu.uPix.value = (this.cam.L * 2 * Math.tan((FOV * D2R) / 2)) / (this.H * this.dpr) // arc (radians) per device pixel at the focus
+      bu.uPix.value = (this.cam.L * 2 * Math.tan((this.fov * D2R) / 2)) / (this.H * this.dpr) // arc (radians) per device pixel at the focus
       for (const m of this.jupShells) { m.material.uniforms.uCam.value.copy(cp); m.material.uniforms.uTime.value = this._jt; m.material.uniforms.uClose.value = bu.uDetail.value }
       if (this.hazeMat) this.hazeMat.uniforms.uCam.value.copy(cp)
+      this._renderJovian(now, cp)
     }
     // stars dim when the lit limb is bright, so the daylit horizon does not wash them out in the same frame
     this.renderer.render(this.scene, this.camera)
     this.onFrame?.(this)
+  }
+
+  /** Lightning, aurora motion and the moons' size and labels for this frame. */
+  _renderJovian(now, cp) {
+    const u = this.live
+    if (!u) return
+    const saver = isSaver()
+    const dtSec = this._flt ? Math.min(0.25, (now - this._flt) / 1000) : 0.033
+    this._flt = now
+    if (this.lightning) {
+      if (this.liveOn || this.cam.L < 6) {
+        const camDir = cp.clone().normalize()
+        const days = (this.date.getTime() - (this._shearMs ?? 0)) / 86400000
+        this.lightning.update(performance.now(), this.liveOn ? dtSec : 0, this.sun, camDir, days, this._shift0 || 0, saver, u)
+      } else u.uFlN.value = 0
+    }
+    if (this.aurora) { const au = this.aurora.material.uniforms; au.uCam.value.copy(cp); au.uTime.value = this._jt; au.uLite.value = saver ? 1 : 0 }
+    // moons: true size, but never smaller than a few pixels
+    const pw = (2 * Math.tan((this.fov * D2R) / 2)) / this.H // world units per CSS pixel at distance 1
+    this.moonMeshes.forEach((mesh, i) => {
+      const d = cp.distanceTo(mesh.position)
+      const trueR = MOONS[i].radiusKm / this.world.radiusKm
+      mesh.scale.setScalar(Math.max(trueR, 3.2 * pw * d))
+      const v = mesh.position.clone().project(this.camera)
+      const dir = mesh.position.clone().sub(cp)
+      const b = cp.dot(dir) / dir.lengthSq(), c = cp.lengthSq() - 1
+      const disc = b * b - c / dir.lengthSq() // ray cp + t*dir hits the unit sphere before t=1 => the moon is hidden behind Jupiter
+      let hidden = false
+      if (disc > 0) { const t1 = -b - Math.sqrt(disc); hidden = t1 > 0 && t1 < 1 }
+      const q = this.moonScr[i]
+      q.x = (v.x * 0.5 + 0.5) * this.W; q.y = (-v.y * 0.5 + 0.5) * this.H
+      q.vis = !hidden && v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05 && this.liveOn !== undefined
+    })
   }
 
   /** Screen position of a surface point, plus whether it faces the camera. */
@@ -763,7 +893,7 @@ export class GlobeScene {
     const w = this.world
     if (!w?.color?.url) return // single-texture worlds have no tiles
     const dist = this.camPos.length()
-    const zFine = levelForView(dist, this.H * this.dpr, FOV, w.color.maxZ, -0.2)
+    const zFine = levelForView(dist, this.H * this.dpr, this.fov, w.color.maxZ, -0.2)
     const levels = []
     if (zFine > 3) levels.push(zFine)
     if (zFine >= 6) levels.unshift(Math.max(4, zFine - 2))

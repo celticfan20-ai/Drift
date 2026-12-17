@@ -343,3 +343,22 @@ Built and merged. See BRIEF.md "UPDATE (Music)" for the design. Verified here: 1
 - Offline 60 s renders per mood, `docs/audio/*.png` + `report.json` (peak, RMS after the fade-in): Home -9.6 / -19.0 dBFS, Mars -10.2 / -17.5, Moon -10.5 / -20.3, Jupiter -9.7 / -18.0, Venus -9.6 / -18.4, Saturn -10.2 / -18.7. All peaks are well under -3 dBFS; no window under -60 dBFS in any mood (the pads never fall silent; the gaps are between bells); biggest change between neighbouring 100 ms windows after the fade-in is 2 dB. A render that switches Home to Moon at 25 s and starts a sleep fade at 45 s shows no dip or jump at the switch (-18.4, -20.0, -20.9 dB) and fades to -42 dB.
 - CPU (software, relative): rendering 30 s of Jupiter music took 2.8 s in an OfflineAudioContext (about 9% of one core of this sandbox, reverb is two thirds of that), 1.7 s in battery saver (5.5%), 1.2 s with the reverb removed. `AudioContext.renderCapacity` is not available in this headless Chromium, so real audio-thread load on a phone is not measured.
 - Not verifiable here: how it sounds on AirPods/phone speakers (loudness was set with a limiter and a -9.5 dBFS ceiling but judged by numbers only), iOS behaviour when the screen locks, battery drain over an hour, and whether the long-press panel is discoverable (a double-tap and right-click also open it).
+
+## Live Jupiter globe (real-time rotation, moons, lightning, aurora)
+
+Code: `src/lib/astro/jovian.js` (+ `jovian.test.js`), `src/modes/globe/jupiterLive.js`, `jupiterLayers.js`, `GlobeScene.js`, `GlobeMode.jsx`. Screens: `docs/screens/globe/live-*.png` (393x852, DPR 3).
+
+**Real:** System III rotation (9h55m29.7s) from the real clock (`?at=` works); Galilean moon positions (astronomy-engine JupiterMoons); moon shadow and transit geometry; next Io/Europa transit or shadow-transit countdown; Io/Europa/Ganymede/Callisto sizes.
+**Modelled / approximate:** differential rotation (equatorial band System I, slower at high latitude, smooth blend, mild shear); Great Red Spot longitude (System II 66 deg on 2024-12-13, +21 deg/yr; System III-II offset 147.6 deg at that epoch, from JGRS / Great Red Spot Transits 2025 sheet and Simon et al. 2024; labelled approximate); lightning positions (Juno: clustered near the poles; flashes are random, seeded storm regions); auroras (shape, tilt ~10 deg, colours follow Hubble false-colour; Io footprint is at Io's real position, its brightness is invented). The cloud map is the Dec 2000 Cassini photo, shifted so the GRS sits at its current longitude.
+
+**Power:** Live is on by default only for Jupiter. Drawing runs only while Live is on and the page is visible (30 fps cap, DPR cap 2, adaptive DPR, saver mode drops to <=3 flashes, no clusters, no aurora curtains). Live off = 0 redraws; hidden page = loop stopped. New perf test `g` "Globe Jupiter live" (`/globe/jupiter?live=1&speed=60`) added; the globe now records frames into the probe.
+
+**Perf numbers (headless Chromium, SwiftShader software GL, DPR 3 requested, 393x852; not a phone GPU, so absolute fps is not meaningful):**
+| case | redraws | frame time |
+|---|---|---|
+| Jupiter globe before (HEAD) idle | 0 fps | n/a |
+| after, `?live=0` idle | 0 fps | JS render submit ~0.4 ms |
+| after, Live on | 1.4 fps in software GL (rate limited by SwiftShader, adaptive DPR holds 2.0) | JS render submit ~0.7 ms |
+Per-frame astro update (clock advance + sun + moons + shadows): ~0.09-0.12 ms. On a real device the 30 fps cap applies. A full 3 min /perf run on a phone is still needed for heat/battery numbers.
+
+**Known limits:** verified only in headless software GL; lightning screenshot uses held debug flashes because real flashes are short and the headless frame rate is ~1 fps; GRS longitude depends on the S-III/S-II offset assumption and drifts, check against a current transit table; the map is a 2000 photo, so storms from other dates are not shown.

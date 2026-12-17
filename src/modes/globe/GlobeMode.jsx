@@ -9,6 +9,7 @@ import { useSound } from '../../audio/useSound.jsx'
 import { IconButton } from '../../ui/Chrome.jsx'
 import { navigate } from '../../lib/router.js'
 import { now } from '../../lib/astro/index.js'
+import { jovianEvents, MOONS } from '../../lib/astro/jovian.js'
 import './globe.css'
 
 const IconPlay = ({ stop, ...p }) => <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" {...p}>{stop ? <rect x="7" y="7" width="10" height="10" rx="1.5" /> : <path d="M8.5 6.5v11l9-5.5z" />}</svg>
@@ -31,6 +32,9 @@ function fmtKm(km) {
 }
 const fmtLat = (v) => `${Math.abs(v).toFixed(1)}°${v >= 0 ? 'N' : 'S'}`
 const fmtLon = (v) => `${Math.abs(v).toFixed(1)}°${v >= 0 ? 'E' : 'W'}`
+const SPEEDS = [[1, '1×'], [60, '60×'], [600, '600×'], [3600, '3600×']]
+const fmtDur = (ms) => { const m = Math.max(0, Math.round(ms / 60000)); if (m < 60) return `${m} min`; const h = Math.floor(m / 60); return h < 48 ? `${h} h ${m % 60} min` : `${Math.floor(h / 24)} d ${h % 24} h` }
+const EV_NAME = { transit: 'transit', shadow: 'shadow transit' }
 const fmtClock = (h) => `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor((h % 1) * 60)).padStart(2, '0')}`
 
 function sunInfo(world, date) {
@@ -58,6 +62,14 @@ export default function GlobeMode({ bodyId }) {
   const [tour, setTour] = useState(null) // { caption, title }
   const [facts, setFacts] = useState(null)
   const [ui, setUi] = useState(true)
+  const [live, setLive] = useState(false)
+  const [speed, setSpeed] = useState(1)
+  const [moonCard, setMoonCard] = useState(null)
+  const [tele, setTele] = useState(false)
+  const moonEls = useRef({})
+  const clockRef = useRef(null)
+  const evRef = useRef(null)
+  const evData = useRef({ from: 0, list: [] })
   const tourToken = useRef(0)
   // ambient sound reuses the Mars wind scape (only Mars has a scape of its own); silent elsewhere
   const soundState = useMemo(() => ({ sunAlt: 12 }), [])
@@ -70,6 +82,7 @@ export default function GlobeMode({ bodyId }) {
   useEffect(() => {
     const scene = new GlobeScene(canvasRef.current, {
       onStatus: (s) => setStatus((o) => ({ ...o, ...s })),
+      onTele: (t) => setTele(t),
       onFrame: (sc) => {
         const L = sc.cam.L
         labelRank.current = L > 1.5 ? 1 : L > 0.6 ? 2 : 3
@@ -79,13 +92,38 @@ export default function GlobeMode({ bodyId }) {
         for (const p of w.pins) {
           const el = pinEls.current[p.id]
           if (!el) continue
-          const q = sc.project(p.lat, p.lon)
+          const pp = sc.pinPos(p)
+          const q = sc.project(pp.lat, pp.lon)
           el.style.transform = `translate3d(${q.x.toFixed(1)}px, ${q.y.toFixed(1)}px, 0)`
           const ok = q.facing && q.y > sc.H * 0.2 && q.y < sc.H - 130 // keep pins clear of the title and the world picker
           el.style.opacity = ok ? '1' : '0'
           el.style.pointerEvents = ok ? 'auto' : 'none'
           el.classList.toggle('lab', p.rank <= labelRank.current)
           el.classList.toggle('flip', q.x > sc.W * 0.58)
+        }
+        if (w.jupiter && sc.moonScr) {
+          for (const m of sc.moonScr) {
+            const el = moonEls.current[m.id]
+            if (!el) continue
+            const ok = m.vis && m.y > sc.H * 0.18 && m.y < sc.H - 150
+            el.style.transform = `translate3d(${m.x.toFixed(1)}px, ${m.y.toFixed(1)}px, 0)`
+            el.style.opacity = ok ? '1' : '0'
+            el.style.pointerEvents = ok ? 'auto' : 'none'
+            el.classList.toggle('flip', m.x > sc.W * 0.58)
+          }
+          if (sc.liveOn && clockRef.current) {
+            const t = sc.simMs, d = new Date(t)
+            clockRef.current.textContent = d.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', ...(sc.speed > 1 ? { second: '2-digit' } : {}) })
+            const ed = evData.current
+            if (t > ed.from + 48 * 3600000 || t < ed.from - 60000 || !ed.list.length) { ed.from = t; ed.list = jovianEvents(d, 120, { stepMin: 4 }) }
+            const nx = ed.list.find((e) => (e.end || e.start) > t)
+            if (evRef.current) {
+              if (!nx) evRef.current.textContent = 'Next event: none in the next five days'
+              else if (nx.start.getTime() <= t) evRef.current.textContent = `${MOONS.find((m) => m.id === nx.moon).name} ${EV_NAME[nx.kind]} under way${nx.end ? ` · ends in ${fmtDur(nx.end - t)}` : ''}`
+              else evRef.current.textContent = `Next: ${MOONS.find((m) => m.id === nx.moon).name} ${EV_NAME[nx.kind]} in ${fmtDur(nx.start - t)}`
+              evRef.current.dataset.start = nx ? nx.start.getTime() : ''
+            }
+          }
         }
         if (hudRef.current) hudRef.current.textContent = `${fmtKm(sc.altitudeKm)} above the surface · ${fmtLat(sc.cam.lat)} ${fmtLon(sc.cam.lon)}`
         if (compassRef.current) compassRef.current.style.transform = `rotate(${(sc.cam.heading * 180) / Math.PI}deg)`
@@ -112,8 +150,15 @@ export default function GlobeMode({ bodyId }) {
     setPin(null); setTour(null); setStatus({}); setSheet(null); tourToken.current++
     sc.setWorld(world)
     sc.setDate(now())
+    const q0 = new URLSearchParams(window.location.search)
+    const wantLive = !!world.jupiter && q0.get('live') !== '0'
+    const sp0 = [1, 60, 600, 3600].includes(+q0.get('speed')) ? +q0.get('speed') : 1
+    sc.setLive(wantLive, sp0)
+    setLive(wantLive); setSpeed(sp0); setMoonCard(null)
+    if (wantLive) { sc.cam = { ...sc.cam, L: Math.max(sc.cam.L, 4.4) } }
     // open facing the lit side, a little past noon, so the terminator is in view
     sc.cam = { ...sc.cam, lon: sunInfo(world, now()).sub.lon + 32, lat: world.rings ? 20 : 14 }
+    if (wantLive) sc.cam.L = 4.4
     const q = new URLSearchParams(window.location.search)
     if (q.has('lat')) sc.cam = { ...sc.cam, lat: +q.get('lat'), lon: +q.get('lon') || 0, L: +q.get('L') || sc.cam.L }
     if (q.has('exag')) { setExag(+q.get('exag')); sc.setExaggeration(+q.get('exag')) }
@@ -122,7 +167,7 @@ export default function GlobeMode({ bodyId }) {
 
   // refresh the Sun every minute (terminator creeps), only while visible
   useEffect(() => {
-    const t = setInterval(() => { if (!document.hidden) sceneRef.current?.setDate(now()) }, 60000)
+    const t = setInterval(() => { if (!document.hidden) sceneRef.current?.setDate(now()) }, 60000) // (the live clock ignores this)
     return () => clearInterval(t)
   }, [])
 
@@ -135,7 +180,8 @@ export default function GlobeMode({ bodyId }) {
   const flyToPin = useCallback((p, opts = {}) => {
     const sc = sceneRef.current
     const L = opts.L ?? Math.max(sc.minL * 1.6, world.noSurface ? 1.6 : 0.5)
-    return sc.flyTo({ lat: p.lat, lon: p.lon, L, tilt: opts.tilt ?? 0, heading: 0 }, opts.ms ?? 2600)
+    const pp = sc.pinPos(p)
+    return sc.flyTo({ lat: pp.lat, lon: pp.lon, L, tilt: opts.tilt ?? 0, heading: 0 }, opts.ms ?? 2600)
   }, [world])
 
   const onDown = (e) => {
@@ -226,6 +272,21 @@ export default function GlobeMode({ bodyId }) {
     sc.flyTo({ lat: sc.cam.lat * 0.4, L: world.rings ? 6 : 3.9, tilt: 0 }, 5000)
   }
 
+  const toggleLive = () => {
+    const sc = sceneRef.current
+    if (live) { sc.setLive(false); sc.setDate(now()); setLive(false) } else { sc.setDate(now()); sc.setLive(true, speed); setLive(true) }
+  }
+  const pickSpeed = (v) => { setSpeed(v); sceneRef.current?.setSpeed(v) }
+  const jumpToEvent = () => {
+    const sc = sceneRef.current
+    const st = +evRef.current?.dataset.start
+    if (!sc || !st) return
+    setPin(null); setMoonCard(null)
+    sc.jumpTo(st - 8 * 60000); pickSpeed(1)
+    if (!sc.tele) sc.earthView() // what a telescope on Earth sees
+  }
+  const openMoon = (m) => { setPin(null); setMoonCard(MOONS.find((x) => x.id === m.id)); setUi(true) }
+
   const beThere = (p) => navigate(p.placeHref || `/view/${p.place}`)
   // Jupiter: dive from the current view into the live Drift mode. The location is a hint, not exact: the
   // Drift sky always has the Great Red Spot to the south, so a view near the spot looks that way, others turn with longitude.
@@ -235,8 +296,9 @@ export default function GlobeMode({ bodyId }) {
     const grs = world.pins.find((p) => p.id === 'grs')
     let yaw = -90
     if (grs) {
-      const near = Math.abs(((sc.cam.lon - grs.lon + 540) % 360) - 180) < 35 && Math.abs(sc.cam.lat - grs.lat) < 30
-      if (!near) yaw = -90 + (((sc.cam.lon - grs.lon + 540) % 360) - 180) * 0.8
+      const gp = sc.pinPos(grs)
+      const near = Math.abs(((sc.cam.lon - gp.lon + 540) % 360) - 180) < 35 && Math.abs(sc.cam.lat - gp.lat) < 30
+      if (!near) yaw = -90 + (((sc.cam.lon - gp.lon + 540) % 360) - 180) * 0.8
     }
     navigate(`/drift?station=1&autostart&yaw=${Math.round(yaw)}`)
   }
@@ -278,6 +340,16 @@ export default function GlobeMode({ bodyId }) {
         ))}
       </div>
 
+      {world.jupiter && (
+        <div className="globe-pins globe-moons" aria-label="Galilean moons">
+          {MOONS.map((m) => (
+            <button key={m.id} ref={(el) => { moonEls.current[m.id] = el }} className="gpin gmoon lab" onClick={() => openMoon(m)} aria-label={m.name} style={{ opacity: 0 }}>
+              <span className="gpin-dot" style={{ background: `rgb(${m.color.map((c) => Math.round(c * 255)).join(',')})` }} /><span className="gpin-label">{m.name}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
       <header className="globe-top">
         <div className="globe-title">
           <div className="t-eyebrow">Globe</div>
@@ -311,6 +383,17 @@ export default function GlobeMode({ bodyId }) {
         <div className="globe-snd"><IconButton label="Wind sound" on={snd.on} onClick={snd.toggle}><IconSound off={!snd.on} /></IconButton></div>
       )}
 
+      {world.jupiter && !pin && !tour && !moonCard && (
+        <div className="globe-live glass" role="group" aria-label="Live rotation">
+          <div className="gl-row">
+            <button className={`gl-toggle ${live ? 'on' : ''}`} onClick={toggleLive} aria-pressed={live}><span className="gl-dot" />{live ? 'Live' : 'Paused'}</button>
+            {live && SPEEDS.map(([v, l]) => (<button key={v} className={`gl-speed ${speed === v ? 'on' : ''}`} onClick={() => pickSpeed(v)} aria-pressed={speed === v}>{l}</button>))}
+          </div>
+          {live && <div className="gl-row gl-row2"><div className="gl-time t-mono" ref={clockRef} /><button className={`gl-earth ${tele ? 'on' : ''}`} onClick={() => sceneRef.current?.earthView()} aria-pressed={tele}>Earth view</button></div>}
+          {live && <button className="gl-event" ref={evRef} onClick={jumpToEvent} />}
+        </div>
+      )}
+
       {canDive && !pin && !tour && (
         <button className="globe-dive glass" onClick={dive}>Dive in<span>live, inside the clouds</span></button>
       )}
@@ -326,6 +409,16 @@ export default function GlobeMode({ bodyId }) {
         <div className="globe-caption glass" role="status">
           <div className="gc-title t-display">{tour.title}</div>
           <p>{tour.caption}</p>
+        </div>
+      )}
+
+      {moonCard && !tour && (
+        <div className="globe-card glass">
+          <button className="gcard-x" onClick={() => setMoonCard(null)} aria-label="Close">×</button>
+          <div className="gcard-title t-display">{moonCard.name}</div>
+          <p className="gcard-text">{moonCard.text}</p>
+          <div className="gcard-num">{moonCard.num}</div>
+          <div className="gcard-meta">Position from astronomy-engine · drawn larger than true scale</div>
         </div>
       )}
 
@@ -369,6 +462,19 @@ export default function GlobeMode({ bodyId }) {
                 <p>{world.credit}</p>
                 {world.note && <p>{world.note}</p>}
                 <p>Landmark positions are curated from the IAU planetary nomenclature and mission documents. Sun direction and the star field come from the IAU rotation elements of each world (Archinal et al.) and astronomy-engine.</p>
+                {world.jupiter && (
+                  <>
+                    <h3 className="t-display gl-h">Live Jupiter: what is real, what is modelled</h3>
+                    <ul className="gl-list">
+                      <li><b>Real:</b> the planet's rotation (System III, 9 h 55 m 29.7 s) and the time shown, the Sun's direction and the terminator, the positions of Io, Europa, Ganymede and Callisto (astronomy-engine), where their shadows fall, and the transit times in "Next event" (as seen from Earth).</li>
+                      <li><b>Differential rotation</b> is modelled: the equatorial band slides at the System I rate (9 h 50 m 30 s), belts at about the System II rate, and the highest latitudes slower, with the shear kept gentle. It starts from "now" each time you open the page, so the map is the real December 2000 Cassini picture until it has had time to slide.</li>
+                      <li><b>The Great Red Spot's longitude is approximate:</b> 66° System II on 13 December 2024, drifting about 21° a year, converted to the map's frame. The spot itself is the one in the 2000 photograph, moved there.</li>
+                      <li><b>Lightning positions are modelled</b> from Juno's findings that it clusters near the poles; individual flashes are random, and the places repeat because the storm regions are fixed.</li>
+                      <li><b>Auroras are modelled:</b> Jupiter's auroras are mostly ultraviolet; the colours here follow Hubble's false-colour images. Their shape and position (a magnetic axis tilted about 10°) are approximate, and the bright spot follows Io's real position.</li>
+                      <li>Moons are drawn larger than true scale so they can be seen. Their colours are simplified.</li>
+                    </ul>
+                  </>
+                )}
                 {world.jupiter && <p>Jupiter's relief is invented: heights are guessed from cloud brightness (bright = high), and the extra cloud layers, their slow sliding and the fine swirls up close are made up to look like cloud decks. Colours and bands are from the Cassini map. The Great Red Spot's position is approximate.</p>}
                 <p>On Mars and the Moon the terrain is raised from NASA elevation tiles (true height, multiplied by the Relief slider). The elevation data is coarser than the imagery, so fine detail is shading, not geometry. Other worlds use relief shading only.</p>
                 <p className="mute">NASA imagery is in the public domain. Please credit NASA/JPL, USGS and the mission teams named above.</p>

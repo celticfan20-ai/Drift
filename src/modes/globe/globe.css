@@ -78,3 +78,22 @@
 .globe-dive span { font-weight: 400; font-size: var(--fs-12); color: var(--text-2); }
 
 .globe-debug { position: fixed; left: 8px; top: 50%; z-index: 20; padding: 6px 8px; font: 11px/1.35 var(--font-mono); color: #fff; background: rgba(0,0,0,0.7); border-radius: 6px; pointer-events: none; white-space: pre; }
+
+/* live Jupiter: speed control, simulated clock, next event */
+.globe-live { position: absolute; z-index: 3; left: max(var(--gutter), var(--safe-left)); right: max(var(--gutter), var(--safe-right)); bottom: calc(var(--safe-bottom) + 92px); padding: 8px 10px; border-radius: var(--r-2); display: grid; gap: 4px; text-shadow: none; }
+.gl-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.gl-row button { min-height: 36px; padding: 0 12px; border-radius: var(--r-pill); font-size: var(--fs-12); color: var(--text-1); border: 1px solid var(--hairline); }
+.gl-row button.on { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 50%, transparent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.gl-toggle { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.gl-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-2); }
+.gl-toggle.on .gl-dot { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+.gl-row2 { justify-content: space-between; flex-wrap: nowrap; }
+.gl-row2 .gl-earth { min-height: 32px; }
+.gl-time { font-size: var(--fs-12); color: var(--text-1); font-variant-numeric: tabular-nums; padding: 0 4px; }
+.gl-event { text-align: left; font-size: var(--fs-12); color: var(--text-2); padding: 4px; min-height: 32px; }
+.globe-moons { z-index: 2; }
+.gmoon .gpin-dot { width: 9px; height: 9px; border: 1px solid rgba(255,255,255,0.8); box-shadow: 0 0 6px rgba(0,0,0,0.6); }
+.gl-h { font-size: var(--fs-16); margin: 14px 0 6px; }
+.gl-list { margin: 0 0 12px; padding-left: 18px; display: grid; gap: 8px; font-size: var(--fs-14); line-height: 1.45; color: var(--text-1); }
+.globe[data-world='jupiter'] .globe-dive { bottom: calc(var(--safe-bottom) + 190px); }
+.globe[data-world='jupiter'] .globe-card { bottom: calc(var(--safe-bottom) + 100px); }
