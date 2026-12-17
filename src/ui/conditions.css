@@ -1,0 +1,37 @@
+/* Conditions card + strip. Tag colours are never the only cue: each tag also has its own glyph and its label. */
+:root {
+  --tag-live: #7fd8c3; --tag-latest: #8db4ff; --tag-typical: #a9acb5; --tag-estimated: #f0b45a;
+}
+:root[data-night='on'] {
+  /* red-light safe: dim warm tones, still told apart by glyph + label */
+  --tag-live: #d98c68; --tag-latest: #c4795a; --tag-typical: #9c6c50; --tag-estimated: #e3a35c;
+}
+.cd { margin: 0 0 var(--sp-3); padding: var(--sp-3) var(--sp-4); border: 1px solid var(--hairline); border-radius: var(--r-2); background: color-mix(in srgb, var(--ink-raised, #0c0c10) 55%, transparent); }
+.cd-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-3); }
+.cd-title { margin: 0; font-size: var(--fs-20); font-weight: 400; color: var(--accent); }
+.cd-sub { font-size: 11px; color: var(--text-3); }
+.cd-rows { display: grid; gap: var(--sp-3); margin-top: var(--sp-3); }
+.cd-row { padding-top: var(--sp-3); border-top: 1px solid var(--hairline); }
+.cd-row:first-child { border-top: 0; padding-top: 0; }
+.cd-line { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-2); }
+.cd-k { font-size: var(--fs-12); color: var(--text-2); }
+.cd-v { margin-top: 2px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px var(--sp-3); }
+.cd-val { font-size: var(--fs-20, 20px); line-height: 1.2; color: var(--text-1); font-variant-numeric: tabular-nums; }
+.cd-unit { font-size: var(--fs-12); color: var(--text-2); }
+.cd-note { font-size: 11px; line-height: 1.4; color: var(--text-3); flex: 1 1 100%; }
+.cd-age { margin-top: 2px; font-size: 11px; color: var(--tag-latest); }
+.cd-plain { margin-top: 4px; font-size: var(--fs-12); line-height: 1.5; color: var(--text-2); }
+.cd-q { color: var(--text-3); font-family: var(--font-mono); font-size: 10px; text-transform: uppercase; letter-spacing: .06em; margin-right: 4px; }
+.cd-tag { font-family: var(--font-mono); font-size: 10px; letter-spacing: .06em; padding: 1px 6px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; line-height: 1.5; }
+.cd-tag.live { color: var(--tag-live); } .cd-tag.latest { color: var(--tag-latest); }
+.cd-tag.typical { color: var(--tag-typical); } .cd-tag.estimated { color: var(--tag-estimated); border-style: dashed; }
+.cd-how { margin-top: var(--sp-3); border-top: 1px solid var(--hairline); padding-top: var(--sp-2); }
+.cd-how summary { cursor: pointer; font-size: var(--fs-12); color: var(--text-2); min-height: 32px; display: flex; align-items: center; }
+.cd-how ul { margin: var(--sp-2) 0 0; padding-left: 16px; font-size: 11px; line-height: 1.55; color: var(--text-2); }
+.cd-how li { margin-bottom: 6px; }
+.cd-legend { margin: var(--sp-2) 0 0; font-size: 11px; line-height: 1.9; color: var(--text-3); display: flex; flex-direction: column; gap: 2px; }
+.cd-strip { display: flex; flex-wrap: wrap; gap: 2px var(--sp-3); font-size: 11px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.cd-chip { white-space: nowrap; }
+.cd-g.live { color: var(--tag-live); } .cd-g.latest { color: var(--tag-latest); } .cd-g.typical { color: var(--tag-typical); } .cd-g.estimated { color: var(--tag-estimated); }
+.gcard-cd { margin-top: var(--sp-2); }
+.st-cd { margin-top: var(--sp-2); opacity: .9; }

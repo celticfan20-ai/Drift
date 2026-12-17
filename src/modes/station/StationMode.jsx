@@ -9,12 +9,14 @@ import { setMusicSleep, stopMusicQuiet } from '../../lib/audio/musicStore.js'
 import { StationScene } from './StationScene.js'
 import { STATION_SITES, DEFAULT_SITE } from './sites.js'
 import { lstLabel, lightWord } from '../../lib/astro/station.js'
+import { ConditionsCard, ConditionsStrip } from '../../ui/ConditionsCard.jsx'
 import '../view/view.css'
 import '../view/jupiterView.css'
 import './station.css'
 
 export default function StationMode({ siteId = DEFAULT_SITE }) {
   const site = STATION_SITES[siteId]?.ready ? STATION_SITES[siteId] : STATION_SITES[DEFAULT_SITE]
+  const cdSite = useMemo(() => ({ lat: site.lat, lon: site.lonE, altKm: site.altKm, label: site.short }), [site])
   const q = useMemo(() => new URLSearchParams(window.location.search), [])
   const debug = useMemo(() => ({
     lat: q.has('lat') ? Number(q.get('lat')) : undefined,
@@ -65,6 +67,7 @@ export default function StationMode({ siteId = DEFAULT_SITE }) {
         </div>
         <h1 className="v-place t-display">Station · Jupiter</h1>
         <div className="v-time t-mono">{site.short} <span className="v-dot">·</span> {info ? `${lstLabel(info.lst)} local` : '…'} <span className="v-dot">·</span> {info ? lightWord(info.el) : ''}</div>
+        <ConditionsStrip body="jupiter" site={cdSite} className="st-cd" />
       </div>
       <SoundHint show={snd.hint && !snd.on} onTap={snd.start} />
       <SleepSheet open={sleepOpen} onClose={() => setSleepOpen(false)} timer={sleep} />
@@ -73,6 +76,7 @@ export default function StationMode({ siteId = DEFAULT_SITE }) {
         <SheetGrab open={sheet === 'open'} setOpen={(o) => setSheet(o ? 'open' : 'closed')} />
         {sheet === 'open' && (
           <div className="v-body">
+            <ConditionsCard body="jupiter" site={cdSite} />
             <Section title="Here"><Readout label="Place" tag="TYPICAL">{site.name}</Readout></Section>
           </div>
         )}

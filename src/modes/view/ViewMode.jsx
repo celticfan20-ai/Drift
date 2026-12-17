@@ -12,6 +12,8 @@ import { SkyViewer } from './SkyViewer.js'
 import { IconBack, IconInfo, IconRecenter, IconSound } from '../../ui/Icons.jsx'
 import { setMusicSleep, stopMusicQuiet, startMusic, getMusicState } from '../../lib/audio/musicStore.js'
 import { MusicButton } from '../../ui/MusicButton.jsx'
+import { ConditionsCard } from '../../ui/ConditionsCard.jsx'
+import { MARS_SITES } from '../../lib/astro/mars.js'
 
 import { useSound, SoundHint } from '../../audio/useSound.jsx'
 import { useSleepTimer, SleepVeil, SleepButton, SleepSheet } from '../../audio/sleep.jsx'
@@ -253,6 +255,7 @@ export default function ViewMode({ placeId }) {
 
         {sheet === 'open' && (
           <div className="v-body">
+            <ConditionsCard body="mars" site={{ key: place.site, lat: MARS_SITES[place.site].lat, lon: MARS_SITES[place.site].lonEast, label: place.name }} date={live ? undefined : moment} />
             <Section title="Here">
               <Readout label="Local time" tag="LIVE" sub={`Mean solar time at ${place.name}, sol ${nf0.format(lm.sol)} for the rover. Sun-clock time: ${formatSolar12(sun.solarHours)}.`}>
                 <span className="big t-mono">{lm.text12}</span>

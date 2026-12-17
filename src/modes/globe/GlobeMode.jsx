@@ -7,6 +7,7 @@ import { MusicButton } from '../../ui/MusicButton.jsx'
 
 import { useSound } from '../../audio/useSound.jsx'
 import { IconButton } from '../../ui/Chrome.jsx'
+import { ConditionsCard, ConditionsStrip, marsKeyFor } from '../../ui/ConditionsCard.jsx'
 import { navigate } from '../../lib/router.js'
 import { now } from '../../lib/astro/index.js'
 import { jovianEvents, MOONS } from '../../lib/astro/jovian.js'
@@ -325,6 +326,14 @@ export default function GlobeMode({ bodyId }) {
     return { text: fmtClock(localSolarHours(lon, facts.sub.lon)), where: pin ? pin.name : 'the centre of the view' }
   }
 
+  // where "Conditions" are read: the open pin, else the centre of the view (only while the sheet is open)
+  const cdSite = (() => {
+    const sc = sceneRef.current
+    const lat = pin ? pin.lat : sc?.cam?.lat, lon = pin ? pin.lon : sc?.cam?.lon
+    if (lat == null || lon == null || Number.isNaN(lat)) return null
+    return { key: id === 'mars' ? marsKeyFor(lat, lon) : undefined, lat, lon, altKm: 0, label: pin ? pin.name : 'centre of view' }
+  })()
+
   const noteChip = [status.failed && 'Tiles failed to load: showing the low-resolution map only.', status.pending && 'Texture pending: this is a procedural placeholder, not a real map.', world.note].filter(Boolean).join(' ')
 
   return (
@@ -430,6 +439,7 @@ export default function GlobeMode({ bodyId }) {
           <p className="gcard-text">{pin.text}</p>
           <div className="gcard-num">{pin.num}</div>
           <div className="gcard-meta">{fmtLat(pin.lat)}, {fmtLon(pin.lon)}</div>
+          <ConditionsStrip body={id} site={cdSite} className="gcard-cd" />
           {(pin.place || pin.placeHref) && <button className="gcard-go" onClick={() => beThere(pin)}>Be there</button>}
         </div>
       )}
@@ -450,6 +460,7 @@ export default function GlobeMode({ bodyId }) {
             {sheet === 'facts' && facts && (
               <>
                 <h2 className="t-display">{world.name}</h2>
+                <ConditionsCard body={id} site={cdSite} />
                 <dl>
                   {world.facts.map(([k, v]) => (<div key={k}><dt>{k}</dt><dd>{v}</dd></div>))}
                   <div><dt>Sunlight takes</dt><dd>about {facts.lightMin} minutes to arrive{world.sunBody ? '' : ' (approximate)'}</dd></div>
