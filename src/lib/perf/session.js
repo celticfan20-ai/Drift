@@ -11,19 +11,8 @@ const K_PAST = 'drift.perf.reports' // finished reports
 const get = (k) => { try { return JSON.parse(localStorage.getItem(k)) } catch { return null } }
 const set = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)) } catch { /* ignore */ } }
 
-export const TESTS = [
-  { id: 'a', name: 'Drift idle', sec: 300, route: '/drift', params: 'autostart&station=1', what: 'Floating at the ammonia station. Don’t touch the screen.' },
-  { id: 'b', name: 'Drift looking around', sec: 300, route: '/drift', params: 'autostart&station=1', pan: true, what: 'Same scene with a slow automatic look-around (a simulated drag).' },
-  { id: 'c', name: 'Drift deep, lightning', sec: 300, route: '/drift', params: 'autostart&station=3', what: 'Down in the water clouds, where the lightning is.' },
-  { id: 'd', name: 'Jupiter still view', sec: 180, route: '/view/jupiter', params: '', what: 'The rendered panorama with flashes and the live overlay.' },
-  { id: 'e', name: 'Mars sky at night', sec: 180, route: '/view/jezero', params: '', night: true, what: 'Jezero at night with the Milky Way, stars and moons.' },
-  { id: 'g', name: 'Globe Jupiter live', sec: 180, route: '/globe/jupiter', params: 'live=1&speed=60', what: 'The live Jupiter globe: planet turning, moons, lightning and auroras at 60× so everything moves.' },
-  { id: 'h', name: 'Globe Jupiter close', sec: 180, route: '/globe/jupiter', params: 'lat=-21&lon=-47.5&L=0.03&sunlon=28', pan: true, what: 'Skimming the cloud tops about 2,000 km up, with a slow simulated drag and tilt (the volume cloud layer is on).' },
-  { id: 'j', name: 'Station idle', sec: 180, route: '/station/jupiter', params: 'station=1', what: 'The fixed viewpoint in Jupiter’s clouds, in daylight, left alone. Don’t touch the screen.' },
-  { id: 'k', name: 'Station night with lightning', sec: 180, route: '/station/jupiter', params: 'station=1', stationNight: true, what: 'The same place at night, with storm flashes and moonlight.' },
-  { id: 'f', name: 'Home screen idle', sec: 120, route: '/', params: '', what: 'Just the Home screen, left alone.' },
-]
-export const testById = (id) => TESTS.find((t) => t.id === id)
+export { TESTS, testById } from './index.js'
+import { TESTS } from './index.js'
 export const totalMinutes = (scale = 1) => Math.round(TESTS.reduce((a, t) => a + t.sec * scale, 0) / 60)
 
 export const loadCurrent = () => get(K_CUR)
