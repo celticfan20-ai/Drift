@@ -79,3 +79,24 @@ export function marsConditions(site, date) {
   out.push({ id: 'devils', label: 'Dust devils', value: devil < 0.15 ? 'Unlikely' : devil < 0.45 ? 'Possible' : 'Likely', display: devil < 0.15 ? 'Unlikely' : devil < 0.45 ? 'Possible' : 'Likely', unit: '', tag: 'TYPICAL', note: 'Peaks around local noon in the warm season.', plain: 'Heated ground spins up small whirlwinds that rovers photograph all the time.', how: 'Perseverance and Curiosity dust-devil surveys: most are seen between 10:00 and 15:00 local time.' })
   return out
 }
+
+/**
+ * What the sky viewer needs for a place and moment: dust optical depth, wind, dust-devil chance, and where they came from.
+ * `real` is an optional recent rover summary ({ windMs?, tau?, date }): real numbers win and the source becomes LATEST.
+ */
+export function marsSkyClimate(site, date, real) {
+  const lat = site.lat ?? 0, lon = site.lon ?? site.lonE ?? 0
+  const sun = sunAt('mars', lat, lon, date)
+  const ls = marsLs(date)
+  const sd = marsSolDate(date) + lon / 360
+  const lmst = (sd - Math.floor(sd)) * 24
+  const c = marsClimate(ls, lmst, site, sun.el)
+  const tauReal = real && Number.isFinite(real.tau)
+  const windReal = real && Number.isFinite(real.windMs)
+  return {
+    ...c,
+    tau: tauReal ? real.tau : c.tau,
+    windMs: windReal ? real.windMs : c.windMs,
+    source: tauReal || windReal ? 'LATEST' : 'TYPICAL',
+  }
+}

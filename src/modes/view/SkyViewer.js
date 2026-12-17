@@ -145,6 +145,8 @@ export class SkyViewer {
     this.lutTex.generateMipmaps = false
     this.bg.uSkyLUT.value = this.lutTex
     this.lutAlt = null
+    this.tau = DUST.tau0 // dust optical depth in use; setClimate() moves it
+    this.climate = null
     const hz = this.horizon
     const feats = [...(hz.features || [])].slice(0, 3)
     const kinds = { bell: 0, mesa: 1, mound: 2 }
@@ -309,11 +311,29 @@ export class SkyViewer {
     this.reveal = Math.max(this.reveal, 0.001)
   }
 
+  /**
+   * Conditions link: dust optical depth thickens the sky haze and horizon fog; wind and dust-devil chance set how much
+   * dust drifts along the horizon. Cheap and idempotent: the sky table is only rebuilt when tau moves by 0.02 or more.
+   * (No dust devils are drawn: only the drifting-dust amount follows the devil chance.)
+   */
+  setClimate(c) {
+    if (!c) return
+    this.climate = c
+    const tau = Math.min(4, Math.max(0.15, c.tau))
+    if (Math.abs(tau - this.tau) >= 0.02) {
+      this.tau = tau
+      this.fg.uBeta.value = tau / DUST.H
+      if (this.sky) this._bakeSky(this.sky.sun.alt)
+    }
+    this.fg.uDust.value = Math.min(2, 0.4 + 0.12 * c.windMs + 0.5 * (c.devil ?? 0))
+  }
+
   // Rebuild the baked sky table when the Sun has moved enough to matter (0.02 degrees); in place.
   _bakeSky(alt) {
-    if (this.lutAlt !== null && Math.abs(alt - this.lutAlt) < 0.02) return
+    if (this.lutAlt !== null && Math.abs(alt - this.lutAlt) < 0.02 && this.lutTau === this.tau) return
     this.lutAlt = alt
-    const m = (this.skyModel = buildSky(alt))
+    this.lutTau = this.tau
+    const m = (this.skyModel = buildSky(alt, { tau0: this.tau }))
     const d = this.lutTex.image.data
     for (let i = 0; i < m.lut.length; i++) d[i] = THREE.DataUtils.toHalfFloat(Math.min(60000, m.lut[i]))
     this.lutTex.needsUpdate = true

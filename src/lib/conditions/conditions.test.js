@@ -154,3 +154,17 @@ describe('contract', () => {
     expect(conditions('pluto', {}, new Date())).toEqual([])
   })
 })
+
+import { marsSkyClimate } from './mars.js'
+describe('Mars sky link', () => {
+  it('uses TYPICAL by default and LATEST when real wind/tau are supplied', () => {
+    const d = D('2026-12-17T12:00:00Z')
+    const t = marsSkyClimate(jez, d)
+    expect(t.source).toBe('TYPICAL'); expect(t.tau).toBeGreaterThan(0.3); expect(t.tau).toBeLessThan(1.2)
+    const r = marsSkyClimate(jez, d, { windMs: 9.5, date: '2026-09-01' })
+    expect(r.source).toBe('LATEST'); expect(r.windMs).toBe(9.5); expect(r.tau).toBe(t.tau)
+  })
+  it('dust devils are unlikely at night and likelier at midday', () => {
+    expect(marsSkyClimate(jez, D('2026-12-17T02:00:00Z')).devil).toBeLessThan(0.1) // ~23 h LMST
+  })
+})

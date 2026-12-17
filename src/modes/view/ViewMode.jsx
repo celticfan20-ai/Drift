@@ -14,6 +14,7 @@ import { setMusicSleep, stopMusicQuiet, startMusic, getMusicState } from '../../
 import { MusicButton } from '../../ui/MusicButton.jsx'
 import { ConditionsCard } from '../../ui/ConditionsCard.jsx'
 import { MARS_SITES } from '../../lib/astro/mars.js'
+import { marsSkyClimate } from '../../lib/conditions/mars.js'
 
 import { useSound, SoundHint } from '../../audio/useSound.jsx'
 import { useSleepTimer, SleepVeil, SleepButton, SleepSheet } from '../../audio/sleep.jsx'
@@ -73,11 +74,14 @@ export default function ViewMode({ placeId }) {
   }, [sleep.done])
   useEffect(() => { if (sleep.done) snd.stopQuiet() }, [sleep.done]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  const roverRef = useRef(null) // latest real rover summary, when loaded (Mars data phase)
   // viewer lifecycle
   useEffect(() => {
     if (!place) return
     const v = new SkyViewer(canvasRef.current, place.site, place.horizon)
     viewerRef.current = v
+    const ms = MARS_SITES[place.site]
+    v.setClimate(marsSkyClimate({ key: place.site, lat: ms.lat, lon: ms.lonEast }, astroNow(), roverRef.current))
     v.setTime(astroNow())
     v.onTap = (x, y) => {
       const o = v.pick(x, y)
@@ -98,6 +102,8 @@ export default function ViewMode({ placeId }) {
   useEffect(() => {
     const id = setInterval(() => {
       tick((n) => n + 1)
+      const ms = place && MARS_SITES[place.site]
+      if (ms) viewerRef.current?.setClimate(marsSkyClimate({ key: place.site, lat: ms.lat, lon: ms.lonEast }, astroNow(), roverRef.current))
       viewerRef.current?.setTime(astroNow())
     }, 4000)
     return () => clearInterval(id)
