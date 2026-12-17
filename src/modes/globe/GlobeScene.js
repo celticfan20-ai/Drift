@@ -2,7 +2,8 @@
 // star backdrop, inertial orbit camera. Renders ON DEMAND: when nothing moves, nothing is drawn.
 import * as THREE from 'three'
 import { STARS } from '../../lib/astro/stars.data.js'
-import { pixelCap, onVisibility, isSaver, getFpsCap } from '../../lib/perf/power.js'
+import { pixelCap, onVisibility, isSaver, getFpsCap, getPowerMode } from '../../lib/perf/power.js'
+import { JupiterFluff, fluffFade } from './jupiterFluff.js'
 import {
   toVec3, fromVec3, tileBounds, ancestorRect, tileUrl, levelForView, minDistFor, sunDirection, approxMoonSun,
   sceneFrame, tileCols, tileRows, clamp, D2R, R2D,
@@ -264,7 +265,7 @@ export class GlobeScene {
     this.live = world.jupiter ? liveUniforms() : null
     this.baseMat = world.jupiter ? makeJupiterBase(null, null, world, this.live) : this._material()
     const loader = new THREE.TextureLoader()
-    const setMap = (tex) => { tex.colorSpace = THREE.SRGBColorSpace; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.anisotropy = 4; tex.needsUpdate = true; this.baseMat.uniforms.uMap.value = tex; this.baseTex = tex; for (const m of this.jupShells || []) m.material.uniforms.uMap.value = tex; this.invalidate() }
+    const setMap = (tex) => { tex.colorSpace = THREE.SRGBColorSpace; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.anisotropy = 4; tex.needsUpdate = true; this.baseMat.uniforms.uMap.value = tex; this.baseTex = tex; this.fluff?.setMap(tex); for (const m of this.jupShells || []) m.material.uniforms.uMap.value = tex; this.invalidate() }
     if (color.pending) {
       this.status = { pending: true, mode: 'placeholder' }
       queueMicrotask(() => this.onStatus?.({ mode: 'placeholder', pending: true }))
@@ -365,6 +366,8 @@ export class GlobeScene {
     this.liveOn = false; this._shearMs = null
     if (this.tele) { this.tele = false; this.onTele?.(false) }
     this.fov = FOV
+    if (this.fluff) { this.groups.globe.remove(this.fluff.comp); this.fluff.dispose(); this.fluff = null }
+    this._detailK = 0
   }
 
   _demScale(zd) {
@@ -435,6 +438,8 @@ export class GlobeScene {
     this.invalidate()
   }
 
+  /** Debug / perf tests: fix the Sun `deg` degrees of longitude east of the camera, on the equator. */
+  pinSun(deg) { const a = (this.cam.lon + deg) * D2R; this.sunOverride = new THREE.Vector3(Math.cos(a), 0, -Math.sin(a)); this._updateSun(); this.invalidate() }
   setDate(d) {
     if (this.liveOn) return // the live clock owns the date
     this.date = d
@@ -497,6 +502,7 @@ export class GlobeScene {
     const w = this.world
     if (!w) return
     let s = w.sunBody ? sunDirection(w.sunBody, this.date) : approxMoonSun(w.orbitDays, this.date)
+    if (this.sunOverride) s = this.sunOverride // debug / screenshots: a fixed Sun direction
     this.sun = new THREE.Vector3(...s)
     this.baseMat.uniforms.uSun.value.copy(this.sun)
     if (this.atmoMat) this.atmoMat.uniforms.uSun.value.copy(this.sun)
@@ -695,14 +701,14 @@ export class GlobeScene {
 
   /** Jupiter close-ups draw at up to 3x pixel density; if frames get slow it steps itself down. */
   _wantDpr() {
-    const close = this.world?.jupiter && this.baseMat?.uniforms.uDetail.value > 0.5
+    const close = this.world?.jupiter && (this._detailK || 0) > 0.5
     return Math.max(1, Math.min(pixelCap(close ? 3 : 2), close ? 3 : 2) * (this.world?.jupiter ? this.dprAdapt || 1 : 1))
   }
   _adaptDpr(now) {
     const last = this._rt || 0; this._rt = now
     const moving = this.flight || performance.now() - this.moving < 400 || Math.abs(this.vel.x) > 1e-4 || Math.abs(this.vel.y) > 1e-4
     let dt = now - last
-    const close = this.baseMat?.uniforms.uDetail.value > 0.5
+    const close = (this._detailK || 0) > 0.5
     if (!this.world?.jupiter || !((close && moving) || this.liveOn) || dt <= 0 || dt > 2000) { this._slow = 0; return }
     dt = Math.min(dt, 200) // a very slow frame still counts as slow, but a single stall does not
     this._ema = this._ema ? this._ema * 0.9 + dt * 0.1 : dt
@@ -725,6 +731,12 @@ export class GlobeScene {
     if (now - this.lastDraw < cap - 2) { this._raf = requestAnimationFrame((t) => this._tick(t)); return }
     const dt = Math.min((now - (this.lastDraw || now - 16)) / 1000, 0.1)
     this.lastDraw = now
+    if (probe.autoPan) {
+      // performance test: a slow simulated drag with a gentle tilt sway, back and forth
+      this.panBy(55 * dt, 30 * Math.sin(now / 2600) * dt)
+      this.cam.tilt = clamp(0.45 + 0.4 * Math.sin(now / 3100), 0, 75 * D2R)
+      this.moving = performance.now()
+    }
     if (this.flight) this._stepFlight(performance.now())
     else if (Math.abs(this.vel.x) > 1e-4 || Math.abs(this.vel.y) > 1e-4) {
       this.panBy(this.vel.x * dt, this.vel.y * dt)
@@ -732,10 +744,11 @@ export class GlobeScene {
       this.vel.x *= k; this.vel.y *= k
       if (Math.hypot(this.vel.x, this.vel.y) < 4) this.vel.x = this.vel.y = 0
     }
+    if (this._reported !== true && probe.rec) { this._reported = true; probe.tier({ why: 'start', pixelRatio: +this.dpr.toFixed(2), canvas: `${Math.round(this.W * this.dpr)}x${Math.round(this.H * this.dpr)}` }) }
     probe.frameBegin(now, this.renderer.getContext())
     this._render(now)
     probe.frameEnd()
-    if (this.flight || this.vel.x || this.vel.y || this.fading || this.liveOn || performance.now() - this.moving < 600) this._raf = requestAnimationFrame((t) => this._tick(t))
+    if (this.flight || this.vel.x || this.vel.y || this.fading || this.liveOn || probe.autoPan || performance.now() - this.moving < 600) this._raf = requestAnimationFrame((t) => this._tick(t))
     else this.dirty = false
   }
 
@@ -754,11 +767,27 @@ export class GlobeScene {
       this._jt = (this._jt || 0) + Math.min(0.1, (now - (this._jlast || now)) / 1000); this._jlast = now
       const bu = this.baseMat.uniforms
       bu.uTime.value = this._jt
-      bu.uDetail.value = clamp((0.7 - this.cam.L) / 0.5, 0, 1)
+      this._detailK = clamp((0.7 - this.cam.L) / 0.5, 0, 1)
+      // the volume slab takes over below ~4,000 km: the old streaky detail and shells fade out so they do not fight
+      const alt = Math.max(this.camPos.length() - 1, 1e-4)
+      const fade = this.fluffOff ? 0 : fluffFade(alt)
+      bu.uDetail.value = this._detailK * (1 - fade) // fully off once the slab is in: it is the dearest part of the old pass
+      if (alt < 0.12 && !this.fluff && this.baseTex) {
+        this.fluff = new JupiterFluff(this.renderer, { map: this.baseTex, shared: this.baseMat.uniforms })
+        this.groups.globe.add(this.fluff.comp)
+      }
       bu.uPix.value = (this.cam.L * 2 * Math.tan((this.fov * D2R) / 2)) / (this.H * this.dpr) // arc (radians) per device pixel at the focus
-      for (const m of this.jupShells) { m.material.uniforms.uCam.value.copy(cp); m.material.uniforms.uTime.value = this._jt; m.material.uniforms.uClose.value = bu.uDetail.value }
+      this.jupShells.forEach((m, i) => { const u = m.material.uniforms; u.uCam.value.copy(cp); u.uTime.value = this._jt; u.uClose.value = bu.uDetail.value; u.uAlpha.value = (m.userData.a0 ??= u.uAlpha.value) * (1 - 0.88 * fade) })
       if (this.hazeMat) this.hazeMat.uniforms.uCam.value.copy(cp)
       this._renderJovian(now, cp)
+      if (this.fluff) {
+        if (fade > 0.004) {
+          const bs = this.renderer.getDrawingBufferSize(new THREE.Vector2())
+          const tier = this.fluffTier || (getPowerMode() === 'saver' ? 'saver' : getPowerMode() === '60' ? 'high' : 'normal')
+          this.fluff.setTier(tier)
+          this.fluff.render(this.camera, this.sun, this._jt, fade, bs.x, bs.y, (2 * Math.tan((this.fov * D2R) / 2)) / bs.y, this.dpr)
+        } else this.fluff.hide()
+      }
     }
     // stars dim when the lit limb is bright, so the daylit horizon does not wash them out in the same frame
     this.renderer.render(this.scene, this.camera)

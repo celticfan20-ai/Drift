@@ -30,9 +30,9 @@ export const jupFrag = /* glsl */ `${common}${liveGlsl}
 uniform sampler2D uMap, uHeight;
 uniform vec3 uSun, uCam, uAtmo, uRim;
 uniform float uAmb, uBump, uHA, uTime, uDetail, uAtmoK, uPix;
-// Invented close-up cloud structure: warped fbm, squashed along y so the puffs stretch east-west with the flow.
+// Invented close-up cloud structure: warped fbm, isotropic (no east-west stretch; the real puffs are in jupiterFluff.js).
 // Octaves fade out when their cells get smaller than ~2 pixels, so it never shimmers.
-vec3 dbase(vec3 n) { return vec3(n.x, n.y * 1.7, n.z) * 120.0; }
+vec3 dbase(vec3 n) { return vec3(n.x, n.y * 1.0, n.z) * 120.0; }
 vec3 dwarp(vec3 q) { return 1.1 * vec3(vn3(q * 0.5 + 3.1), vn3(q * 0.5 + 7.7), vn3(q * 0.5 + 1.3)) - 0.55; }
 float dtlq(vec3 q, int oct) {                       // q is already warped
   float s = 0.0, w = 1.0, tw = 0.0, cell = 0.0100;
@@ -156,7 +156,7 @@ void main() {
   float m = smoothstep(uThr, uThr + 0.16, h * 0.75 + h2 * 0.35);
   if (m < 0.01) discard;                               // most of a shell is empty: skip the rest of the work
   if (uClose > 0.01) { // close up: break the layer into fine puffs that drift with it (invented)
-    vec3 pn = vec3(n.x, n.y * 2.4, n.z) * (60.0 + uSeed * 8.0);
+    vec3 pn = vec3(n.x, n.y * 1.15, n.z) * (60.0 + uSeed * 8.0);
     pn.x += shift * 40.0;
     float pf = vn3(pn);
     m = mix(m, m * smoothstep(0.3, 0.75, pf) * 1.35, uClose);

@@ -161,6 +161,7 @@ export default function GlobeMode({ bodyId }) {
     if (wantLive) sc.cam.L = 4.4
     const q = new URLSearchParams(window.location.search)
     if (q.has('lat')) sc.cam = { ...sc.cam, lat: +q.get('lat'), lon: +q.get('lon') || 0, L: +q.get('L') || sc.cam.L }
+    if (q.has('sunlon')) sc.pinSun(+q.get('sunlon')) // perf tests / debugging: fixed Sun, degrees east of the camera
     if (q.has('exag')) { setExag(+q.get('exag')); sc.setExaggeration(+q.get('exag')) }
     sc.invalidate()
   }, [world])
