@@ -8,6 +8,8 @@ import SkyHint from './SkyHint.jsx'
 import { navigate } from '../../lib/router.js'
 import { IconBack, IconChevron } from '../../ui/Icons.jsx'
 import { IconButton, NightButton } from '../../ui/Chrome.jsx'
+import { MusicButton } from '../../ui/MusicButton.jsx'
+
 import './now.css'
 
 const nf0 = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
@@ -78,7 +80,7 @@ export default function NowScreen() {
         <header className="now-head">
           <div className="now-bar">
             <IconButton label="Home" onClick={() => navigate('/')}><IconBack /></IconButton>
-            <NightButton />
+            <div className="now-btns"><MusicButton /><NightButton /></div>
           </div>
           <h1 className="t-display">In space, this moment</h1>
           <p className="now-lede">Everything here is computed on your device, right now.</p>

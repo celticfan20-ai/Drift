@@ -20,7 +20,9 @@ export class Ambience {
     comp.ratio.value = 3
     this.master = ctx.createGain()
     this.master.gain.value = 0
-    this.master.connect(comp).connect(ctx.destination)
+    this.userGain = ctx.createGain()
+    this.userGain.gain.value = this.userVol ?? 1
+    this.master.connect(comp).connect(this.userGain).connect(ctx.destination)
 
     // overall "depth" filter: deeper = darker sound
     this.depthLP = ctx.createBiquadFilter()
@@ -104,6 +106,9 @@ export class Ambience {
     this.master.gain.setTargetAtTime(0.9, ctx.currentTime, 2.5)
     if (!this._unVis) this._unVis = onVisibility((hidden) => { if (!this.ctx) return; if (hidden) this.ctx.suspend(); else if (this.on) this.ctx.resume() })
   }
+
+  /** The user's Sound volume (0..1), glided. */
+  setUserVolume(v) { this.userVol = v; if (this.ctx) this.userGain.gain.setTargetAtTime(v, this.ctx.currentTime, 0.15) }
 
   resume() {
     if (!this.ctx) return

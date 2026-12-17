@@ -7,6 +7,9 @@ import { useSleepTimer, SleepVeil, SleepButton, SleepSheet } from '../../audio/s
 import { now as astroNow, sunAtSite, sunEvents, formatSolar12, sunWords } from '../../lib/astro/index.js'
 import { PanoramaViewer } from './PanoramaViewer.js'
 import { IconBack, IconInfo, IconSound, IconRecenter } from '../../ui/Icons.jsx'
+import { setMusicSleep, stopMusicQuiet, startMusic, getMusicState } from '../../lib/audio/musicStore.js'
+import { MusicButton } from '../../ui/MusicButton.jsx'
+
 import { IconButton, NightButton, useIdle, SheetGrab, Section, Readout } from '../../ui/Chrome.jsx'
 import './view.css'
 import './jupiterView.css'
@@ -54,6 +57,13 @@ export default function JupiterView() {
   const fireRef = useRef(snd.fire)
   fireRef.current = snd.fire
   useEffect(() => { viewerRef.current?.setCalm?.(sleep.fade) }, [sleep.fade])
+  // the sleep timer also fades, darkens and thins the music; it stops quietly at the end (the choice is kept)
+  useEffect(() => { setMusicSleep(sleep.fade); return () => setMusicSleep(0) }, [sleep.fade])
+  const musicWasDone = useRef(false)
+  useEffect(() => {
+    if (sleep.done) { musicWasDone.current = true; stopMusicQuiet() }
+    else if (musicWasDone.current) { musicWasDone.current = false; if (getMusicState().pref === 'on') startMusic(false) }
+  }, [sleep.done])
   useEffect(() => { if (sleep.done) snd.stopQuiet() }, [sleep.done]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -152,6 +162,7 @@ export default function JupiterView() {
             <IconButton label="Things to look for" on={curious} onClick={() => { setCurious(!curious); setSheet(curious ? 'closed' : 'open') }}><IconInfo /></IconButton>
             <IconButton label={snd.on ? 'Sound off' : 'Sound on'} on={snd.on} onClick={snd.toggle}><IconSound off={!snd.on} /></IconButton>
             <IconButton label="Tilt to look" on={tiltOn} onClick={toggleTilt}><IconRecenter /></IconButton>
+            <MusicButton />
             <SleepButton on={sleep.active} onClick={() => setSleepOpen(!sleepOpen)} />
             <NightButton />
           </div>

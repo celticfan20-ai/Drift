@@ -30,7 +30,7 @@ export class SoundEngine {
     this.limiter.attack.value = 0.003
     this.limiter.release.value = 0.25
     this.trim = ctx.createGain()
-    this.trim.gain.value = 0.9
+    this.trim.gain.value = 0.9 * (this.userVol ?? 1)
     this.sleepGain = ctx.createGain()
     this.sleepGain.gain.value = 1
     this.fadeGain = ctx.createGain()
@@ -75,6 +75,8 @@ export class SoundEngine {
   setListener(fwd, up) { if (this.ctx && this.playing) setListener(this.ctx, fwd, up) }
 
   /** 1 = full, 0 = silent. Used by the sleep timer; a slow glide, no steps. */
+  /** The user's Sound volume (0..1), a glide so nothing jumps. */
+  setUserVolume(v) { this.userVol = Math.max(0, Math.min(1, v)); if (this.ctx) this.trim.gain.setTargetAtTime(0.9 * this.userVol, this.ctx.currentTime, 0.15) }
   setSleepGain(g) { if (this.ctx) this.sleepGain.gain.setTargetAtTime(Math.max(0, Math.min(1, g)), this.ctx.currentTime, 3) }
 
   /** Debug: RMS level of what leaves the limiter (headless checks). */

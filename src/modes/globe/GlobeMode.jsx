@@ -3,6 +3,8 @@ import { GlobeScene } from './GlobeScene.js'
 import { WORLDS, WORLD_ORDER, getWorld } from './worlds.js'
 import { sunDirection, approxMoonSun, subSolar, localSolarHours, angDist } from './geo.js'
 import { IconBack, IconInfo, IconSound } from '../../ui/Icons.jsx'
+import { MusicButton } from '../../ui/MusicButton.jsx'
+
 import { useSound } from '../../audio/useSound.jsx'
 import { IconButton } from '../../ui/Chrome.jsx'
 import { navigate } from '../../lib/router.js'
@@ -288,6 +290,7 @@ export default function GlobeMode({ bodyId }) {
           <IconButton label={tour ? 'Stop tour' : 'Start tour'} on={!!tour} onClick={startTour}><IconPlay stop={!!tour} /></IconButton>
           <IconButton label="Facts" onClick={openFacts}><IconFacts /></IconButton>
           <IconButton label="North up" onClick={() => sceneRef.current?.northUp()}><IconCompass /></IconButton>
+          <MusicButton />
           <IconButton label="About and credits" onClick={() => setSheet('about')}><IconInfo /></IconButton>
         </div>
         {search !== null && (

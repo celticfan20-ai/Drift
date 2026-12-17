@@ -23,7 +23,7 @@
 .home-col { position: relative; z-index: 1; max-width: 560px; margin: 0 auto; padding: calc(var(--safe-top) + var(--sp-6)) var(--gutter) calc(var(--safe-bottom) + var(--sp-7)); }
 .home-col > *, .h-grid > * { animation: rise var(--dur-3) var(--ease) both; animation-delay: calc(var(--i, 0) * 90ms); }
 
-.h-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: var(--sp-6); }
+.h-head { position: relative; z-index: 6; display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: var(--sp-6); }
 .h-brand { margin: 0; font-size: var(--fs-56); line-height: var(--lh-56); letter-spacing: var(--ls-56); font-weight: 400; }
 .h-sub { margin: var(--sp-2) 0 0; font-size: var(--fs-16); color: var(--text-2); max-width: 30ch; }
 .h-clock { margin-top: var(--sp-4); font-size: var(--fs-14); color: var(--text-1); }
@@ -75,3 +75,5 @@
 /* Jupiter card opens the live Drift; the rendered panorama is a small secondary link */
 .pc-wrap { position: relative; }
 .pc-still { position: absolute; top: var(--sp-4); left: var(--sp-4); padding: 5px 10px; border-radius: var(--r-pill); font-size: var(--fs-12); color: var(--text-1); }
+
+.h-btns { display: flex; gap: var(--sp-2); }

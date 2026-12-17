@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { navigate } from '../lib/router.js'
 import { sunAtSite, marsLocalTime, distanceFromEarth, now } from '../lib/astro/index.js'
 import { NightButton } from '../ui/Chrome.jsx'
+import { MusicButton } from '../ui/MusicButton.jsx'
 import { IconArrow, IconChevron } from '../ui/Icons.jsx'
 import { setPowerMode, usePowerMode } from '../lib/perf/power.js'
 import { setNightPref, setNightStrength, useNight } from '../ui/theme.jsx'
@@ -91,7 +92,7 @@ export default function Home() {
             <p className="h-sub">Windows into other worlds, in real time.</p>
             <div className="h-clock t-mono">{userClock(t)} <span className="unit">your time</span></div>
           </div>
-          <NightButton />
+          <div className="h-btns"><MusicButton /><NightButton /></div>
         </header>
 
         <PlaceCard hero place={best} sun={best.sun} i={1} line={heroLine} onOpen={() => navigate(best.path)} onStill={() => navigate(best.still)} />

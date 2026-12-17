@@ -12,7 +12,7 @@
 
 .globe-top { position: absolute; left: 0; right: 0; top: 0; z-index: 3; padding: calc(var(--safe-top) + var(--sp-3)) max(var(--gutter), var(--safe-right)) 0 max(var(--gutter), var(--safe-left)); display: flex; flex-direction: column; gap: var(--sp-2); text-shadow: 0 1px 3px rgba(0,0,0,0.6), 0 1px 14px rgba(0,0,0,0.6); pointer-events: none; }
 .globe-top > * { pointer-events: auto; }
-.globe-buttons { display: flex; gap: var(--sp-2); flex-wrap: wrap; order: -1; justify-content: flex-end; }
+.globe-buttons { display: flex; gap: 5px; flex-wrap: wrap; order: -1; justify-content: flex-end; }
 .globe-title { pointer-events: none; }
 .globe-name { font-family: var(--font-display); font-weight: 400; font-size: var(--fs-40); line-height: var(--lh-40); margin: 2px 0 0; }
 .globe-hud { font-family: var(--font-mono); font-size: var(--fs-12); color: var(--text-1); opacity: 0.85; margin-top: 4px; font-variant-numeric: tabular-nums; min-height: 1.4em; }

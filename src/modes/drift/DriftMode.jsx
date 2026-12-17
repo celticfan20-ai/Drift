@@ -4,6 +4,9 @@ import { Ambience } from './audio/ambience.js'
 import { STATIONS, HOTSPOTS, atmosphereAt, sunStatus } from './jupiter.js'
 import { navigate } from '../../lib/router.js'
 import { IconBack, IconInfo, IconSound, IconRecenter, IconChevron } from '../../ui/Icons.jsx'
+import { setMusicSleep, stopMusicQuiet, startMusic, getMusicState, onSoundVolume } from '../../lib/audio/musicStore.js'
+import { MusicButton } from '../../ui/MusicButton.jsx'
+
 import { IconButton, NightButton } from '../../ui/Chrome.jsx'
 import './drift.css'
 import { startLoop } from '../../lib/perf/power.js'
@@ -42,6 +45,8 @@ export default function DriftMode() {
   const [caption, setCaption] = useState(null)
   const [session, setSession] = useState(false)
   const [dim, setDim] = useState(0)
+  useEffect(() => onSoundVolume((v) => audioRef.current.setUserVolume(v)), [])
+  useEffect(() => { setMusicSleep(dim, dim ? WIND_DOWN / 4 : 2); return () => setMusicSleep(0) }, [dim])
 
   // scene lifecycle
   useEffect(() => {
@@ -167,6 +172,8 @@ export default function DriftMode() {
     audioRef.current.fadeOut(WIND_DOWN)
     await wait(WIND_DOWN + 5)
     if (!alive()) return
+    ref.musicBefore = getMusicState().playing
+    stopMusicQuiet()
     setSession(false)
     setSoundOn(false)
   }
@@ -176,6 +183,7 @@ export default function DriftMode() {
     ref.id++
     setSession(false)
     setDim(0)
+    if (ref.musicBefore) { ref.musicBefore = false; startMusic(false) }
     if (ref.soundBefore) {
       audioRef.current.resume()
       setSoundOn(true)
@@ -218,6 +226,7 @@ export default function DriftMode() {
               <IconButton label="Home" onClick={() => navigate('/')}><IconBack /></IconButton>
               <IconButton label="Curious mode" on={curious} onClick={() => { setCurious(!curious); setCard(null) }}><IconInfo /></IconButton>
               <IconButton label={soundOn ? 'Sound off' : 'Sound on'} on={soundOn} onClick={toggleSound}><IconSound off={!soundOn} /></IconButton>
+              <MusicButton />
               <IconButton label="Tilt to look" on={tiltOn} onClick={toggleTilt}><IconRecenter /></IconButton>
               <IconButton label={session ? 'End guided descent' : 'Guided descent'} on={session} onClick={session ? wake : startSession}>
                 <span style={{ fontSize: 16, lineHeight: 1 }}>↓</span>

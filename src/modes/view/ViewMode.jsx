@@ -10,6 +10,9 @@ import { nextQuickEvents, nextSlowEvents } from '../../lib/astro/events.js'
 import { describeObject } from '../../lib/astro/objectinfo.js'
 import { SkyViewer } from './SkyViewer.js'
 import { IconBack, IconInfo, IconRecenter, IconSound } from '../../ui/Icons.jsx'
+import { setMusicSleep, stopMusicQuiet, startMusic, getMusicState } from '../../lib/audio/musicStore.js'
+import { MusicButton } from '../../ui/MusicButton.jsx'
+
 import { useSound, SoundHint } from '../../audio/useSound.jsx'
 import { useSleepTimer, SleepVeil, SleepButton, SleepSheet } from '../../audio/sleep.jsx'
 import { listenerFromLook } from '../../audio/synth.js'
@@ -59,6 +62,13 @@ export default function ViewMode({ placeId }) {
   const getListener = useCallback(() => { const l = viewerRef.current?.getLook(); return l ? listenerFromLook(l.az, l.alt) : null }, [])
   const snd = useSound({ scape: 'mars', state: soundState, getListener, sleepGain: 1 - sleep.fade })
   useEffect(() => { viewerRef.current?.setCalm(sleep.fade) }, [sleep.fade])
+  // the sleep timer also fades, darkens and thins the music; it stops quietly at the end (the choice is kept)
+  useEffect(() => { setMusicSleep(sleep.fade); return () => setMusicSleep(0) }, [sleep.fade])
+  const musicWasDone = useRef(false)
+  useEffect(() => {
+    if (sleep.done) { musicWasDone.current = true; stopMusicQuiet() }
+    else if (musicWasDone.current) { musicWasDone.current = false; if (getMusicState().pref === 'on') startMusic(false) }
+  }, [sleep.done])
   useEffect(() => { if (sleep.done) snd.stopQuiet() }, [sleep.done]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // viewer lifecycle
@@ -196,6 +206,7 @@ export default function ViewMode({ placeId }) {
             <IconButton label="Show what to look for" on={curious} onClick={() => setCurious(!curious)}><IconInfo /></IconButton>
             <IconButton label="Tilt to look" on={tiltOn} onClick={toggleTilt}><IconRecenter /></IconButton>
             {snd.supported && <IconButton label={snd.on ? 'Sound off' : 'Sound on'} on={snd.on} onClick={snd.toggle}><IconSound off={!snd.on} /></IconButton>}
+            <MusicButton />
             <SleepButton on={sleep.active} onClick={() => setSleepOpen(!sleepOpen)} />
             <NightButton />
           </div>

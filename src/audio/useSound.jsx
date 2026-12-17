@@ -3,6 +3,7 @@ import { SoundEngine } from './engine.js'
 import { SCAPES } from './scapes.js'
 import { IconSound } from '../ui/Icons.jsx'
 import { startLoop } from '../lib/perf/power.js'
+import { onSoundVolume, effectiveSound } from '../lib/audio/musicStore.js'
 
 const KEY = 'drift.sound'
 export const readSoundPref = () => { try { return localStorage.getItem(KEY) } catch { return null } } // 'on' | 'off' | null
@@ -47,13 +48,23 @@ export function useSound({ scape, state, getListener, sleepGain = 1 }) {
     const down = () => {
       if (shown || engineRef.current?.playing) return
       shown = true
-      if (readSoundPref() === null) { setHint(true); hintTimer = setTimeout(() => setHint(false), 7000) }
+      // the first-visit "Tap for music and sound" hint is shown once, app-wide, by <MusicHost/>
     }
     const up = () => { if (readSoundPref() === 'on' && !engineRef.current?.playing) start() }
     window.addEventListener('pointerdown', down, { passive: true })
     window.addEventListener('pointerup', up, { passive: true })
     return () => { window.removeEventListener('pointerdown', down); window.removeEventListener('pointerup', up); clearTimeout(hintTimer) }
   }, [supported, start])
+
+  // the shared "Tap for music and sound" hint also starts this screen's sound
+  useEffect(() => {
+    const go = () => { if (readSoundPref() !== 'off') startRemembered() }
+    window.addEventListener('drift:sound-start', go)
+    return () => window.removeEventListener('drift:sound-start', go)
+  }, [startRemembered])
+  // the user's Sound volume (and the music/sound balance)
+  useEffect(() => onSoundVolume((v) => engineRef.current?.setUserVolume(v)), [])
+  useEffect(() => { if (on) engineRef.current?.setUserVolume(effectiveSound()) }, [on])
 
   // ... and keep the soundscape in step with the sky and with where you look
   useEffect(() => { if (on) engineRef.current?.update(state) }, [on, state])

@@ -4,6 +4,7 @@ import Home from './home/Home.jsx'
 import Runner from './modes/perf/Runner.jsx'
 import StylePage from './ui/StylePage.jsx'
 import { NightVeil } from './ui/theme.jsx'
+import MusicHost from './ui/MusicHost.jsx'
 import './base.css'
 
 // Each mode is its own chunk: Home stays light, and Three.js only loads
@@ -36,6 +37,7 @@ export default function App() {
       <Suspense fallback={<div className="boot"><span className="loading-note">Descending…</span></div>}>
         <div className="page" key={path.startsWith('/globe') ? '/globe' : path}>{page}</div>
       </Suspense>
+      <MusicHost />
       <NightVeil />
     </>
   )

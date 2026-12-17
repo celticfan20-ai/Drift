@@ -15,3 +15,7 @@ export const IconArrow = (p) => <svg {...base} {...p}><path d="M5 12h14M13 6l6 6
 export const IconMoon = (p) => (
   <svg {...base} {...p}><path d="M14.6 15.6A6.4 6.4 0 0 1 8.4 7.4a6.4 6.4 0 1 0 6.2 8.2Z" /><path d="M14.5 4.6h4l-4 4.6h4" /></svg>
 )
+// Music: a beamed note pair. `off` adds the same slash the sound icon uses for its muted state.
+export const IconMusic = ({ off, ...p }) => (
+  <svg {...base} {...p}><path d="M9 17.5V6.8l9-1.9v10.6" /><circle cx="6.8" cy="17.6" r="2.2" /><circle cx="15.8" cy="15.6" r="2.2" />{off && <path d="M4 4l16 16" />}</svg>
+)
