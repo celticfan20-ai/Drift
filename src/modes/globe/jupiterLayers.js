@@ -35,11 +35,12 @@ float dtl(vec3 n, int oct) {
   vec3 q = vec3(n.x, n.y * 1.7, n.z) * 120.0;
   q += 1.1 * vec3(vn3(q * 0.5 + 3.1), vn3(q * 0.5 + 7.7), vn3(q * 0.5 + 1.3)) - 0.55;
   float s = 0.0, w = 1.0, tw = 0.0, cell = 0.0100;
-  for (int i = 0; i < 3; i++) {
+  for (int i = 0; i < 5; i++) {
     if (i >= oct) break;
-    float k = clamp(cell / (uPix * 2.0) - 0.5, 0.0, 1.0);
+    float k = clamp(cell / (uPix * 2.5) - 0.5, 0.0, 1.0);
+    if (k <= 0.0) break;
     s += vn3(q) * w * k; tw += w * k;
-    q = q * 2.17 + vec3(5.2, 1.7, 9.2); w *= 0.55; cell *= 0.46;
+    q = q * 2.17 + vec3(5.2, 1.7, 9.2); w *= 0.5; cell *= 0.46;
   }
   return tw > 0.001 ? s / tw : 0.5;
 }
@@ -66,12 +67,12 @@ void main() {
   vec3 gradv = (he * east / cl + hs * north) * uBump;   // slope from the map height
   float d0 = 0.0;
   if (uDetail > 0.01) {
-    float d = dtl(n, 3);
+    float d = dtl(n, 5);
     d0 = d - 0.5;
     // screen-space slope: step one and a bit pixels east and north on the sphere
     float st = uPix * 1.1;
-    float de = dtl(normalize(n + east * st), 3);
-    float dn_ = dtl(normalize(n + north * st), 3);
+    float de = dtl(normalize(n + east * st), 5);
+    float dn_ = dtl(normalize(n + north * st), 5);
     gradv += ((de - d) * east + (dn_ - d) * north) * (HD / st) * uDetail * 1.5;
     // puffs: cream and bright on top, tan-brown in the troughs
     vec3 hi = alb * 1.22 + vec3(0.05, 0.04, 0.03);
