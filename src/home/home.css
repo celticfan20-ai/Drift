@@ -48,8 +48,15 @@
 
 .h-h2 { margin: 0 0 var(--sp-3); font-size: var(--fs-20); font-weight: 400; color: var(--text-1); }
 .h-soon { margin-top: var(--sp-7); }
-.h-soon ul { list-style: none; display: flex; justify-content: space-between; margin: 0; padding: 0; }
-.h-soon li { display: grid; justify-items: center; gap: var(--sp-2); font-size: var(--fs-12); color: var(--text-3); }
+.h-globe-sub { margin: -4px 0 var(--sp-4); font-size: var(--fs-14); color: var(--text-2); }
+.h-soon ul { list-style: none; display: flex; gap: var(--sp-4); margin: 0 calc(var(--gutter) * -1); padding: 0 var(--gutter) var(--sp-2); overflow-x: auto; scrollbar-width: none; }
+.h-soon ul::-webkit-scrollbar { display: none; }
+.h-soon li button { flex: none; display: grid; justify-items: center; gap: var(--sp-2); font-size: var(--fs-12); color: var(--text-2); min-width: 52px; min-height: 44px; }
+.disc.mars { background: radial-gradient(circle at 32% 30%, #e9a97e, #a4492b 60%, #1a0b07 100%); }
+.disc.mercury { background: radial-gradient(circle at 32% 30%, #d3cbc1, #7c746c 60%, #1a1918 100%); }
+.disc.io { background: radial-gradient(circle at 32% 30%, #fff1a6, #d8b13a 55%, #3a1a0a 100%); }
+.disc.europa { background: radial-gradient(circle at 32% 30%, #f4efe6, #b9a994 60%, #221b14 100%); }
+.disc.jupiter { background: radial-gradient(circle at 32% 30%, #f3e2c6, #c9966a 55%, #2a1a10 100%); }
 .disc { position: relative; width: 40px; height: 40px; border-radius: 50%; opacity: 0.85;
   background: radial-gradient(circle at 32% 30%, color-mix(in srgb, var(--accent) 90%, #fff), color-mix(in srgb, var(--accent) 45%, #000) 62%, #0b0b0f 100%); }
 .disc.moon { background: radial-gradient(circle at 32% 30%, #e4e6ea, #8a8d95 60%, #1a1b20 100%); }

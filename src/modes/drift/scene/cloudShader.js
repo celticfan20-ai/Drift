@@ -119,7 +119,7 @@ void main() {
   if (t1 > t0 && t0 < 230.0) {
     t1 = min(t1, t0 + lenMax);
     tStart = t0;
-    fade = smoothstep(230.0, 130.0, t0);
+    fade = smoothstep(210.0, 80.0, t0);   // far deck dissolves into the haze long before the march gives up
     float day = dayFactor();
     vec3 sc = sunColor();
     int nSteps = int(uSteps);
@@ -234,8 +234,9 @@ void main() {
   // aerial perspective: distance in-scatters the haze colour and strips saturation and
   // contrast, so near cloud is crisp and warm/white and far cloud is soft
   float tRef = tFirst < 1e3 ? tFirst : tStart;
-  float fogDist = water ? 70.0 : 95.0 + 2.2 * max(0.0, uCamAlt - 24.0); // from high above, clear air between you and the tops
-  float fog = (1.0 - exp(-tRef / fogDist)) * 0.82;
+  float fogDist = water ? 70.0 : 70.0 + 2.2 * max(0.0, uCamAlt - 24.0); // from high above, clear air between you and the tops
+  float fog = (1.0 - exp(-tRef / fogDist)) * 0.9;
+  if (!water) fog = max(fog, smoothstep(60.0, 190.0, tRef)); // far field: full aerial perspective
   vec3 haze = hazeColor(mix(uCamAlt, water ? -45.0 : 8.0, 0.5)) * (water ? 0.6 : 1.15);
   float lum = dot(acc, vec3(0.299, 0.587, 0.114));
   acc = mix(acc, vec3(lum), 0.45 * fog);

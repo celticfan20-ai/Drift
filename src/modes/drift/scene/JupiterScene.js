@@ -5,7 +5,7 @@ import { IceParticles } from './particles.js'
 import { STATIONS, SUN_DEG_PER_SEC, SUN_START_DEG } from '../jupiter.js'
 import { sunAtSite } from '../../../lib/astro/site.js'
 import { now as astroNow } from '../../../lib/astro/clock.js'
-import { startLoop, pixelCap, isSaver, getFpsCap } from '../../../lib/perf/power.js'
+import { startLoop, pixelCap, isSaver, getFpsCap, getPowerMode } from '../../../lib/perf/power.js'
 import { probe } from '../../../lib/perf/probe.js'
 import { makeNoiseTextures, makeBlueNoise } from './noiseTex.js'
 
@@ -31,7 +31,7 @@ export class JupiterScene {
     this.canvas = canvas
     this.onFlash = onFlash
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' })
-    this.pixelRatio = pixelCap(1.5)
+    this.pixelRatio = pixelCap(this._prBase())
     this.renderer.setPixelRatio(this.pixelRatio)
 
     this.noise = makeNoiseTextures(this.renderer) // baked 3D cloud noise: generated once on the GPU
@@ -150,6 +150,7 @@ export class JupiterScene {
     this._bindInput()
     this._resize = this._resize.bind(this)
     window.addEventListener('resize', this._resize)
+    window.visualViewport?.addEventListener('resize', this._resize)
     this._resize()
     this._last = performance.now()
     this._loop = this._loop.bind(this)
@@ -160,6 +161,7 @@ export class JupiterScene {
   dispose() {
     this._stopLoop?.()
     window.removeEventListener('resize', this._resize)
+    window.visualViewport?.removeEventListener('resize', this._resize)
     this._unbindInput()
     window.removeEventListener('deviceorientation', this._onOrient)
     this.rt.forEach((t) => t?.dispose())
@@ -183,11 +185,12 @@ export class JupiterScene {
   }
 
   _resize() {
-    const w = window.innerWidth
-    const h = window.innerHeight
+    // The canvas is sized by CSS (fixed, inset 0, large-viewport height) so it always reaches under the iOS
+    // toolbars and safe areas; read the real size back from layout rather than trusting innerHeight.
+    const vv = window.visualViewport
+    const w = Math.round(this.canvas.clientWidth || window.innerWidth)
+    const h = Math.round(Math.max(this.canvas.clientHeight || 0, window.innerHeight, vv ? vv.height : 0))
     this.renderer.setSize(w, h, false)
-    this.canvas.style.width = w + 'px'
-    this.canvas.style.height = h + 'px'
     const size = new THREE.Vector2()
     this.renderer.getDrawingBufferSize(size)
     this.uniforms.uRes.value.copy(size)
@@ -654,8 +657,8 @@ export class JupiterScene {
     this.frameTimes = []
     // thresholds are relative to the frame rate we are aiming for (30 by default, not 60)
     const target = 1 / getFpsCap()
-    const maxPr = pixelCap(1.5)
-    const minTier = isSaver() ? 2 : 0
+    const maxPr = pixelCap(this._prBase())
+    const minTier = this._minTier()
     const t = performance.now()
     let pr = this.pixelRatio
     let tier = this.tier
@@ -691,6 +694,12 @@ export class JupiterScene {
     if (tierChanged || prChanged) this._reportTier(tierChanged ? 'tier' : 'pixel-ratio')
     probe.info(this._renderInfo())
   }
+
+  // Headroom beats the last bit of quality: on a phone the default is 1.25x and cloud tier 1 at best
+  // (about 85% GPU load at 1.5x / tier 0 measured on an iPhone, enough to run hot). "Smooth 60"
+  // (plugged in) allows 1.5x and tier 0; Battery saver is lower still.
+  _prBase() { return getPowerMode() === '60' ? 1.5 : 1.25 }
+  _minTier() { return isSaver() ? 2 : getPowerMode() === '60' ? 0 : 1 }
 
   _renderInfo() {
     const c = this.uniforms.uCRes.value

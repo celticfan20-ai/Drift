@@ -1,5 +1,6 @@
-.app { position: fixed; inset: 0; }
-.scene { position: absolute; inset: 0; display: block; touch-action: none; }
+.app { position: fixed; inset: 0; height: 100vh; height: 100dvh; }
+/* the canvas always spans the large viewport (under the iOS toolbars and the home indicator): no black band */
+.scene { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; height: 100lvh; display: block; touch-action: none; }
 
 /* intro */
 .intro { position: absolute; inset: 0; display: grid; place-items: center; background: radial-gradient(ellipse at 50% 70%, rgba(7,8,12,0) 0%, rgba(7,8,12,0.6) 80%); animation: fade 2.5s var(--ease) both; cursor: pointer; }
@@ -9,23 +10,33 @@
 .intro p { color: var(--text-2); margin: 0 0 var(--sp-7); font-size: var(--fs-16); }
 .begin { font-family: var(--font-mono); font-size: var(--fs-12); color: var(--text-2); animation: breathe 4s ease-in-out infinite; }
 
+/* readability scrims: soft dark gradients so text stays AA over bright cloud */
+.app::before, .app::after { content: ""; position: absolute; left: 0; right: 0; pointer-events: none; z-index: 1; opacity: 0; transition: opacity 1.2s var(--ease); }
+.app:has(.top.show)::before, .app:has(.top.show)::after { opacity: 1; }
+.app::before { top: 0; height: calc(var(--safe-top) + 230px); background: linear-gradient(to bottom, rgba(7,8,12,0.72) 0%, rgba(7,8,12,0.5) 38%, rgba(7,8,12,0.16) 75%, rgba(7,8,12,0) 100%); }
+.app::after { bottom: 0; height: calc(var(--safe-bottom) + 230px); background: linear-gradient(to top, rgba(7,8,12,0.62) 0%, rgba(7,8,12,0.34) 45%, rgba(7,8,12,0) 100%); }
+.top, .readout, .depth, .caption, .card, .spot { z-index: 2; }
+
 /* top bar */
-.top { position: absolute; left: 0; right: 0; top: 0; padding: calc(var(--safe-top) + var(--sp-3)) var(--gutter) 0; display: flex; justify-content: space-between; align-items: flex-start; opacity: 0; transition: opacity 1.2s var(--ease); pointer-events: none; text-shadow: 0 1px 12px rgba(0,0,0,0.6); }
+.top { position: absolute; left: 0; right: 0; top: 0; padding: calc(var(--safe-top) + var(--sp-3)) max(var(--gutter), var(--safe-right)) 0 max(var(--gutter), var(--safe-left)); display: flex; justify-content: space-between; align-items: flex-start; opacity: 0; transition: opacity 1.2s var(--ease); pointer-events: none; color: var(--text-1); text-shadow: 0 1px 3px rgba(0,0,0,0.55), 0 1px 14px rgba(0,0,0,0.6); }
 .top.show { opacity: 1; pointer-events: auto; }
-.place-world { font-size: var(--fs-12); color: var(--accent-jupiter); }
+.place-world { font-size: var(--fs-12); color: color-mix(in srgb, var(--accent-jupiter) 55%, #fff); }
 .place-station { font-family: var(--font-display); font-size: var(--fs-28); line-height: var(--lh-28); margin-top: var(--sp-1); }
-.buttons { display: flex; gap: var(--sp-2); }
+.buttons { display: flex; gap: var(--sp-2); order: 1; margin-left: auto; }
+/* six buttons leave a phone no room beside the title: it gets its own full-width line under them */
+.top { flex-wrap: wrap; row-gap: var(--sp-2); }
+.top > :first-child { order: 2; flex: 1 1 100%; }
 
 /* readout */
 .readout {
   position: absolute; left: 20px; top: calc(var(--safe-top) + 84px);
   display: grid; gap: 9px;
   animation: fade 0.8s ease both;
-  text-shadow: 0 1px 8px rgba(0,0,0,0.6);
+  color: var(--text-1); text-shadow: 0 1px 3px rgba(0,0,0,0.55), 0 1px 10px rgba(0,0,0,0.6);
 }
-.stat-label { font-size: var(--fs-12); color: var(--text-2); }
+.stat-label { font-size: var(--fs-12); color: var(--text-1); opacity: 0.88; }
 .stat-value { font-family: var(--font-mono); font-size: var(--fs-14); font-variant-numeric: tabular-nums; }
-.stat-sub { color: var(--text-2); font-size: var(--fs-12); }
+.stat-sub { color: var(--text-1); opacity: 0.8; font-size: var(--fs-12); }
 
 /* hotspots */
 .spot {

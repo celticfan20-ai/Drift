@@ -150,13 +150,19 @@ float upperDensity(vec3 pw, float fp, float detail, out float hn) {
   // cover and towers grow and fade over minutes (offset chosen so the start point sits in a gap)
   vec4 W = texture(uWeatherTex, vec3((pp + vec2(43.0, 116.0)) / WPERIOD, uTime * 0.0009));
   float ceilB = smoothstep(CB - 2.0, CB - 16.0, uCamAlt);                     // below the deck the ceiling is mostly cloud
+  // towers and tower clusters (computed first: each one sits on a skirt of cumulus so it grows out of the deck)
+  float u, R0, Ht, anv;
+  heroTower(pp, u, R0, Ht, anv);
+  float tg = smoothstep(0.60, 0.80, W.g) * smoothstep(0.38, 0.6, W.b);
+  float skirt = max(1.0 - smoothstep(0.9, 2.6, u), 0.8 * tg);
   float cu = clamp(smoothstep(0.42, 0.72, W.r * (0.5 + 0.95 * W.b)) + 0.55 * ceilB, 0.0, 1.0);
+  cu = max(cu, 0.85 * skirt);
 
   // isotropic shape noise: one filtered tap, LOD from the pixel footprint, slow upward churn
   vec3 q = vec3(pp.x, pw.y, pp.y);
   float lodS = clamp(log2(max(fp, 0.01) / 0.125), 0.0, 6.0);
   vec4 S = textureLod(uShapeTex, q / SPERIOD + vec3(0.0, uTime * 0.0017, 0.0), lodS);
-  float lumps = 0.50 * S.g + 0.32 * S.b + 0.18 * S.a;                          // billows at 4, 2 and 1 km
+  float lumps = 0.62 * S.g + 0.30 * S.b + 0.08 * S.a;                          // big billows at 4 km, softer 2 km, a hint of 1 km
   float body = mix(lumps, S.r, 0.30);
 
   // ---- cumulus field: flat base, bulging sides, dome
@@ -166,14 +172,10 @@ float upperDensity(vec3 pw, float fp, float detail, out float hn) {
   if (hc > 0.0 && hc < 1.0 && cu > 0.04) {
     float prof = smoothstep(0.0, 0.07, hc) * (1.0 - smoothstep(0.30, 1.0, hc));
     float thr = mix(0.80, 0.22, smoothstep(0.08, 1.0, cu));
-    dc = smoothstep(thr, thr + 0.2, body * (0.55 + 0.45 * prof) * prof * 1.55);
+    dc = smoothstep(thr, thr + 0.3, body * (0.55 + 0.45 * prof) * prof * 1.55);
   }
 
   // ---- towers: rare, rounded, leaning downwind
-  float u, R0, Ht, anv;
-  heroTower(pp, u, R0, Ht, anv);
-  // smaller towers in loose clusters out of the weather map
-  float tg = smoothstep(0.60, 0.80, W.g) * smoothstep(0.38, 0.6, W.b);
   float u2 = 1.0 - tg;
   float Ht2 = 5.0 + 6.0 * smoothstep(0.62, 0.9, W.g);
   float dt = 0.0, hnT = 0.0;
@@ -185,8 +187,8 @@ float upperDensity(vec3 pw, float fp, float detail, out float hn) {
     float ht = (pw.y - CB) / HT;
     if (ht <= 0.0 || ht >= 1.02 || uu > 2.2) continue;
     float cov = towerEnv(ht, an) - (k == 0 ? uu : 0.62 * uu + 0.2);              // > 0 inside the envelope
-    float dd = clamp((cov * 1.6 + (body - 0.52) * 0.95) * 1.5, 0.0, 1.0);
-    dd *= smoothstep(0.0, 0.05, ht) * (1.0 - smoothstep(0.96, 1.02, ht));
+    float dd = clamp((cov * 1.1 + (body - 0.5) * 1.7) * 1.5, 0.0, 1.0);
+    dd *= smoothstep(0.0, 0.05, ht) * (1.0 - smoothstep(0.96, 1.02, ht)) * (0.35 + 0.65 * smoothstep(0.0, 0.3, body + 0.35 * ht));
     if (dd > dt) { dt = dd; hnT = clamp(ht, 0.0, 1.0); }
   }
 
@@ -201,10 +203,10 @@ float upperDensity(vec3 pw, float fp, float detail, out float hn) {
   float d = max(dc, dt);
   hn = dt > dc ? hnT : clamp(hc, 0.0, 1.0);
   // edge erosion with rounded Worley lumps (bulges), fading out where a pixel cannot resolve them
-  if (detail > 0.5 && d > 0.002 && d < 0.96) {
-    float lodD = clamp(log2(max(fp, 0.01) / 0.15), 0.0, 4.0);
+  if (detail > 0.5 && d > 0.002 && d < 0.9) {
+    float lodD = clamp(log2(max(fp, 0.01) / 0.15) + 1.0, 0.0, 4.0);
     vec3 D = textureLod(uDetailTex, q / DPERIOD + vec3(0.3, uTime * 0.02, 0.2), lodD).rgb;
-    float e = (1.0 - (0.68 * D.r + 0.27 * D.g + 0.05 * D.b)) * 0.34 * (1.0 - smoothstep(0.05, 0.30, fp));
+    float e = (1.0 - (0.68 * D.r + 0.27 * D.g + 0.05 * D.b)) * 0.14 * smoothstep(0.9, 0.35, d) * (1.0 - smoothstep(0.02, 0.12, fp));   // gentle, true edges only, gone beyond ~40 km
     d = clamp((d - e) / (1.0 - e), 0.0, 1.0);
   }
   d = max(d, dw);
