@@ -252,7 +252,7 @@ export default function GlobeMode({ bodyId }) {
 
   return (
     <div className={`globe ${ui ? '' : 'quiet'}`} data-world={id}>
-      <canvas ref={canvasRef} className="globe-canvas" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} />
+      <div className="globe-stage"><canvas ref={canvasRef} className="globe-canvas" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} /></div>
       <div className="globe-scrim top" /><div className="globe-scrim bot" />
 
       <div className="globe-pins" aria-label="Landmarks">

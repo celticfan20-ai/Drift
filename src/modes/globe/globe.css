@@ -1,7 +1,10 @@
-/* .globe is the UI box (small/dynamic viewport, so controls clear the iOS toolbar); the canvas and pin layer are NOT clipped by it:
+/* Boxes are pinned with inset:0 and NO explicit height: in an installed (standalone) iOS app 100vh/dvh/lvh come out short of the screen,
+   while a fixed box pinned top+bottom reaches the physical bottom. min-height covers the toolbar-visible Safari case.
+   .globe is the UI box (small/dynamic viewport, so controls clear the iOS toolbar); the canvas and pin layer are NOT clipped by it:
    they span the full large viewport (under the toolbars and home bar), so there is never a black band. overflow is hidden on html/body already. */
-.globe { position: fixed; inset: 0; height: 100vh; height: 100dvh; background: #02030a; color: var(--text-1); overflow: visible; }
-.globe-canvas { position: fixed; inset: 0; z-index: 0; width: 100%; height: 100vh; height: 100lvh; min-height: 100%; display: block; touch-action: none; cursor: grab; }
+.globe { position: fixed; inset: 0; background: #02030a; color: var(--text-1); overflow: visible; }
+.globe-stage { position: fixed; inset: 0; z-index: 0; width: 100%; min-height: 100vh; min-height: 100lvh; }
+.globe-canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
 .globe-canvas:active { cursor: grabbing; }
 .globe-scrim { position: absolute; left: 0; right: 0; pointer-events: none; z-index: 1; }
 .globe-scrim.top { top: 0; height: calc(var(--safe-top) + 190px); background: linear-gradient(to bottom, rgba(2,3,10,0.78), rgba(2,3,10,0.4) 55%, transparent); }
@@ -24,7 +27,7 @@
 
 /* pins */
 /* same box as the canvas, so projected pin positions line up with the picture */
-.globe-pins { position: fixed; inset: 0; width: 100%; height: 100vh; height: 100lvh; min-height: 100%; z-index: 2; pointer-events: none; }
+.globe-pins { position: fixed; inset: 0; width: 100%; min-height: 100vh; min-height: 100lvh; z-index: 2; pointer-events: none; }
 .gpin { position: absolute; left: 0; top: 0; margin: 0; padding: 0; display: flex; align-items: center; gap: 8px; will-change: transform; pointer-events: none; transition: opacity 0.25s; min-width: 44px; min-height: 44px; margin: -22px 0 0 -22px; justify-content: center; }
 .gpin-dot { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid #fff; background: color-mix(in srgb, var(--accent-jupiter, #e9a56b) 65%, transparent); box-shadow: 0 0 0 3px rgba(0,0,0,0.35), 0 0 12px rgba(255,255,255,0.35); flex: none; }
 .gpin.sel .gpin-dot { background: #fff; transform: scale(1.25); }
