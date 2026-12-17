@@ -35,3 +35,4 @@
 .cd-g.live { color: var(--tag-live); } .cd-g.latest { color: var(--tag-latest); } .cd-g.typical { color: var(--tag-typical); } .cd-g.estimated { color: var(--tag-estimated); }
 .gcard-cd { margin-top: var(--sp-2); }
 .st-cd { margin-top: var(--sp-2); opacity: .9; }
+.cd-foot { margin: var(--sp-3) 0 0; font-size: 11px; line-height: 1.5; color: var(--text-3); }

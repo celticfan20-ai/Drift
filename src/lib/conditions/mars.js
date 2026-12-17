@@ -7,8 +7,8 @@ export const MARS_SEASONS = [
 ]
 export const marsSeasonName = (ls) => MARS_SEASONS[Math.floor(mod(ls, 360) / 90)][1]
 
-/** Per-site mean surface pressure (Pa), the seasonal curve multiplies this. Gale ~ 830, Jezero ~ 740 (research doc). */
-const MEAN_P = { jezero: 740, gale: 830 }
+/** Per-site mean surface pressure (Pa), the seasonal curve multiplies this. Gale ~ 760, Jezero ~ 695: calibrated against the real MEDA sol 1900 and REMS sol 4967 files (research doc). */
+const MEAN_P = { jezero: 695, gale: 760 }
 // Seasonal pressure relative to the annual mean: minimum near Ls 150, main maximum near Ls 260, secondary near 340.
 const P_SEASON = [[0, 0.99], [45, 0.95], [90, 0.92], [135, 0.90], [150, 0.90], [180, 0.93], [210, 0.99], [240, 1.06], [262, 1.09], [290, 1.07], [320, 1.03], [345, 1.02], [360, 0.99]]
 // Column dust optical depth (visible) in an ordinary year: clear aphelion season, dustier southern spring/summer.
@@ -61,7 +61,7 @@ export function marsConditions(site, date) {
   const sd = marsSolDate(date) + lon / 360
   const lmst = (sd - Math.floor(sd)) * 24
   const T = marsAirTempK(ls, lmst, lat)
-  const P = marsPressurePa(ls, lmst, MEAN_P[key] ?? 740)
+  const P = marsPressurePa(ls, lmst, MEAN_P[key] ?? 720)
   const W = marsWindMs(ls, lmst)
   const tau = marsDustTau(ls)
   const devil = marsDevilChance(ls, lmst, sun.el)

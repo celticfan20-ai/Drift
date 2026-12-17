@@ -2,12 +2,26 @@ import { useEffect, useMemo, useState } from 'react'
 import { conditions, conditionsStrip, TAG_WORDS } from '../lib/conditions/index.js'
 import { now as clockNow } from '../lib/astro/clock.js'
 import { MARS_SITES } from '../lib/astro/mars.js'
+import { loadRoverLatest } from '../lib/conditions/roverData.js'
+import { mergeRoverReadings, roverForSite, isStale } from '../lib/conditions/marsData.js'
 import './conditions.css'
 
 /** Which named Mars site (for mean pressure) a lat/lon is near, if any. */
 export function marsKeyFor(lat, lon) {
   for (const s of Object.values(MARS_SITES)) if (Math.abs(s.lat - lat) < 3 && Math.abs(((s.lonEast - lon + 540) % 360) - 180) < 3) return s.key
   return undefined
+}
+
+/** Latest real rover summary for 'perseverance' | 'curiosity' (undefined = not asked yet / none). Loads once; never blocks. */
+export function useRoverLatest(rover) {
+  const [data, setData] = useState(undefined)
+  useEffect(() => {
+    let live = true
+    setData(undefined)
+    if (rover) loadRoverLatest(rover).then((d) => { if (live) setData(d) })
+    return () => { live = false }
+  }, [rover])
+  return data
 }
 
 /**
@@ -46,7 +60,11 @@ function Value({ r }) {
 }
 
 export function ConditionsCard({ body, site, date, merge, title = 'Conditions', footnote }) {
-  const rows = useConditions(body, site, date, merge)
+  const rover = body === 'mars' ? roverForSite(site?.key) : undefined
+  const rv = useRoverLatest(rover)
+  const nowMs0 = (date ?? clockNow()).getTime()
+  const roverMerge = useMemo(() => (rv && !isStale(rv, nowMs0) ? (base) => mergeRoverReadings(base, rv, nowMs0) : null), [rv]) // eslint-disable-line react-hooks/exhaustive-deps
+  const rows = useConditions(body, site, date, roverMerge ?? merge)
   const [open, setOpen] = useState(false)
   if (!rows.length) return null
   const nowMs = (date ?? clockNow()).getTime()
@@ -58,11 +76,14 @@ export function ConditionsCard({ body, site, date, merge, title = 'Conditions', 
           <div key={r.id} className="cd-row">
             <div className="cd-line"><span className="cd-k">{r.label}</span><TagChip tag={r.tag} /></div>
             <div className="cd-v"><Value r={r} />{r.note && <span className="cd-note">{r.note}</span>}</div>
-            {r.date && <div className="cd-age t-mono">Measured {new Date(r.date).toISOString().slice(0, 10)}, {ageText(r.date, nowMs)} before the data was released.</div>}
+            {r.date && <div className="cd-age t-mono">Measured {new Date(r.date).toISOString().slice(0, 10)} (about), {ageText(r.date, nowMs)} ago. Not live.</div>}
             <div className="cd-plain"><span className="cd-q">What does this mean?</span> {r.plain}{r.earth ? ` ${r.earth}` : ''}</div>
           </div>
         ))}
       </div>
+ {rover && rv !== undefined && (
+        <p className="cd-foot t-mono">{roverMerge ? `Mars data is not live: NASA publishes ${rv.rover === 'curiosity' ? 'Curiosity' : 'Perseverance'} weather in batches, months after it happens.` : 'No recent rover data. Showing typical conditions.'}</p>
+      )}
       <details className="cd-how" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
         <summary>How we know</summary>
         <ul>

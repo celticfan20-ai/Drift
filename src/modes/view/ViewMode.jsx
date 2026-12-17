@@ -12,7 +12,8 @@ import { SkyViewer } from './SkyViewer.js'
 import { IconBack, IconInfo, IconRecenter, IconSound } from '../../ui/Icons.jsx'
 import { setMusicSleep, stopMusicQuiet, startMusic, getMusicState } from '../../lib/audio/musicStore.js'
 import { MusicButton } from '../../ui/MusicButton.jsx'
-import { ConditionsCard } from '../../ui/ConditionsCard.jsx'
+import { ConditionsCard, useRoverLatest } from '../../ui/ConditionsCard.jsx'
+import { roverForSite, roverSkyInput } from '../../lib/conditions/marsData.js'
 import { MARS_SITES } from '../../lib/astro/mars.js'
 import { marsSkyClimate } from '../../lib/conditions/mars.js'
 
@@ -74,7 +75,13 @@ export default function ViewMode({ placeId }) {
   }, [sleep.done])
   useEffect(() => { if (sleep.done) snd.stopQuiet() }, [sleep.done]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const roverRef = useRef(null) // latest real rover summary, when loaded (Mars data phase)
+  const roverRef = useRef(null) // real rover input for the sky (wind), when loaded; null = typical values
+  const roverData = useRoverLatest(place ? roverForSite(place.site) : undefined)
+  useEffect(() => {
+    roverRef.current = roverData ? roverSkyInput(roverData, Date.now()) : null
+    const ms = place && MARS_SITES[place.site]
+    if (ms) viewerRef.current?.setClimate(marsSkyClimate({ key: place.site, lat: ms.lat, lon: ms.lonEast }, astroNow(), roverRef.current))
+  }, [roverData]) // eslint-disable-line react-hooks/exhaustive-deps
   // viewer lifecycle
   useEffect(() => {
     if (!place) return
