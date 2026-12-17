@@ -240,6 +240,8 @@ export class GlobeScene {
     this._resize = this._resize.bind(this)
     window.addEventListener('resize', this._resize)
     window.visualViewport?.addEventListener('resize', this._resize)
+    window.addEventListener('orientationchange', this._resize)
+    if (typeof ResizeObserver !== 'undefined') { this._ro = new ResizeObserver(() => this._resize()); this._ro.observe(this.canvas) }
     this._offVis = onVisibility?.((hidden) => { this.hidden = hidden; if (!hidden) this.invalidate() })
     this.ringTex = null
     this._resize()
@@ -846,6 +848,8 @@ export class GlobeScene {
     cancelAnimationFrame(this._raf)
     window.removeEventListener('resize', this._resize)
     window.visualViewport?.removeEventListener('resize', this._resize)
+    window.removeEventListener('orientationchange', this._resize)
+    this._ro?.disconnect()
     this._offVis?.()
     this._clearWorld()
     this.starMat.dispose(); this.skyMat.dispose(); this.stars.geometry.dispose(); this.skyMesh.geometry.dispose()
