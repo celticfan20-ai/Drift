@@ -168,7 +168,7 @@ export const WORLDS = {
   },
   jupiter: {
     id: 'jupiter', name: 'Jupiter', radiusKm: 69911, sunBody: 'jupiter', sunAu: 5.2, noSurface: true,
-    color: { base: '/globe/jupiter-color.webp' }, jupiter: true, heightFile: '/globe/jupiter-height.webp', minL: 0.4,
+    color: { base: '/globe/jupiter-color.webp' }, jupiter: true, heightFile: '/globe/jupiter-height.webp', minL: 0.03,
     dem: null, soft: 2,
     atmosphere: { color: [0.95, 0.7, 0.46], rim: [0.55, 0.7, 1.0], strength: 0.6, height: 0.02 },
     ambient: 0.03, reliefGain: 0,

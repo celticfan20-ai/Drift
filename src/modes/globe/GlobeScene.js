@@ -622,8 +622,9 @@ export class GlobeScene {
       this._jt = (this._jt || 0) + Math.min(0.1, (now - (this._jlast || now)) / 1000); this._jlast = now
       const bu = this.baseMat.uniforms
       bu.uTime.value = this._jt
-      bu.uDetail.value = clamp((0.5 - this.cam.L) / 0.38, 0, 1)
-      for (const m of this.jupShells) { m.material.uniforms.uCam.value.copy(cp); m.material.uniforms.uTime.value = this._jt }
+      bu.uDetail.value = clamp((0.7 - this.cam.L) / 0.5, 0, 1)
+      bu.uPix.value = (this.cam.L * 2 * Math.tan((FOV * D2R) / 2)) / (this.H * this.dpr) // arc (radians) per device pixel at the focus
+      for (const m of this.jupShells) { m.material.uniforms.uCam.value.copy(cp); m.material.uniforms.uTime.value = this._jt; m.material.uniforms.uClose.value = bu.uDetail.value }
       if (this.hazeMat) this.hazeMat.uniforms.uCam.value.copy(cp)
     }
     // stars dim when the lit limb is bright, so the daylit horizon does not wash them out in the same frame
