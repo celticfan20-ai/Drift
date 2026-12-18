@@ -20,3 +20,7 @@ export const IconMoon = (p) => (
 export const IconMusic = ({ off, ...p }) => (
   <svg {...base} {...p}><path d="M9 17.5V6.8l9-1.9v10.6" /><circle cx="6.8" cy="17.6" r="2.2" /><circle cx="15.8" cy="15.6" r="2.2" />{off && <path d="M4 4l16 16" />}</svg>
 )
+
+export function IconMore(props) {
+  return (<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true" {...props}><circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" /></svg>)
+}

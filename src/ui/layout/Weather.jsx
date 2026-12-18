@@ -35,10 +35,13 @@ export default function Weather() {
     const all = conditions(o.body, o.site, clockNow())
     return { ...o, row: all.find((r) => r.id === o.key) || all[0] }
   }), [])
-  const sel = OTHERS.find((o) => o.body === open)
+  const sel = open === 'mars' ? { body: 'mars', name: 'Mars · Jezero', site } : OTHERS.find((o) => o.body === open)
   return (
     <Screen title="Weather" lede="What it is like out there, with how we know." right={<NightButton />}>
-      <div className="wx-top"><ConditionsCard body="mars" site={site} title="Mars · Jezero" /></div>
+      <div className="wx-top">
+        <ConditionsCard body="mars" site={site} title="Mars · Jezero" merge={merge} />
+        <button className="wx-more" onClick={() => setOpen('mars')}>What do these mean? <IconChevron /></button>
+      </div>
       <div className="wx-chips" role="group" aria-label="Dust and season">
         {dust && <span className="wx-chip t-mono"><b>Dust</b> {fmt(dust)} <TagChip tag={dust.tag} /></span>}
         {season && <span className="wx-chip t-mono"><b>Season</b> {season.display}{season.note ? ` · ${season.note}` : ''} <TagChip tag={season.tag} /></span>}
@@ -57,7 +60,7 @@ export default function Weather() {
         ))}
       </ul>
       <Sheet open={!!sel} onClose={() => setOpen(null)} title={sel?.name}>
-        {sel && <ConditionsCard body={sel.body} site={sel.site} title="Conditions" />}
+        {sel && <ConditionsCard body={sel.body} site={sel.site} title="Conditions" merge={sel.body === 'mars' ? merge : undefined} />}
       </Sheet>
     </Screen>
   )

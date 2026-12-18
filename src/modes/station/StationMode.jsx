@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { navigate } from '../../lib/router.js'
-import { IconBack, IconInfo, IconList, IconSound } from '../../ui/Icons.jsx'
-import { IconButton, NightButton, useIdle, SheetGrab, Section, Readout } from '../../ui/Chrome.jsx'
+import { IconInfo, IconMore, IconSound } from '../../ui/Icons.jsx'
+import TopBar from '../../ui/layout/TopBar.jsx'
+import { Sheet, PeekSheet } from '../../ui/layout/Sheet.jsx'
+import { IconButton, NightButton, useIdle, Section, Readout } from '../../ui/Chrome.jsx'
 import { MusicButton } from '../../ui/MusicButton.jsx'
 import { useSleepTimer, SleepVeil, SleepButton, SleepSheet } from '../../audio/sleep.jsx'
 import { useSound, SoundHint } from '../../audio/useSound.jsx'
@@ -57,12 +59,14 @@ export default function StationMode({ siteId = DEFAULT_SITE }) {
   const sceneRef = useRef(null)
   const spotRefs = useRef({})
   const [info, setInfo] = useState(null)
-  const [sheet, setSheet] = useState('closed')
+  const [sheet, setSheetRaw] = useState('peek') // the Conditions sheet: peek (tag chips) / half / full
+  const setSheet = (v) => setSheetRaw(v === 'closed' ? 'peek' : v === 'open' ? 'half' : v)
+  const [actions, setActions] = useState(false)
   const [sleepOpen, setSleepOpen] = useState(false)
   const [curious, setCurious] = useState(false)
   const [card, setCard] = useState(null)
   const [next, setNext] = useState(null)
-  const idle = useIdle(5000, sheet === 'open' || sleepOpen || curious || !!card)
+  const idle = useIdle(5000, sheet !== 'peek' || sleepOpen || curious || !!card)
   const sleep = useSleepTimer()
 
   const soundState = useMemo(() => ({ depth: 0 }), [])
@@ -135,23 +139,17 @@ export default function StationMode({ siteId = DEFAULT_SITE }) {
     <div className={`v-root st-root ${idle ? 'idle' : ''}`} style={{ '--accent': 'var(--accent-jupiter)' }}>
       <canvas ref={canvasRef} className="v-canvas" onClick={() => setCard(null)} />
       <div className="v-scrim" />
-      <div className="v-top">
-        <div className="v-bar">
-          <IconButton label="Home" onClick={() => navigate('/')}><IconBack /></IconButton>
-          <div className="v-buttons">
-            <IconButton label="Readouts" on={sheet === 'open'} onClick={() => setSheet(sheet === 'open' ? 'closed' : 'open')}><IconList /></IconButton>
-            <IconButton label="Things to look for" on={curious} onClick={() => { setCurious(!curious); setCard(null) }}><IconInfo /></IconButton>
-            <IconButton label={snd.on ? 'Sound off' : 'Sound on'} on={snd.on} onClick={snd.toggle}><IconSound off={!snd.on} /></IconButton>
-            <MusicButton />
-            <SleepButton on={sleep.active} onClick={() => setSleepOpen(!sleepOpen)} />
-            <NightButton />
-          </div>
-        </div>
-        <h1 className="v-place t-display">Station · Jupiter</h1>
-        <div className="v-time t-mono">{site.short} <span className="v-dot">·</span> {info ? `${lstLabel(info.lst)} local` : '…'} <span className="v-dot">·</span> {info ? lightWord(info.el) : ''}</div>
-        <ConditionsStrip body="jupiter" site={cdSite} className="st-cd" />
-        {(eclTxt || rsTxt) && <div className="st-next glass t-mono"><span className="v-event-tag">NEXT</span> {info?.cover > 0.001 ? 'The Sun is being covered by a moon' : (eclTxt && next?.ecl && next.ecl.start - d < 6 * 3600000 ? eclTxt : rsTxt || eclTxt)}</div>}
-      </div>
+      <TopBar onBack={() => navigate('/')} right={<IconButton label="Station options" on={actions} onClick={() => setActions(true)}><IconMore /></IconButton>}>
+        <h1 className="tb-title t-display">Station · Jupiter</h1>
+      </TopBar>
+      <Sheet open={actions} onClose={() => setActions(false)} title="Station">
+        <div className="m-row"><span><b>Things to look for</b><small>Tap labels on the Sun, moons, towers and sky</small></span><button className="seg-btn" onClick={() => { setCurious(!curious); setCard(null); setActions(false) }}>{curious ? 'Hide' : 'Show'}</button></div>
+        <div className="m-row"><span><b>Sound</b><small>Wind and thunder</small></span><IconButton label={snd.on ? 'Sound off' : 'Sound on'} on={snd.on} onClick={snd.toggle}><IconSound off={!snd.on} /></IconButton></div>
+        <div className="m-row"><span><b>Music</b></span><MusicButton /></div>
+        <div className="m-row"><span><b>Sleep timer</b></span><SleepButton on={sleep.active} onClick={() => { setActions(false); setSleepOpen(true) }} /></div>
+        <div className="m-row"><span><b>Night mode</b></span><NightButton /></div>
+        <div className="m-row"><span><b>Face the Sun</b></span><button className="seg-btn" onClick={() => { faceSun(); setActions(false) }}>Face</button></div>
+      </Sheet>
 
       {curious && Object.keys(SPOTS).map((id) => (
         <button key={id} ref={(el) => (spotRefs.current[id] = el)} className="v-pin show st-spot" onClick={(e) => { e.stopPropagation(); openSpot(id) }}>
@@ -170,9 +168,9 @@ export default function StationMode({ siteId = DEFAULT_SITE }) {
       <SleepSheet open={sleepOpen} onClose={() => setSleepOpen(false)} timer={sleep} />
       <SleepVeil fade={sleep.fade} done={sleep.done} onWake={sleep.cancel} />
 
-      <div className={`v-sheet glass ${sheet}`}>
-        <SheetGrab open={sheet === 'open'} setOpen={(o) => setSheet(o ? 'open' : 'closed')} />
-        {sheet === 'open' && sky && d && (
+      <PeekSheet state={sheet} setState={setSheetRaw} label="Conditions"
+        peek={<><ConditionsStrip body="jupiter" site={cdSite} className="st-cd" /><div className="v-time t-mono">{site.short} <span className="v-dot">·</span> {info ? `${lstLabel(info.lst)} local` : '…'} <span className="v-dot">·</span> {info ? lightWord(info.el) : ''}</div></>}>
+        {sky && d && (
           <div className="v-body">
             <ConditionsCard body="jupiter" site={cdSite} />
             <Section title="Here">
@@ -223,7 +221,7 @@ export default function StationMode({ siteId = DEFAULT_SITE }) {
             </Section>
           </div>
         )}
-      </div>
+      </PeekSheet>
     </div>
   )
 }

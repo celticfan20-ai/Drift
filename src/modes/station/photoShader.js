@@ -40,12 +40,14 @@ void main() {
   float beyond = max(max(0.012 - uv0.y, uv0.y - 0.978), 0.0) * uImgH;   // in screen heights
   float edgeY = clamp(uv0.y, 0.012, 0.978); // the painting's last rows carry a green border: never show them
   if (beyond > 0.0) {
-    float fade = exp(-beyond * 11.0);
+    // extend the sky: the painting mirrored across its edge, smeared wide so it reads as soft cloud, fading to dark far out
+    float fade = exp(-beyond * 2.6);
+    float ym = clamp(uv0.y < 0.5 ? 0.012 + (0.012 - uv0.y) : 0.978 - (uv0.y - 0.978), 0.012, 0.978);
     vec3 e = vec3(0.0);
-    for (int i = -5; i <= 5; i++) e += texture(uPhoto, vec2(uv0.x + float(i) * 0.03 * uVw + float(i) * 0.01, edgeY)).rgb;
-    e /= 11.0;
+    for (int i = -6; i <= 6; i++) e += texture(uPhoto, vec2(uv0.x + float(i) * 0.05 * uVw, ym + float(i) * 0.004)).rgb;
+    e /= 13.0;
     vec3 dark = uv0.y < 0.5 ? vec3(0.07, 0.05, 0.04) : vec3(0.05, 0.04, 0.035);
-    vec3 col = mix(dark, e, fade * 0.8);
+    vec3 col = mix(dark, e, fade * 0.9);
     float g = (h21(vUv * 900.0 + uSeed) - 0.5) * uGrain;
     vec3 nn = vec3(dot(col, vec3(0.3, 0.55, 0.15))) * vec3(0.34, 0.44, 0.74) * (0.30 + 0.60 * uMoon);
     col = mix(col, nn, uNight) * (1.0 - uDim) + g;

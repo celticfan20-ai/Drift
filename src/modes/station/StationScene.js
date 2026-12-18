@@ -188,22 +188,23 @@ export class StationScene {
     return { x: x * this.W, y: y * this.H, vis: x > -0.02 && x < 1.02 }
   }
   /** Zoom steps: the whole painting, a middle view, or filling the screen's height. Tap-tap or the Readouts chip cycles them. */
-  cycleZoom() { this.zoomStep = ((this.zoomStep ?? 0) + 1) % 3; return this.zoomStep }
+  cycleZoom() { this.zoomStep = ((this.zoomStep ?? 2) + 1) % 3; return this.zoomStep }
   _photoFrame(t) {
     const PH = this.PH, L = this.look
     const sinEl = Math.sin(this.sky.sun.el * D2R)
     PH.uT.value = this.cloudT / (this.timeScale || 1) // real seconds (the puff look runs the clouds faster)
     PH.uAspect.value = this.W / this.H
     // the view drifts very slowly back and forth across the painting; a drag moves it too
-    const auto = 0.07 * Math.sin(t / 1000 * 0.021) + 0.03 * Math.sin(t / 1000 * 0.053 + 2)
+    // (fill mode: no camera movement, only the scene moves; the focal point, the Sun, stays anchored)
+    const auto = 0
     // zoom: 0 = the whole painting fits the width, 1 = it fills the screen's height; eased towards the chosen step
     const asp = this.W / this.H, imgA = this.IMG.w / this.IMG.h
-    const vwFill = asp / imgA
-    const tz = this.debug.zoom ?? [0, 0.5, 1][this.zoomStep ?? 0]
+    const vwFill = Math.min(1, asp / imgA)
+    const tz = this.debug.zoom ?? [0, 0.5, 1][this.zoomStep ?? 2]
     this._z = (this._z ?? tz) + (tz - (this._z ?? tz)) * 0.08
     PH.uVw.value = Math.exp(this._z * Math.log(vwFill))
-    PH.uImgH.value = Math.min(1, asp / (imgA * PH.uVw.value))
-    PH.uCenter.value.x = (this.debug.pan ?? 0.66 + auto * this._z) + L.yaw * 0.006 * (0.3 + this._z)
+    PH.uImgH.value = Math.min(1, asp / (imgA * PH.uVw.value)) * (1 + 0.03 * this._z) // a hair of overscan hides the painting's border rows
+    PH.uCenter.value.x = (this.debug.pan ?? this.IMG.sun[0] - 0.012 + auto * this._z) + L.yaw * 0.006 * (0.3 + this._z)
     PH.uSway.value = Math.sin(t / 1000 * 0.19) * 0.8 + Math.sin(t / 1000 * 0.07 + 1) * 0.6 + L.pitch * 0.05
     PH.uNight.value = 1 - smooth(-0.22, 0.10, sinEl)
     PH.uDay.value = smooth(0.05, 0.7, sinEl)
