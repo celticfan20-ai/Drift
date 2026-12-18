@@ -1,6 +1,7 @@
 // The Globe engine: a lit sphere with streamed map tiles, relief shading from elevation tiles, atmosphere rim,
 // star backdrop, inertial orbit camera. Renders ON DEMAND: when nothing moves, nothing is drawn.
 import * as THREE from 'three'
+import { createRenderer } from '../../lib/gl/index.js'
 import { STARS } from '../../lib/astro/stars.data.js'
 import { pixelCap, onVisibility, isSaver, getFpsCap, getPowerMode } from '../../lib/perf/power.js'
 import { JupiterFluff, fluffFade } from './jupiterFluff.js'
@@ -220,7 +221,7 @@ export class GlobeScene {
     this.onFrame = onFrame
     this.onStatus = onStatus
     this.onTele = onTele
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'low-power', alpha: false })
+    this.renderer = createRenderer({ canvas, antialias: true, powerPreference: 'low-power', alpha: false })
     this.renderer.setClearColor(0x02030a, 1)
     this.scene = new THREE.Scene()
     this.fov = FOV

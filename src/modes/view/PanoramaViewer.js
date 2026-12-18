@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { createRenderer } from '../../lib/gl/index.js'
 import { startLoop, pixelCap } from '../../lib/perf/power.js'
 import { probe } from '../../lib/perf/probe.js'
 
@@ -101,7 +102,7 @@ export class PanoramaViewer {
   constructor(canvas, place) {
     this.canvas = canvas
     this.place = place
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' })
+    this.renderer = createRenderer({ canvas, antialias: false, powerPreference: 'high-performance' })
     this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace // the image is already display-referred
     this.pixelRatio = pixelCap(1.35)
     this.renderer.setPixelRatio(this.pixelRatio)
@@ -183,6 +184,7 @@ export class PanoramaViewer {
   // Resolves once the picture is on screen.
   async load(url) {
     const img = await loadImage(url)
+    if (this.disposed) return // left the screen while loading: do not touch the dead renderer
     const tex = new THREE.Texture(img)
     tex.colorSpace = THREE.LinearSRGBColorSpace
     tex.wrapS = THREE.RepeatWrapping
@@ -198,6 +200,7 @@ export class PanoramaViewer {
   }
 
   dispose() {
+    this.disposed = true
     this._stopLoop?.()
     window.removeEventListener('resize', this._resize)
     this._unbindInput()

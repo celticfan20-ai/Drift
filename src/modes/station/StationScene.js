@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { createRenderer } from '../../lib/gl/index.js'
 import { STARS } from '../../lib/astro/stars.data.js'
 import { startLoop, getFpsCap, isSaver, isLow, pixelCap } from '../../lib/perf/power.js'
 import { probe } from '../../lib/perf/probe.js'
@@ -57,7 +58,7 @@ export class StationScene {
     if (debug.lat !== undefined) this.site.lat = debug.lat
     this.debug = debug
     this.onFrame = onFrame
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'default', preserveDrawingBuffer: !!debug.keep })
+    this.renderer = createRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'default', preserveDrawingBuffer: !!debug.keep })
     this.renderer.autoClear = true
     // look: the painted panorama brought to life (default); ?look=puffs = the lit-puff scene (remembered)
     let look = debug.look

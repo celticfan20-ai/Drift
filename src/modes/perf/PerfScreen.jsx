@@ -10,6 +10,7 @@ import { buildMeta } from '../../lib/perf/meta.js'
 import { stepUrl } from '../../lib/perf/stepper.js'
 import { sparkText } from '../../lib/perf/stats.js'
 import LegacyPerf from './LegacyPerf.jsx'
+import StormCard from './StormCard.jsx'
 import './perf.css'
 
 const f1 = (x) => (x == null || Number.isNaN(x) ? '–' : x.toFixed(1))
@@ -230,6 +231,8 @@ export default function PerfScreen() {
             })}
           </>
         )}
+
+        {!ready && !running && <StormCard />}
 
         <details className="perf-opts" open={showLegacy} onToggle={(e) => setShowLegacy(e.currentTarget.open)}>
           <summary>Single tests with battery and warmth readings</summary>

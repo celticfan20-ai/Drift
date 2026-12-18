@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { createRenderer } from '../../lib/gl/index.js'
 import { sunAtSite, earthFromSite, starsAtSite } from '../../lib/astro/index.js'
 import { planetsFromSite, moonsFromSite, galacticRowsAtSite } from '../../lib/astro/skyobjects.js'
 import { buildSky, DUST } from './marsSky.js'
@@ -109,7 +110,7 @@ export class SkyViewer {
     this.canvas = canvas
     this.siteId = siteId
     this.horizon = horizon
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' })
+    this.renderer = createRenderer({ canvas, antialias: false, powerPreference: 'high-performance' })
     this.pixelRatio = pixelCap(1.35)
     this.renderer.setPixelRatio(this.pixelRatio)
     const gl = this.renderer.getContext()

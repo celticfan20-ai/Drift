@@ -1,6 +1,7 @@
 // Experiment: Jupiter's sky with takram's three-clouds + three-atmosphere instead of our own
 // ray-marcher. Vanilla three + pmndrs `postprocessing`. Visual test only (no sound/stations).
 import * as THREE from 'three'
+import { createRenderer } from '../../lib/gl/index.js'
 import {
   EffectComposer, RenderPass, EffectPass, ToneMappingEffect, ToneMappingMode, Effect, BlendFunction,
 } from 'postprocessing'
@@ -40,7 +41,7 @@ export class JupiterLab {
     this.canvas = canvas
     this.debug = debug
     this.onStatus = onStatus || (() => {})
-    this.renderer = new THREE.WebGLRenderer({
+    this.renderer = createRenderer({
       canvas, antialias: false, depth: true, stencil: false, powerPreference: 'high-performance',
     })
     this.renderer.setClearColor(0x000000, 1)

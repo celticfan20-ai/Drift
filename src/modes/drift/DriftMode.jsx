@@ -64,6 +64,7 @@ export default function DriftMode() {
       clearInterval(iv)
       audio.onGust = null
       session0.id++ // stops a running guided descent
+      try { audio.dispose() } catch { /* never block leaving */ } // frees the AudioContext
       s.dispose()
     }
   }, [])

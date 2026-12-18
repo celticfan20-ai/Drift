@@ -1,4 +1,8 @@
-import { Suspense, useEffect } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
+import ErrorBoundary from './ui/ErrorBoundary.jsx'
+import { lazyRetry as lazy } from './lib/lazyRetry.js'
+import { whenReleased, onGLEvent } from './lib/gl/index.js'
+import { installGlobalErrorLog } from './lib/errors.js'
 import { startUpdateWatcher, useUpdate, isImmersive, reloadNow } from './lib/version.js'
 import UpdatePill from './ui/UpdatePill.jsx'
 import { usePath } from './lib/router.js'
@@ -39,13 +43,40 @@ export default function App() {
   else if (path === '/style') page = <StylePage />
   else if (path === '/perf') page = <PerfScreen />
   else page = <Home />
+  // Strictly sequential mode switching: the old page unmounts (disposes its renderer, audio, rAF),
+  // we wait until its GL context is really gone, and only then mount the latest target.
+  // Taps in between just move the target: intermediate screens are never mounted.
+  const [shown, setShown] = useState(path)
+  const [glRev, setGlRev] = useState(0)
+  const first = useRef(true)
+  useEffect(() => {
+    installGlobalErrorLog()
+    const q = new URLSearchParams(location.search)
+    if (q.has('glfail')) window.__glFail = Number(q.get('glfail')) || 1
+    if (q.has('storm')) import('./lib/perf/storm.js').then((m) => m.runStorm({ n: Number(q.get('storm')) || 150, seed: Number(q.get('seed')) || 1, finalRoute: q.get('final') || '/station', routes: q.get('skip') ? m.ROUTES.filter((r) => !q.get('skip').split(',').some((k) => r.includes(k))) : m.ROUTES }))
+  }, [])
+  useEffect(() => {
+    if (first.current) { first.current = false; return }
+    if (shown === path) return
+    let cancelled = false
+    setShown(null)
+    whenReleased().then(() => { if (!cancelled) setShown(path) })
+    return () => { cancelled = true }
+  }, [path]) // eslint-disable-line react-hooks/exhaustive-deps
+  // a lost GL context that the browser restores: rebuild the scene from scratch
+  useEffect(() => onGLEvent((t) => { if (t === 'restored') setGlRev((n) => n + 1) }), [])
+
   return (
     <>
-      <Runner />
-      <Suspense fallback={<div className="boot"><span className="loading-note">Descending…</span></div>}>
-        <div className="page" key={path.startsWith('/globe') ? '/globe' : path}>{page}</div>
-      </Suspense>
-      <MusicHost />
+      <ErrorBoundary name="runner" quiet><Runner /></ErrorBoundary>
+      <ErrorBoundary name="page" resetKey={path} homeOnFail>
+        <Suspense fallback={<div className="boot"><span className="loading-note">Descending…</span></div>}>
+          {shown === path
+            ? <div className="page" key={`${path}#${glRev}`} data-route={path}>{page}</div>
+            : <div className="boot"><span className="loading-note">Descending…</span></div>}
+        </Suspense>
+      </ErrorBoundary>
+      <ErrorBoundary name="music" quiet><MusicHost /></ErrorBoundary>
       <UpdatePill />
       <NightVeil />
     </>

@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { createRenderer } from '../../../lib/gl/index.js'
 import { vertexShader, fragmentShader } from './jupiterShader.js'
 import { cloudVertex, cloudFragment, shadowFragment } from './cloudShader.js'
 import { IceParticles } from './particles.js'
@@ -30,7 +31,7 @@ export class JupiterScene {
   constructor(canvas, { onFlash, debug = {} } = {}) {
     this.canvas = canvas
     this.onFlash = onFlash
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' })
+    this.renderer = createRenderer({ canvas, antialias: false, powerPreference: 'high-performance' })
     this.pixelRatio = pixelCap(this._prBase())
     this.renderer.setPixelRatio(this.pixelRatio)
 
