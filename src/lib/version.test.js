@@ -16,5 +16,8 @@ describe('version', () => {
     expect(reloadAllowed(3000, s)).toBe(false)
     expect(reloadAllowed(70000, s)).toBe(true)
   })
-  it('labels', () => { expect(buildLabel({ short: 'abc1234', built: '2026-12-18T12:04:00Z' })).toMatch(/^Build abc1234, /) })
+  it('labels', () => {
+    expect(buildLabel({ short: 'abc1234', built: '2026-12-18T12:04:00Z' })).toMatch(/^Build abc1234, /)
+    expect(buildLabel({ short: 'abc1234', built: '2026-12-18T12:04:00Z', version: '0.2.0' })).toMatch(/^Build abc1234, .*\(v0\.2\.0\)$/)
+  })
 })

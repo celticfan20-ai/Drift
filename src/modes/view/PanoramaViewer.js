@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { appHeight } from '../../lib/viewport.js'
 import { createRenderer } from '../../lib/gl/index.js'
 import { startLoop, pixelCap } from '../../lib/perf/power.js'
 import { probe } from '../../lib/perf/probe.js'
@@ -214,7 +215,7 @@ export class PanoramaViewer {
   _resize() {
     this._dirty = 3
     const w = window.innerWidth
-    const h = window.innerHeight
+    const h = appHeight()
     this.renderer.setSize(w, h, false)
     this.canvas.style.width = w + 'px'
     this.canvas.style.height = h + 'px'
@@ -248,7 +249,7 @@ export class PanoramaViewer {
         const d = Math.hypot(a.x - b.x, a.y - b.y)
         this.targetFov = clamp(pinch0.fov * (pinch0.d / Math.max(d, 1)), this.fovMin, this.fovMax)
       } else if (pointers.size === 1 && last) {
-        const k = this.fov / window.innerHeight
+        const k = this.fov / appHeight()
         const dx = e.clientX - last.x
         const dy = e.clientY - last.y
         this.dragYaw -= dx * k
@@ -353,7 +354,7 @@ export class PanoramaViewer {
     if (z <= 0.05) return null
     const th = Math.tan(this.fov / 2)
     const w = window.innerWidth
-    const h = window.innerHeight
+    const h = appHeight()
     const x = dot(d, rt) / z / th
     const y = dot(d, up) / z / th
     const px = w / 2 + (x * h) / 2

@@ -7,6 +7,7 @@ export const BUILD = {
   sha: typeof __COMMIT_FULL__ !== 'undefined' ? __COMMIT_FULL__ : 'dev',
   short: typeof __COMMIT__ !== 'undefined' ? __COMMIT__ : 'dev',
   built: typeof __BUILT__ !== 'undefined' ? __BUILT__ : '',
+  version: typeof __VERSION__ !== 'undefined' ? __VERSION__ : '',
 }
 /* eslint-enable no-undef */
 
@@ -14,7 +15,7 @@ export function buildLabel(b = BUILD) {
   if (b.short === 'dev') return 'Build dev (local)'
   const d = b.built ? new Date(b.built) : null
   const when = d && !Number.isNaN(+d) ? d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', hour12: false }) : ''
-  return `Build ${b.short}${when ? `, ${when}` : ''}`
+  return `Build ${b.short}${when ? `, ${when}` : ''}${b.version ? ` (v${b.version})` : ''}`
 }
 
 let state = { ready: false, latest: null, checking: false, checkedAt: 0, lastResult: '' }

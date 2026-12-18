@@ -8,5 +8,5 @@
 
 /* no bar or pill at the bottom: the picture runs to the physical edge; the readouts open from the top-bar list button */
 .st-root .v-sheet.closed { display: none; }
-.st-root { height: var(--st-h, auto); min-height: 100vh; min-height: 100lvh; }
+.st-root { height: var(--st-h, var(--app-h)); min-height: 100vh; min-height: 100lvh; }
 .st-root .v-canvas { height: 100%; }

@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-18 — Dock gap on iPhone (v0.2.0)
+- Installed app: the layout viewport is 62pt short of the 956pt screen and env(safe-area-inset-*) can read 0, so the fixed dock stopped above the home bar with dark space under it and the title sat under the status bar. Now: `--app-h` from screen.height, safe-area fallbacks, all full-screen boxes `top:0; height: var(--app-h)`.
+- Now screen added the bottom inset twice (scroll padding + box ending at the dock); removed.
+- Dock = 56px + safe-bottom, once. Screens pad the top by safe-top + 12px.
+- `?debug` shows env/used insets, innerHeight, visualViewport, screen, app-h and the dock's edges as lines.
+- Tests: `src/lib/viewport.test.js`; `npm run test:dock` (needs Playwright browsers; prints SKIP without them).
+
 ## 2026-12-03 — Phase 1 first pass (built in a Claude cloud session)
 - Project scaffolded: React + Vite + Three.js, home-screen manifest + icons.
 - Jupiter scene running: 4 depth stations, layered clouds, Great Red Spot,

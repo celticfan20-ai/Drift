@@ -4,37 +4,40 @@
   --starlight: #f2eadf;
   --muted: #b8afa4;
   --brand: #e8a36b;
-  --dock-h: 60px;
+  /* The dock is 56 px of content plus the home-indicator inset. --safe-bottom is added HERE and nowhere else
+     on dock screens: the dock pads itself by it, and screens end above the dock with --dock-space. */
+  --dock-h: 56px;
   --dock-space: calc(var(--dock-h) + var(--safe-bottom));
   --tap: 44px;
-  --app-h: 100vh; --app-h: 100dvh; /* 100vh is the fallback only */
 }
 :root[data-night='on'] { --brand: #b9825a; }
 
-.shell { position: fixed; inset: 0; overflow: hidden; }
+ /* Full-screen boxes are anchored at the top with height: var(--app-h) (never bottom: 0): in the installed
+   iPhone app the layout viewport can end above the physical bottom, see src/lib/viewport.js. */
+.shell { position: fixed; left: 0; right: 0; top: 0; height: var(--app-h); overflow: hidden; background: var(--ink); }
 html, body { overflow-x: hidden; max-width: 100%; }
 
 /* ---- dock ---- */
 .dock {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 60; /* inside .shell, which is var(--app-h) tall */
   display: flex; justify-content: space-around; align-items: stretch;
-  height: var(--dock-space); padding: 0 max(var(--sp-2), var(--safe-left)) var(--safe-bottom) max(var(--sp-2), var(--safe-right));
+  box-sizing: border-box; height: var(--dock-space); padding: 0 max(var(--sp-2), var(--safe-left)) var(--safe-bottom) max(var(--sp-2), var(--safe-right));
   background: rgba(9, 10, 15, 0.72);
   -webkit-backdrop-filter: blur(22px) saturate(1.15); backdrop-filter: blur(22px) saturate(1.15);
-  border-top: 1px solid var(--hairline);
+  box-shadow: inset 0 1px 0 var(--hairline); /* hairline drawn inside, so the content box is exactly --dock-h */
 }
-.dock-tab { position: relative; flex: 1; min-width: var(--tap); min-height: var(--tap); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--muted); transition: color var(--dur-1) var(--ease); }
+.dock-tab { position: relative; flex: 1; min-width: var(--tap); min-height: var(--tap); height: var(--dock-h); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--muted); transition: color var(--dur-1) var(--ease); }
 .dock-tab.on { color: var(--brand); }
 .dock-label { font-family: var(--font-mono); font-size: 11px; line-height: 1; letter-spacing: 0.02em; }
 .dock-dot { position: absolute; top: 5px; width: 4px; height: 4px; border-radius: 50%; background: var(--brand); opacity: 0; transform: scale(0.4); transition: opacity var(--dur-1), transform var(--dur-1) var(--ease); }
 .dock-tab.on .dock-dot { opacity: 1; transform: none; }
 
 /* ---- screen (scrolling, sits above the dock) ---- */
-.screen { position: fixed; left: 0; right: 0; top: 0; bottom: var(--dock-space); overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; background: radial-gradient(120% 50% at 50% -10%, color-mix(in srgb, var(--brand) 7%, transparent), transparent 70%), var(--ink); }
+.screen { position: fixed; left: 0; right: 0; top: 0; height: calc(var(--app-h) - var(--dock-space)); overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; background: radial-gradient(120% 50% at 50% -10%, color-mix(in srgb, var(--brand) 7%, transparent), transparent 70%), var(--ink); }
 .screen-stars { position: absolute; inset: 0; pointer-events: none; opacity: 0.45;
   background-image: radial-gradient(1px 1px at 12% 14%, #f1e9da 50%, transparent 51%), radial-gradient(1px 1px at 83% 8%, #f1e9da 50%, transparent 51%), radial-gradient(1.2px 1.2px at 46% 31%, #f1e9da 50%, transparent 51%), radial-gradient(1px 1px at 91% 44%, #f1e9da 50%, transparent 51%), radial-gradient(1px 1px at 6% 58%, #f1e9da 50%, transparent 51%), radial-gradient(1.2px 1.2px at 68% 72%, #f1e9da 50%, transparent 51%);
   mask-image: linear-gradient(#000, transparent 80%); -webkit-mask-image: linear-gradient(#000, transparent 80%); }
-.screen-col { position: relative; max-width: 560px; margin: 0 auto; min-height: 100%; padding: calc(var(--safe-top) + var(--sp-5)) max(var(--gutter), var(--safe-right)) var(--sp-6) max(var(--gutter), var(--safe-left)); }
+.screen-col { position: relative; max-width: 560px; margin: 0 auto; min-height: 100%; padding: calc(var(--safe-top) + 12px) max(var(--gutter), var(--safe-right)) var(--sp-6) max(var(--gutter), var(--safe-left)); }
 .screen-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--sp-3); margin-bottom: var(--sp-5); }
 .screen-title { margin: 0; font-size: var(--fs-56); line-height: var(--lh-56); letter-spacing: var(--ls-56); font-weight: 400; }
 .screen-lede { margin: var(--sp-2) 0 0; font-size: var(--fs-16); color: var(--muted); max-width: 32ch; }
@@ -48,7 +51,7 @@ html, body { overflow-x: hidden; max-width: 100%; }
 .tb-right { display: flex; gap: var(--sp-2); }
 
 /* ---- modal sheet ---- */
-.sheet-wrap { position: fixed; inset: 0; z-index: 80; background: rgba(2, 3, 8, 0.55); display: flex; align-items: flex-end; animation: fade var(--dur-2) var(--ease) both; }
+.sheet-wrap { position: fixed; left: 0; right: 0; top: 0; height: var(--app-h); z-index: 80; background: rgba(2, 3, 8, 0.55); display: flex; align-items: flex-end; animation: fade var(--dur-2) var(--ease) both; }
 .sheet { position: relative; width: 100%; max-width: 560px; margin: 0 auto; max-height: 86vh; max-height: 86dvh; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; background: rgba(12, 13, 19, 0.98); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); border: 1px solid var(--hairline); border-bottom: 0; border-radius: var(--r-3) var(--r-3) 0 0; padding: 0 max(var(--gutter), var(--safe-left)) calc(var(--safe-bottom) + var(--sp-5)) max(var(--gutter), var(--safe-right)); animation: sheet-up var(--dur-2) var(--ease) both; color: var(--text-1); }
 @keyframes sheet-up { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
 .sheet-handle { display: flex; justify-content: center; align-items: center; width: 100%; height: var(--tap); position: sticky; top: 0; z-index: 1; }
@@ -75,11 +78,11 @@ html, body { overflow-x: hidden; max-width: 100%; }
 
 /* ---- update banner, error fallback ---- */
 .update-banner { position: fixed; z-index: 90; left: 50%; transform: translateX(-50%); top: calc(var(--safe-top) + var(--sp-2)); min-height: var(--tap); padding: 0 var(--sp-5); border-radius: var(--r-pill); font-size: var(--fs-14); color: var(--brand); border-color: color-mix(in srgb, var(--brand) 40%, transparent); }
-.eb { position: fixed; inset: 0; display: grid; place-content: center; gap: var(--sp-2); text-align: center; width: 100%; background: var(--ink); color: var(--text-1); }
+.eb { position: fixed; left: 0; right: 0; top: 0; height: var(--app-h); display: grid; place-content: center; gap: var(--sp-2); text-align: center; width: 100%; background: var(--ink); color: var(--text-1); }
 .eb-title { font-size: var(--fs-28); } .eb-sub { color: var(--brand); font-size: var(--fs-14); min-height: var(--tap); display: grid; place-items: center; }
 
 /* ---- ?debug ---- */
-.dbg { position: fixed; inset: 0; z-index: 2000; pointer-events: none; }
+.dbg { position: fixed; left: 0; right: 0; top: 0; height: var(--app-h); z-index: 2000; pointer-events: none; }
 .dbg-safe { position: absolute; background: rgba(80, 160, 255, 0.18); outline: 1px dashed rgba(80, 160, 255, 0.8); }
 .dbg-safe.top { left: 0; right: 0; top: 0; height: var(--safe-top); } .dbg-safe.bottom { left: 0; right: 0; bottom: 0; height: var(--safe-bottom); }
 .dbg-safe.left { left: 0; top: 0; bottom: 0; width: var(--safe-left); } .dbg-safe.right { right: 0; top: 0; bottom: 0; width: var(--safe-right); }
@@ -135,4 +138,8 @@ html, body { overflow-x: hidden; max-width: 100%; }
 .psheet-peek .v-scrub { position: static; padding: 0; margin: 0; }
 .psheet-peek .v-scrub input { width: 100%; }
 
-.dbg-text { position: fixed; z-index: 200; left: 4px; bottom: calc(var(--safe-bottom) + 4px); margin: 0; padding: 4px 6px; font: 10px/1.35 ui-monospace, Menlo, monospace; color: #9f9; background: rgba(0,0,0,.72); border-radius: 6px; max-width: 62vw; white-space: pre-wrap; pointer-events: none; }
+.dbg-text { position: absolute; z-index: 200; left: 4px; bottom: calc(var(--dock-space) + 6px); margin: 0; padding: 4px 6px; font: 10px/1.35 ui-monospace, Menlo, monospace; color: #9f9; background: rgba(0,0,0,.72); border-radius: 6px; max-width: 62vw; white-space: pre-wrap; pointer-events: none; }
+
+/* ?debug: 1 px lines at the dock's top and bottom edges (placed by DebugOverlay from the dock's measured box) */
+.dbg-line { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid #ff3bd4; }
+.dbg-line.bottom { border-top-color: #00e5ff; }

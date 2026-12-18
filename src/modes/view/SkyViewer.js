@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { appHeight } from '../../lib/viewport.js'
 import { createRenderer } from '../../lib/gl/index.js'
 import { sunAtSite, earthFromSite, starsAtSite } from '../../lib/astro/index.js'
 import { planetsFromSite, moonsFromSite, galacticRowsAtSite } from '../../lib/astro/skyobjects.js'
@@ -359,7 +360,7 @@ export class SkyViewer {
       const vis = visibility(m.magnitude, lim) * smooth(clamp01((m.alt + 0.5) / 2))
       A.alpha[k] = Math.min(1, vis) * (m.eclipsed ? 0.25 : 1)
       // disc size in CSS px from its true angular size, never below a visible dot
-      const pxPerRad = innerHeight / (2 * Math.tan(this.fov / 2))
+      const pxPerRad = appHeight() / (2 * Math.tan(this.fov / 2))
       const discPx = Math.max(3.2, m.angularDiameterDeg * DEG * pxPerRad)
       A.size[k] = Math.max(34, discPx * 3.2)
       A.disc[k] = discPx / A.size[k] / 2
@@ -398,8 +399,8 @@ export class SkyViewer {
     if (z <= 0.02) return null
     const th = Math.tan(this.fov / 2)
     return {
-      x: innerWidth / 2 + (((d[0] * rt[0] + d[1] * rt[1] + d[2] * rt[2]) / z / th) * innerHeight) / 2,
-      y: innerHeight / 2 - (((d[0] * up[0] + d[1] * up[1] + d[2] * up[2]) / z / th) * innerHeight) / 2,
+      x: innerWidth / 2 + (((d[0] * rt[0] + d[1] * rt[1] + d[2] * rt[2]) / z / th) * appHeight()) / 2,
+      y: appHeight() / 2 - (((d[0] * up[0] + d[1] * up[1] + d[2] * up[2]) / z / th) * appHeight()) / 2,
     }
   }
 
@@ -449,11 +450,11 @@ export class SkyViewer {
   project(alt, az) {
     const p = this._projRaw(SkyViewer.dir(alt, az))
     if (!p) return null
-    return p.x < -30 || p.x > innerWidth + 30 || p.y < -30 || p.y > innerHeight + 30 ? null : p
+    return p.x < -30 || p.x > innerWidth + 30 || p.y < -30 || p.y > appHeight() + 30 ? null : p
   }
 
   _resize() {
-    const w = innerWidth, h = innerHeight
+    const w = innerWidth, h = appHeight()
     this.renderer.setSize(w, h, false)
     this.canvas.style.width = w + 'px'
     this.canvas.style.height = h + 'px'
@@ -483,7 +484,7 @@ export class SkyViewer {
         this.targetFov = Math.min(95 * DEG, Math.max(28 * DEG, pinch.fov * (pinch.d / Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)))))
       } else if (last) {
         if (this._tap && Math.hypot(e.clientX - this._tap.x, e.clientY - this._tap.y) > 9) this._tap.moved = true
-        const k = this.fov / innerHeight
+        const k = this.fov / appHeight()
         this.dragYaw -= (e.clientX - last.x) * k
         this.dragPitch = Math.max(-60 * DEG, Math.min(80 * DEG, this.dragPitch + (e.clientY - last.y) * k))
         last = { x: e.clientX, y: e.clientY }
