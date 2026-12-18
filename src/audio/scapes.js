@@ -144,7 +144,7 @@ class JupiterScape {
     }, (9 + Math.random() * 9) * 1000)
   }
 
-  dispose() { clearTimeout(this.timer); this.amb?.dispose(); this.ctx = null }
+  dispose() { clearTimeout(this.timer); try { this.amb?.dispose?.() } catch { /* never block leaving the scene */ } this.ctx = null }
 }
 
 export const SCAPES = { mars: () => new MarsScape(), jupiter: () => new JupiterScape() }

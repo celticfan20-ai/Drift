@@ -118,6 +118,16 @@ export class Ambience {
     this._scheduleGust() // restarts the gusts if a fade-out had stopped them
   }
 
+  /** Stop everything and release the AudioContext (leaving the scene). */
+  dispose() {
+    clearTimeout(this.gustTimer)
+    this.on = false
+    const ctx = this.ctx
+    this.ctx = null
+    try { this.master?.gain.cancelScheduledValues(0); this.master?.disconnect() } catch { /* already gone */ }
+    try { ctx?.close() } catch { /* already closed */ }
+  }
+
   mute() {
     if (!this.ctx) return
     this.on = false
