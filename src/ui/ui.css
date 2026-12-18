@@ -16,3 +16,10 @@
 
 /* new-version pill (shown inside immersive scenes only) */
 .update-pill { position: fixed; z-index: 90; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); min-height: 44px; padding: 0 18px; border-radius: 22px; color: var(--text-1, #fff); font: inherit; font-size: 14px; border: 1px solid rgba(255,255,255,.18); cursor: pointer; }
+
+/* calm error screen (ErrorBoundary): never a black page */
+.err-screen { position: fixed; inset: 0; z-index: 80; display: grid; place-content: center; justify-items: center; gap: 10px; padding: calc(env(safe-area-inset-top, 0px) + 24px) 24px calc(env(safe-area-inset-bottom, 0px) + 24px); background: #07080c; color: #e8e6e1; text-align: center; }
+.err-title { margin: 0; font-size: 20px; }
+.err-sub { margin: 0; opacity: .7; font-size: 14px; }
+.err-btns { display: flex; gap: 12px; margin-top: 12px; }
+.err-btns button { min-height: 44px; min-width: 96px; padding: 0 18px; border-radius: 22px; border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.08); color: inherit; font: inherit; cursor: pointer; }
