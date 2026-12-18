@@ -1,11 +1,10 @@
 # Layout system and iOS notes
 
-## The rules (src/styles/layout.css, src/lib/viewport.js)
-* **`.stage`** (also applied to `.v-root`, `.globe`, `.app`, `.st-root`, `.lab`): `position: fixed; inset: 0`, **no `vh` heights**. `min-height` carries `100vh` → `-webkit-fill-available` → `100lvh` as old-WebKit fallbacks only.
-* **`--app-h`**: set by `startViewport()` **only in the installed app** (`navigator.standalone` / `display-mode: standalone`) from `screen.height` (landscape: `screen.width`), because there `100vh/dvh/lvh` and sometimes `innerHeight` come out a few dozen px short of the physical screen (a black bar under the picture). In Safari it stays `auto`, so `inset: 0` follows the collapsing toolbar.
-* **`.topbar` / `.bottombar`**: padding uses `env(safe-area-inset-*)` (never content under the Dynamic Island or home indicator), `max(var(--gutter), safe-left/right)` sideways. The same pattern everywhere: back, title, actions. Below 400 px the gaps and gutters tighten so back + six round buttons fit an iPhone SE / mini (375).
-* Tap targets are >= 44 px (real size, or a `::after` hit slop the audit understands).
-* Screens that scroll (Home, Now, Perf) scroll inside their own box; the page itself never scrolls (`overflow: hidden` on html/body).
+## The rules (src/ui/layout/, AppShell, layout.css)
+* **`.shell`** is `position: fixed; inset: 0`. Dock screens (`Screen`: Home, Worlds, Now, Weather) scroll inside their own box, which ends above the dock (`--dock-space`); immersive scenes (Station, Globe, View, Drift, Lab) have no dock and one `TopBar` (back + one actions button). No hard-coded top/bottom offsets: `--safe-top/-bottom/-left/-right` come from `env(safe-area-inset-*)`.
+* No `vh` heights for layout. `--app-h` (100vh, then 100dvh) is the fallback only; the scenes that must reach the physical bottom in the **installed app** (Station, Globe) size their boxes from `screen.height` when `navigator.standalone`, because there `100vh/dvh/lvh` and sometimes `innerHeight` come out a few dozen px short of the screen (a black bar under the picture).
+* Tap targets are >= 44 px (`--tap`): real size, or a `::after` hit slop that the audit understands.
+* The page itself never scrolls (`overflow: hidden` on html/body).
 
 ## Safari tab vs installed app (what differs on iOS)
 | | Safari tab | Installed (Add to Home Screen) |
@@ -18,7 +17,7 @@
 | bfcache | restores pages | restores too; `pageshow` triggers the version check |
 
 ## Debugging from the phone
-Open any URL with `?debug` (it stays on for the session; tap the green box to switch off). It shows the build, route, `innerWidth x innerHeight`, `visualViewport`, screen size, DPR, safe-area insets, standalone yes/no, `--app-h`, and live/pending/created WebGL contexts. A screenshot of it tells us what iOS is doing.
+Open any URL with `?debug`. A green text block shows the build, route, `innerWidth x innerHeight`, `visualViewport`, screen size, DPR, safe-area insets, standalone yes/no and live / pending / created WebGL contexts; the safe-area bands and an outline on every tap target (green >= 44x44, red smaller) are drawn too. A screenshot of it tells us what iOS is doing.
 
 ## Audit
-`npm run build && node scripts/layout-audit.mjs [--shots] [--label=after] [--browser=webkit]` loads every screen (Home top/mid/bottom, Drift, Station + readouts, Globe Mars/Jupiter/Saturn/Moon/Titan, View Jezero/Gale/Jupiter, Now, Perf, Style) at 375x667, 393x852, 440x956 and 440x894 (installed-app viewport) and fails on overlapping controls, controls cut off by the screen edge, horizontal overflow, taps under 44 px and controls under the notch / home bar. Screens go to `docs/screens/layout/<label>/`. `--browser=webkit` needs `npx playwright install webkit`; where the network blocks the download the script prints SKIP and exits 0.
+`npm run build && node scripts/layout-audit.mjs [--shots] [--label=after] [--browser=webkit]` loads every screen (Home, Home > More, Worlds, Now (top and bottom), Weather + sheet, Drift, Station + sheet, Globe Mars/Jupiter/Saturn/Moon/Titan, View Jezero/Gale/Jupiter, Perf, Style) at 375x667, 393x852, 440x956 and 440x894 (installed-app viewport) and fails on overlapping controls (not scrolling content under the dock, not map pins, not a control behind an open sheet), controls cut off by the screen edge, horizontal overflow, taps under 44 px and controls under the notch / home bar. Screens go to `docs/screens/layout/<label>/`. `--browser=webkit` needs `npx playwright install webkit`; where the network blocks the download the script prints SKIP and exits 0.
