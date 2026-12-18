@@ -12,6 +12,8 @@ uniform float uT;            // seconds of cloud time
 uniform float uAspect;       // canvas width / height
 uniform float uImgAspect;    // painting width / height
 uniform vec2 uCenter;        // visible window centre in painting uv (x)
+uniform float uVw;           // visible width as a fraction of the painting (1 = the whole picture)
+uniform float uImgH;         // painting height as a fraction of the screen height (<1 leaves room above and below)
 uniform float uSway;         // camera sway, -1..1
 uniform float uFlash;        // storm flash level 0..1.5
 uniform vec2 uFlashAt;       // where the flash happens in painting uv
@@ -30,9 +32,27 @@ float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
 float fbm(vec2 p) { float a = 0.5, s = 0.0; for (int i = 0; i < 4; i++) { s += a * vn(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 5.3; a *= 0.5; } return s; }
 
 void main() {
-  float vw = uAspect / uImgAspect;                       // visible width as a fraction of the painting (full height always shown)
+  float vw = uVw;
   float cx = clamp(uCenter.x, vw * 0.5, 1.0 - vw * 0.5);
-  vec2 uv0 = vec2(cx + (vUv.x - 0.5) * vw, 1.0 - vUv.y);
+  float sy = 1.0 - vUv.y;                                // screen y from the top
+  vec2 uv0 = vec2(cx + (vUv.x - 0.5) * vw, 0.5 + (sy - 0.5) / uImgH);
+  // beyond the painting's top and bottom edge (whole-picture view): the edge colour, blurred and fading into the dark
+  float beyond = max(max(0.012 - uv0.y, uv0.y - 0.978), 0.0) * uImgH;   // in screen heights
+  float edgeY = clamp(uv0.y, 0.012, 0.978); // the painting's last rows carry a green border: never show them
+  if (beyond > 0.0) {
+    float fade = exp(-beyond * 11.0);
+    vec3 e = vec3(0.0);
+    for (int i = -5; i <= 5; i++) e += texture(uPhoto, vec2(uv0.x + float(i) * 0.03 * uVw + float(i) * 0.01, edgeY)).rgb;
+    e /= 11.0;
+    vec3 dark = uv0.y < 0.5 ? vec3(0.07, 0.05, 0.04) : vec3(0.05, 0.04, 0.035);
+    vec3 col = mix(dark, e, fade * 0.8);
+    float g = (h21(vUv * 900.0 + uSeed) - 0.5) * uGrain;
+    vec3 nn = vec3(dot(col, vec3(0.3, 0.55, 0.15))) * vec3(0.34, 0.44, 0.74) * (0.30 + 0.60 * uMoon);
+    col = mix(col, nn, uNight) * (1.0 - uDim) + g;
+    outCol = vec4(col, 1.0);
+    return;
+  }
+  uv0.y = edgeY;
   vec4 ax = texture(uAux, uv0);
   float depth = ax.r, mot = ax.g * uMotion, tow = ax.b;
   // parallax: near layers move more than far ones as the camera sways

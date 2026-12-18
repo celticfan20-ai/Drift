@@ -48,6 +48,7 @@ export default function StationMode({ siteId = DEFAULT_SITE }) {
     flash: q.has('flash') ? Number(q.get('flash')) : undefined,
     clouds: q.get('clouds') || undefined, // 'raymarch' keeps the volumetric march; default is lit puffs
     nopuffs: q.has('nopuffs'),
+    zoom: q.has('zoom') ? Number(q.get('zoom')) : undefined, // photo look: 0 whole picture .. 1 fill the screen
     pan: q.has('pan') ? Number(q.get('pan')) : undefined, // photo look: fix the view centre (0..1 across the painting)
     look: q.get('look') || undefined,       // 'photo' = the painted panorama look (remembered), 'puffs' = back to the lit-puff scene
     comp: q.get('comp') || undefined,       // composition a / b / c (src/modes/station/composition.js)
@@ -207,6 +208,7 @@ export default function StationMode({ siteId = DEFAULT_SITE }) {
                 {eclTxt || 'working it out…'}{next?.ecl && !next.ecl.underway ? ` (${userTime(next.ecl.start)} your time)` : ''}
               </Readout>
               <button className="v-chip" onClick={faceSun}>Face the Sun</button>
+              {sceneRef.current?.photo && <button className="v-chip" onClick={() => { sceneRef.current?.cycleZoom(); setSheet('closed') }}>Zoom: whole picture / middle / fill (double-tap the picture too)</button>}
               <button className="v-chip" onClick={() => { const u = new URL(window.location.href); u.searchParams.set('look', sceneRef.current?.photo ? 'puffs' : 'photo'); window.location.assign(u) }}>
                 Look: {sceneRef.current?.photo ? 'painted (tap for lit clouds)' : 'lit clouds (tap for painted)'}
               </button>

@@ -172,7 +172,7 @@ export class StationScene {
     this.PH = {
       uPhoto: { value: this.photoTex[0] }, uAux: { value: this.photoTex[1] }, uBolt: { value: this.photoTex[2] },
       uT: { value: 0 }, uAspect: { value: 0.46 }, uImgAspect: { value: this.IMG.w / this.IMG.h }, uCenter: { value: new THREE.Vector2(0.66, 0) }, uSway: { value: 0 },
-      uFlash: { value: 0 }, uFlashAt: { value: new THREE.Vector2(...this.IMG.flashAt) }, uNight: { value: 0 }, uDay: { value: 0 }, uMoon: { value: 0 }, uDim: { value: 0 }, uGrain: { value: 0.012 }, uSeed: { value: 0 },
+      uFlash: { value: 0 }, uFlashAt: { value: new THREE.Vector2(...this.IMG.flashAt) }, uNight: { value: 0 }, uDay: { value: 0 }, uVw: { value: 1 }, uImgH: { value: 0.2 }, uMoon: { value: 0 }, uDim: { value: 0 }, uGrain: { value: 0.012 }, uSeed: { value: 0 },
       uSun: { value: new THREE.Vector2(...this.IMG.sun) }, uBoltBox: { value: new THREE.Vector4(0, 804 / 1032, 540 / 2576, 990 / 1032) }, uMotion: { value: 1 }, uSunK: { value: 1 },
     }
     this.matP = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: quadVert, fragmentShader: photoFrag, uniforms: this.PH, depthTest: false, depthWrite: false })
@@ -180,11 +180,14 @@ export class StationScene {
   }
   /** Painting uv -> CSS px on screen (photo look). */
   _photoScreen(u, v) {
-    const vw = (this.W / this.H) / (this.IMG.w / this.IMG.h)
+    const vw = this.PH.uVw.value
     const cx = clamp(this.PH.uCenter.value.x, vw * 0.5, 1 - vw * 0.5)
     const x = (u - (cx - vw * 0.5)) / vw
-    return { x: x * this.W, y: v * this.H, vis: x > -0.02 && x < 1.02 }
+    const y = 0.5 + (v - 0.5) * this.PH.uImgH.value
+    return { x: x * this.W, y: y * this.H, vis: x > -0.02 && x < 1.02 }
   }
+  /** Zoom steps: the whole painting, a middle view, or filling the screen's height. Tap-tap or the Readouts chip cycles them. */
+  cycleZoom() { this.zoomStep = ((this.zoomStep ?? 0) + 1) % 3; return this.zoomStep }
   _photoFrame(t) {
     const PH = this.PH, L = this.look
     const sinEl = Math.sin(this.sky.sun.el * D2R)
@@ -192,7 +195,14 @@ export class StationScene {
     PH.uAspect.value = this.W / this.H
     // the view drifts very slowly back and forth across the painting; a drag moves it too
     const auto = 0.07 * Math.sin(t / 1000 * 0.021) + 0.03 * Math.sin(t / 1000 * 0.053 + 2)
-    PH.uCenter.value.x = (this.debug.pan ?? 0.66 + auto) + L.yaw * 0.006
+    // zoom: 0 = the whole painting fits the width, 1 = it fills the screen's height; eased towards the chosen step
+    const asp = this.W / this.H, imgA = this.IMG.w / this.IMG.h
+    const vwFill = asp / imgA
+    const tz = this.debug.zoom ?? [0, 0.5, 1][this.zoomStep ?? 0]
+    this._z = (this._z ?? tz) + (tz - (this._z ?? tz)) * 0.08
+    PH.uVw.value = Math.exp(this._z * Math.log(vwFill))
+    PH.uImgH.value = Math.min(1, asp / (imgA * PH.uVw.value))
+    PH.uCenter.value.x = (this.debug.pan ?? 0.66 + auto * this._z) + L.yaw * 0.006 * (0.3 + this._z)
     PH.uSway.value = Math.sin(t / 1000 * 0.19) * 0.8 + Math.sin(t / 1000 * 0.07 + 1) * 0.6 + L.pitch * 0.05
     PH.uNight.value = 1 - smooth(-0.22, 0.10, sinEl)
     PH.uDay.value = smooth(0.05, 0.7, sinEl)
@@ -204,7 +214,7 @@ export class StationScene {
     for (const v of this.U.uFlashI.value) fl += Math.max(v.x, v.y, v.z)
     PH.uFlash.value = Math.min(1.5, fl / 0.05)
     // a flash happens somewhere in the current view (deck level); the painted bolts show too when the left end is in view
-    const vw = (this.W / this.H) / (this.IMG.w / this.IMG.h), cxv = clamp(PH.uCenter.value.x, vw * 0.5, 1 - vw * 0.5)
+    const vw = PH.uVw.value, cxv = clamp(PH.uCenter.value.x, vw * 0.5, 1 - vw * 0.5)
     const lf = this.flashes[this.flashes.length - 1]
     if (lf) { if (!lf.u) lf.u = [cxv + (Math.random() - 0.5) * vw * 0.9, 0.62 + Math.random() * 0.2]; PH.uFlashAt.value.set(lf.u[0], lf.u[1]) }
     this.renderer.setRenderTarget(null)
@@ -245,7 +255,13 @@ export class StationScene {
       L.ty = clamp(y1 - (e.clientX - x0) * k * 0.9, -30, 30)
       L.tp = clamp(p1 + (e.clientY - y0) * k * 0.9, -20, 25)
     }
-    this._pu = () => { L.drag = false; L.last = performance.now() }
+    this._pu = (e) => {
+      L.drag = false; L.last = performance.now()
+      if (this.photo && e.type === 'pointerup') { // double tap: change zoom
+        const n = performance.now(), moved = Math.hypot(e.clientX - x0, e.clientY - y0)
+        if (moved < 12 && n - (this._tapAt || 0) < 320) { this.cycleZoom(); this._tapAt = 0 } else if (moved < 12) this._tapAt = n
+      }
+    }
     c.addEventListener('pointerdown', this._pd); c.addEventListener('pointermove', this._pm)
     c.addEventListener('pointerup', this._pu); c.addEventListener('pointercancel', this._pu)
     this._onResize = () => this.resize()
