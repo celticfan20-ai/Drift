@@ -59,10 +59,10 @@ export class StationScene {
     this.onFrame = onFrame
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'default', preserveDrawingBuffer: !!debug.keep })
     this.renderer.autoClear = true
-    // look: 'photo' = the painted panorama brought to life (?look=photo, remembered); anything else = the lit-puff scene
+    // look: the painted panorama brought to life (default); ?look=puffs = the lit-puff scene (remembered)
     let look = debug.look
     try { if (look) localStorage.setItem('drift.station.look', look); else look = localStorage.getItem('drift.station.look') || undefined } catch { /* private mode */ }
-    this.photo = look === 'photo' && debug.clouds !== 'raymarch'
+    this.photo = look !== 'puffs' && debug.clouds !== 'raymarch' // the painted look is the default; ?look=puffs switches back (remembered)
     this.puff = debug.clouds !== 'raymarch' // lit puffs by default; ?clouds=raymarch keeps the volumetric march
     this.comp = compositionFor(debug.comp)
     this.fov = this.puff ? this.comp.camera.fov : 62
