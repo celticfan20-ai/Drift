@@ -11,6 +11,7 @@ import { puffVert, puffFrag } from './puffShader.js'
 import { bakePuffAtlas } from './puffBake.js'
 import { buildPuffs, packPuffs } from './puffField.js'
 import { compositionFor } from './composition.js'
+import { photoFrag } from './photoShader.js'
 import { makeNoiseTextures, makeBlueNoise } from '../drift/scene/noiseTex.js'
 import { zonalWind } from '../../lib/astro/station.js'
 
@@ -58,6 +59,10 @@ export class StationScene {
     this.onFrame = onFrame
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'default', preserveDrawingBuffer: !!debug.keep })
     this.renderer.autoClear = true
+    // look: 'photo' = the painted panorama brought to life (?look=photo, remembered); anything else = the lit-puff scene
+    let look = debug.look
+    try { if (look) localStorage.setItem('drift.station.look', look); else look = localStorage.getItem('drift.station.look') || undefined } catch { /* private mode */ }
+    this.photo = look === 'photo' && debug.clouds !== 'raymarch'
     this.puff = debug.clouds !== 'raymarch' // lit puffs by default; ?clouds=raymarch keeps the volumetric march
     this.comp = compositionFor(debug.comp)
     this.fov = this.puff ? this.comp.camera.fov : 62
@@ -78,9 +83,11 @@ export class StationScene {
       uMoonL: { value: new THREE.Vector3(0, 1, 0) }, uMoonLC: { value: new THREE.Vector3() },
       uHead: { value: 0 }, uVeil: { value: 0 }, uAmbK: { value: 1 }, uPuffK: { value: 1 }, uSoftHz: { value: this.puff ? 1 : 0 },
     }
-    this.noise = makeNoiseTextures(this.renderer) // Drift's baked 3D noise (about 11 MB), generated once on the GPU
-    this.blue = makeBlueNoise(THREE)
-    Object.assign(this.U, { uShapeTex: { value: this.noise.shape }, uDetailTex: { value: this.noise.detail }, uWeatherTex: { value: this.noise.weather }, uBlue: { value: this.blue } })
+    if (!this.photo) {
+      this.noise = makeNoiseTextures(this.renderer) // Drift's baked 3D noise (about 11 MB), generated once on the GPU
+      this.blue = makeBlueNoise(THREE)
+      Object.assign(this.U, { uShapeTex: { value: this.noise.shape }, uDetailTex: { value: this.noise.detail }, uWeatherTex: { value: this.noise.weather }, uBlue: { value: this.blue } })
+    }
     this.A = { // accumulation pass
       uCur: { value: null }, uCurA: { value: null }, uHist: { value: null }, uHistA: { value: null }, uTexel: { value: new THREE.Vector2() },
       uCamF: this.U.uCamF, uCamR: this.U.uCamR, uCamU: this.U.uCamU, uPF: { value: new THREE.Vector3(0, 0, 1) }, uPR: { value: new THREE.Vector3(1, 0, 0) }, uPU: { value: new THREE.Vector3(0, 1, 0) },
@@ -96,7 +103,8 @@ export class StationScene {
     }
     this.matC = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: quadVert, fragmentShader: presentFrag, uniforms: this.P, depthTest: false, depthWrite: false })
     this._buildStars()
-    if (this.puff) this._buildPuffs()
+    if (this.photo) this._buildPhoto()
+    else if (this.puff) this._buildPuffs()
 
     this.timeScale = debug.speed ?? 8
     this.scale = debug.scale ?? (this.puff ? (isSaver() ? 0.7 : isLow() ? 0.75 : 1.0) : isSaver() ? 0.4 : 0.5)
@@ -155,6 +163,57 @@ export class StationScene {
     this.puffScene = new THREE.Scene(); this.puffScene.add(this.puffMesh)
   }
 
+  // ---- the painted look: textures, one material, one full-screen draw per frame ----
+  _buildPhoto() {
+    const ld = new THREE.TextureLoader()
+    const tex = (url, srgb) => { const t = ld.load(url, () => { 0 }); t.colorSpace = THREE.NoColorSpace; t.flipY = false; void srgb; t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; return t }
+    this.photoTex = [tex('/station/photo.webp', true), tex('/station/aux.webp', false), tex('/station/bolts.webp', true)]
+    this.IMG = { w: 2576, h: 1032, sun: [0.681, 0.4525], moon: [0.5465, 0.0825], bolt: [0, 804 / 1032, 540 / 2576, 990 / 1032], flashAt: [0.07, 0.9] }
+    this.PH = {
+      uPhoto: { value: this.photoTex[0] }, uAux: { value: this.photoTex[1] }, uBolt: { value: this.photoTex[2] },
+      uT: { value: 0 }, uAspect: { value: 0.46 }, uImgAspect: { value: this.IMG.w / this.IMG.h }, uCenter: { value: new THREE.Vector2(0.66, 0) }, uSway: { value: 0 },
+      uFlash: { value: 0 }, uFlashAt: { value: new THREE.Vector2(...this.IMG.flashAt) }, uNight: { value: 0 }, uDay: { value: 0 }, uMoon: { value: 0 }, uDim: { value: 0 }, uGrain: { value: 0.012 }, uSeed: { value: 0 },
+      uSun: { value: new THREE.Vector2(...this.IMG.sun) }, uBoltBox: { value: new THREE.Vector4(0, 804 / 1032, 540 / 2576, 990 / 1032) }, uMotion: { value: 1 }, uSunK: { value: 1 },
+    }
+    this.matP = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: quadVert, fragmentShader: photoFrag, uniforms: this.PH, depthTest: false, depthWrite: false })
+    this.fov = 64
+  }
+  /** Painting uv -> CSS px on screen (photo look). */
+  _photoScreen(u, v) {
+    const vw = (this.W / this.H) / (this.IMG.w / this.IMG.h)
+    const cx = clamp(this.PH.uCenter.value.x, vw * 0.5, 1 - vw * 0.5)
+    const x = (u - (cx - vw * 0.5)) / vw
+    return { x: x * this.W, y: v * this.H, vis: x > -0.02 && x < 1.02 }
+  }
+  _photoFrame(t) {
+    const PH = this.PH, L = this.look
+    const sinEl = Math.sin(this.sky.sun.el * D2R)
+    PH.uT.value = this.cloudT / (this.timeScale || 1) // real seconds (the puff look runs the clouds faster)
+    PH.uAspect.value = this.W / this.H
+    // the view drifts very slowly back and forth across the painting; a drag moves it too
+    const auto = 0.07 * Math.sin(t / 1000 * 0.021) + 0.03 * Math.sin(t / 1000 * 0.053 + 2)
+    PH.uCenter.value.x = (this.debug.pan ?? 0.66 + auto) + L.yaw * 0.006
+    PH.uSway.value = Math.sin(t / 1000 * 0.19) * 0.8 + Math.sin(t / 1000 * 0.07 + 1) * 0.6 + L.pitch * 0.05
+    PH.uNight.value = 1 - smooth(-0.22, 0.10, sinEl)
+    PH.uDay.value = smooth(0.05, 0.7, sinEl)
+    PH.uMoon.value = clamp(this.U.uMoonLC.value.length() / 0.02, 0, 1)
+    PH.uSunK.value = 1 - this.sky.sunCover
+    PH.uDim.value = this.dimAmt
+    PH.uSeed.value = (this.frames % 17) * 3.1
+    let fl = 0
+    for (const v of this.U.uFlashI.value) fl += Math.max(v.x, v.y, v.z)
+    PH.uFlash.value = Math.min(1.5, fl / 0.05)
+    // a flash happens somewhere in the current view (deck level); the painted bolts show too when the left end is in view
+    const vw = (this.W / this.H) / (this.IMG.w / this.IMG.h), cxv = clamp(PH.uCenter.value.x, vw * 0.5, 1 - vw * 0.5)
+    const lf = this.flashes[this.flashes.length - 1]
+    if (lf) { if (!lf.u) lf.u = [cxv + (Math.random() - 0.5) * vw * 0.9, 0.62 + Math.random() * 0.2]; PH.uFlashAt.value.set(lf.u[0], lf.u[1]) }
+    this.renderer.setRenderTarget(null)
+    this.quad.material = this.matP
+    this.renderer.render(this.scene, this.cam)
+    this.cpuMs = performance.now() - this._t0
+    this.onFrame?.(this)
+  }
+
   _buildStars() {
     const n = STARS.length
     const dir = new Float32Array(n * 3), mag = new Float32Array(n), col = new Float32Array(n * 3)
@@ -203,6 +262,7 @@ export class StationScene {
     this._allocRT()
   }
   _allocRT() {
+    if (this.photo) return
     const w = Math.max(64, Math.round(this.W * this.dpr * this.scale)), h = Math.max(64, Math.round(this.H * this.dpr * this.scale))
     if (this.cur && this.cur.width === w && this.cur.height === h) return
     for (const r of [this.cur, ...(this.hist || [])]) r?.dispose()
@@ -321,6 +381,15 @@ export class StationScene {
   spotScreen(id) {
     const sky = this.sky
     if (!sky) return null
+    if (this.photo && this.IMG) {
+      const I = this.IMG
+      if (id === 'sun') return this._photoScreen(...I.sun)
+      if (id === 'moon') return this._photoScreen(...I.moon)
+      if (id === 'towers') return this._photoScreen(0.43, 0.78)
+      if (id === 'deck') return this._photoScreen(0.56, 0.86)
+      if (id === 'sky') return this._photoScreen(0.45, 0.2)
+      return null
+    }
     let d = null
     if (id === 'sun') d = sky.sun.el > -1 ? this.dirOf(sky.sun.enu) : null
     else if (id === 'moon') {
@@ -416,6 +485,7 @@ export class StationScene {
     U.uTime.value = this.cloudT
     U.uT.value = this.cloudT
     U.uFrame.value = this.frames
+    if (this.photo) { this._t0 = t0; this._photoFrame(t); return }
     this._allocRT()
     // sub-pixel jitter (Halton 2,3) in NDC units of the low-res target
     const hj = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b) } return r }
@@ -497,7 +567,8 @@ export class StationScene {
     for (const r of [this.cur, ...(this.hist || [])]) r?.dispose()
     this.cur = null; this.hist = []
     this.noise?.dispose(); this.blue?.dispose(); this.atlas?.dispose()
-    for (const m of [this.matA, this.matB, this.matC, this.starMat, this.puffMat]) m?.dispose()
+    for (const t of this.photoTex || []) t.dispose()
+    for (const m of [this.matA, this.matB, this.matC, this.matP, this.starMat, this.puffMat]) m?.dispose()
     this.quad.geometry.dispose(); this.stars.geometry.dispose(); this.puffMesh?.geometry.dispose()
     this.renderer.dispose()
     this.renderer.forceContextLoss() // iOS keeps only a few WebGL contexts: free this one now

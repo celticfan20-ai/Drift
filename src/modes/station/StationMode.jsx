@@ -48,6 +48,8 @@ export default function StationMode({ siteId = DEFAULT_SITE }) {
     flash: q.has('flash') ? Number(q.get('flash')) : undefined,
     clouds: q.get('clouds') || undefined, // 'raymarch' keeps the volumetric march; default is lit puffs
     nopuffs: q.has('nopuffs'),
+    pan: q.has('pan') ? Number(q.get('pan')) : undefined, // photo look: fix the view centre (0..1 across the painting)
+    look: q.get('look') || undefined,       // 'photo' = the painted panorama look (remembered), 'puffs' = back to the lit-puff scene
     comp: q.get('comp') || undefined,       // composition a / b / c (src/modes/station/composition.js)
   }), [q])
   const canvasRef = useRef(null)
@@ -205,12 +207,15 @@ export default function StationMode({ siteId = DEFAULT_SITE }) {
                 {eclTxt || 'working it out…'}{next?.ecl && !next.ecl.underway ? ` (${userTime(next.ecl.start)} your time)` : ''}
               </Readout>
               <button className="v-chip" onClick={faceSun}>Face the Sun</button>
+              <button className="v-chip" onClick={() => { const u = new URL(window.location.href); u.searchParams.set('look', sceneRef.current?.photo ? 'puffs' : 'photo'); window.location.assign(u) }}>
+                Look: {sceneRef.current?.photo ? 'painted (tap for lit clouds)' : 'lit clouds (tap for painted)'}
+              </button>
             </Section>
             <Section title="Why does it look like this?">
               <p>The clouds you see are ammonia ice, white where the crystals are fresh. Higher up, sunlight turns some of the chemistry into a reddish-tan haze, the same stuff that makes Jupiter&rsquo;s belts orange. It tints the sky near the horizon.</p>
               <p>The sky above is thin and blue because hydrogen and helium scatter blue light, as air does. The Sun looks small, a tenth of a degree, because Jupiter is 5.2 times farther away, and its light is only 1/27 as strong. Your eyes would adjust, so it would feel like a bright day.</p>
               <p>Shadows are long and sharp at sunset because the Sun is nearly a point of light. Far below you the deeper clouds, mostly hidden, show through gaps.</p>
-              <p className="v-small"><b>What is real:</b> the Sun&rsquo;s position, the time of day at this longitude, the four moons&rsquo; positions, sizes and phases, the size of the planet and its curved horizon, the wind profile and the air&rsquo;s pressure scale. <b>What is invented:</b> the exact arrangement of the clouds, their shapes, and the colours of the haze. This is a plausible simulation, not a photograph; nobody has seen Jupiter from here. The clouds are also sped up about 8× so you can see them move.</p>
+              <p className="v-small"><b>What is real:</b> the Sun&rsquo;s position, the time of day at this longitude, the four moons&rsquo; positions, sizes and phases, the size of the planet and its curved horizon, the wind profile and the air&rsquo;s pressure scale. <b>What is invented:</b> the exact arrangement of the clouds, their shapes, and the colours of the haze. This is a plausible simulation, not a photograph; nobody has seen Jupiter from here. The clouds are also sped up about 8× so you can see them move. In the painted look the picture is an artist&rsquo;s painting that slowly drifts, and only the Sun&rsquo;s brightness, the time-of-day tint and the lightning follow the real sky.</p>
               <p className="v-small">Sources and confidence notes: docs/station/RESEARCH.md. Cloud and sky values come from Galileo probe, Juno and Cassini results.</p>
             </Section>
           </div>
