@@ -23,6 +23,7 @@ import { useSound, SoundHint } from '../../audio/useSound.jsx'
 import { useSleepTimer, SleepVeil, SleepButton, SleepSheet } from '../../audio/sleep.jsx'
 import { listenerFromLook } from '../../audio/synth.js'
 import { IconButton, NightButton, useIdle, Section, Readout } from '../../ui/Chrome.jsx'
+import { formatDistance, formatGravity, formatTemp, L, useUnits } from '../../lib/units.js'
 import './view.css'
 import { startLoop } from '../../lib/perf/power.js'
 
@@ -45,6 +46,7 @@ function Countdown({ at }) {
 const userTime = (d) => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
 
 export default function ViewMode({ placeId }) {
+  useUnits()
   const place = MARS_PLACES[placeId]
   const canvasRef = useRef(null)
   const viewerRef = useRef(null)
@@ -193,8 +195,8 @@ export default function ViewMode({ placeId }) {
 
   const looks = [
     { id: 'sun', title: 'The Sun', where: sun.alt > -1 ? `${Math.round(sun.alt)}° up, ${compassWord(sun.az)}` : 'below the horizon', alt: sun.alt, az: sun.az, note: `About ${(sun.angularDiameterDeg * 60).toFixed(0)} arcminutes across from here, roughly two-thirds the size it has from Earth (NASA).` },
-    { id: 'earth', title: 'Earth', where: earth.alt > 0 ? `${Math.round(earth.alt)}° up, ${compassWord(earth.az)}` : 'below the horizon', alt: earth.alt, az: earth.az, note: `${nf0.format(Math.round(earth.distanceKm / 1e6))} million km away, about ${earth.magnitude.toFixed(1)} magnitude (estimated), never more than ${earth.elongationDeg.toFixed(0)}° from the Sun in Mars's sky right now.` },
-    ...planets.map((p) => ({ id: p.id, title: p.name, where: lookWhere(p), alt: p.alt, az: p.az, note: `A planet, about magnitude ${p.magnitude.toFixed(1)} from here (estimated), ${nf0.format(Math.round(p.distanceKm / 1e6))} million km away.` })),
+    { id: 'earth', title: 'Earth', where: earth.alt > 0 ? `${Math.round(earth.alt)}° up, ${compassWord(earth.az)}` : 'below the horizon', alt: earth.alt, az: earth.az, note: `${formatDistance(earth.distanceKm)} away, about ${earth.magnitude.toFixed(1)} magnitude (estimated), never more than ${earth.elongationDeg.toFixed(0)}° from the Sun in Mars's sky right now.` },
+    ...planets.map((p) => ({ id: p.id, title: p.name, where: lookWhere(p), alt: p.alt, az: p.az, note: `A planet, about magnitude ${p.magnitude.toFixed(1)} from here (estimated), ${formatDistance(p.distanceKm)} away.` })),
     ...moons.map((m) => ({ id: m.id, title: m.name, where: lookWhere(m), alt: m.alt, az: m.az, note: m.id === 'phobos'
       ? `Mars’s inner moon, about ${(m.angularDiameterDeg * 60).toFixed(0)} arcminutes across from here and ${Math.round(m.illuminatedFraction * 100)}% lit. It circles Mars faster than Mars spins, so it rises in the west and sets in the east, two or three times a sol. Its position here is modelled: the orbit, speed and phase geometry are real, the exact timing is not tied to an ephemeris.`
       : `Mars’s outer moon, about ${(m.angularDiameterDeg * 60).toFixed(0)} arcminutes across, ${Math.round(m.illuminatedFraction * 100)}% lit. It is barely slower than Mars’s spin, so it hangs in the sky for days. Its position here is modelled, not ephemeris-exact.` })),
@@ -243,14 +245,14 @@ export default function ViewMode({ placeId }) {
           </div>
           {card.rows ? (
             <>
-              <div className="v-card-body">{card.what}</div>
+              <div className="v-card-body">{L(card.what)}</div>
               <dl className="v-card-rows">
-                {card.rows.map(([k, v]) => (<div key={k}><dt>{k}</dt><dd className="t-mono">{v}</dd></div>))}
+                {card.rows.map(([k, v]) => (<div key={k}><dt>{k}</dt><dd className="t-mono">{L(v)}</dd></div>))}
               </dl>
-              {card.note && <div className="v-card-note">{card.note}</div>}
+              {card.note && <div className="v-card-note">{L(card.note)}</div>}
             </>
           ) : (
-            <div className="v-card-body">{card.where}. {card.note}</div>
+            <div className="v-card-body">{card.where}. {L(card.note)}</div>
           )}
         </div>
       )}
@@ -272,9 +274,9 @@ export default function ViewMode({ placeId }) {
               <Readout label="Local time" tag="LIVE" sub={`Mean solar time at ${place.name}, sol ${nf0.format(lm.sol)} for the rover. Sun-clock time: ${formatSolar12(sun.solarHours)}.`}>
                 <span className="big t-mono">{lm.text12}</span>
               </Readout>
-              <Readout label="Gravity" tag="TYPICAL"><span className="t-mono">{MARS_FACTS.gravity}</span></Readout>
+              <Readout label="Gravity" tag="TYPICAL"><span className="t-mono">{formatGravity(MARS_FACTS.gravityMs2)}</span></Readout>
               <Readout label="Temperature" tag="TYPICAL" sub={`A planet-wide average, not a reading from ${place.name}. ${MARS_FACTS.temperatureNote}.`}>
-                <span className="t-mono">{MARS_FACTS.temperature}</span>
+                <span className="t-mono">Average ≈ {formatTemp(MARS_FACTS.temperatureC)}</span>
               </Readout>
             </Section>
 
@@ -283,7 +285,7 @@ export default function ViewMode({ placeId }) {
                 {sunWords(sun.alt, sun.az)}
               </Readout>
               <Readout label="Earth from here" tag="LIVE" sub={`${earth.alt > 0 ? `In the sky now, ${Math.round(earth.alt)}° up in the ${compassWord(earth.az)}.` : 'Below the horizon right now.'} Brightness ≈ magnitude ${earth.magnitude.toFixed(1)} (estimated).`}>
-                <span className="t-mono">{nf0.format(Math.round(dist.km / 1e6))}<span className="unit"> million km</span></span> · light takes {formatDuration(delay.seconds)}
+                <span className="t-mono">{formatDistance(dist.km)}</span> · light takes {formatDuration(delay.seconds)}
               </Readout>
               <div className="v-list">
                 {looks.map((l) => (
@@ -313,7 +315,7 @@ export default function ViewMode({ placeId }) {
               {!place.photo && (
                 <p className="v-note">Photo panorama coming. You’re seeing the real sky above {short} right now.</p>
               )}
-              <p>{place.about}</p>
+              <p>{L(place.about)}</p>
               <p className="v-small">Everything marked live is computed now from planetary ephemerides and each world’s IAU spin axis: Sun and Earth positions use astronomy-engine (MIT); Mars time follows NASA GISS Mars24 (Allison &amp; McEwen 2000); stars are from the Hipparcos catalogue via d3-celestial (BSD-3). Typical values are long-term averages, not measurements from this spot.</p>
               <p className="v-small">Panorama credit: pending (NASA/JPL-Caltech imagery to be added).</p>
             </Section>

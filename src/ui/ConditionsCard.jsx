@@ -4,6 +4,7 @@ import { now as clockNow } from '../lib/astro/clock.js'
 import { MARS_SITES } from '../lib/astro/mars.js'
 import { loadRoverLatest } from '../lib/conditions/roverData.js'
 import { mergeRoverReadings, roverForSite, isStale } from '../lib/conditions/marsData.js'
+import { formatPressure, formatReading, isPascal, L, readingText, useUnits } from '../lib/units.js'
 import './conditions.css'
 
 /** Which named Mars site (for mean pressure) a lat/lon is near, if any. */
@@ -52,11 +53,18 @@ function ageText(d, nowMs) {
 }
 
 function Value({ r }) {
+  const { display, unit } = formatReading(r)
   return (
     <span className="cd-val t-mono">
-      {r.display}{r.unit && <span className="cd-unit">{r.unit === '°' ? '' : ' '}{r.unit}</span>}
+      {display}{unit && <span className="cd-unit">{unit === '°' ? '' : ' '}{unit}</span>}
     </span>
   )
+}
+
+/** In US mode a pressure in pascal also shows psi in the detail line. */
+function psiLine(r, units) {
+  if (units !== 'us' || !isPascal(r.unit) || typeof r.value !== 'number') return ''
+  return ` That is ${formatPressure(r.value, { detail: true })}.`
 }
 
 export function ConditionsCard({ body, site, date, merge, title = 'Conditions', footnote }) {
@@ -66,6 +74,7 @@ export function ConditionsCard({ body, site, date, merge, title = 'Conditions', 
   const roverMerge = useMemo(() => (rv && !isStale(rv, nowMs0) ? (base) => mergeRoverReadings(base, rv, nowMs0) : null), [rv]) // eslint-disable-line react-hooks/exhaustive-deps
   const rows = useConditions(body, site, date, roverMerge ?? merge)
   const [open, setOpen] = useState(false)
+  const units = useUnits()
   if (!rows.length) return null
   const nowMs = (date ?? clockNow()).getTime()
   return (
@@ -75,9 +84,9 @@ export function ConditionsCard({ body, site, date, merge, title = 'Conditions', 
         {rows.map((r) => (
           <div key={r.id} className="cd-row">
             <div className="cd-line"><span className="cd-k">{r.label}</span><TagChip tag={r.tag} /></div>
-            <div className="cd-v"><Value r={r} />{r.note && <span className="cd-note">{r.note}</span>}</div>
+            <div className="cd-v"><Value r={r} />{r.note && <span className="cd-note">{L(r.note)}</span>}</div>
             {r.date && <div className="cd-age t-mono">Measured {new Date(r.date).toISOString().slice(0, 10)} (about), {ageText(r.date, nowMs)} ago. Not live.</div>}
-            <div className="cd-plain"><span className="cd-q">What does this mean?</span> {r.plain}{r.earth ? ` ${r.earth}` : ''}</div>
+            <div className="cd-plain"><span className="cd-q">What does this mean?</span> {L(r.plain)}{r.earth ? ` ${L(r.earth)}` : ''}{psiLine(r, units)}</div>
           </div>
         ))}
       </div>
@@ -87,7 +96,7 @@ export function ConditionsCard({ body, site, date, merge, title = 'Conditions', 
       <details className="cd-how" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
         <summary>How we know</summary>
         <ul>
-          {rows.map((r) => <li key={r.id}><b>{r.label}</b> <TagChip tag={r.tag} /> {r.how}</li>)}
+          {rows.map((r) => <li key={r.id}><b>{r.label}</b> <TagChip tag={r.tag} /> {L(r.how)}</li>)}
         </ul>
         <p className="cd-legend">{Object.keys(TAG_WORDS).map((t) => <span key={t}><TagChip tag={t} /> {TAG_WORDS[t]}</span>)}</p>
         {footnote && <p className="cd-legend">{footnote}</p>}
@@ -99,6 +108,7 @@ export function ConditionsCard({ body, site, date, merge, title = 'Conditions', 
 /** Compact one-line strip: three or four readings with their tag glyph. */
 export function ConditionsStrip({ body, site, date, className = '' }) {
   const [tick, setTick] = useState(0)
+  useUnits()
   useEffect(() => { const id = setInterval(() => setTick((n) => n + 1), 60000); return () => clearInterval(id) }, [])
   const items = useMemo(() => (site ? conditionsStrip(body, site, date ?? clockNow()) : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -108,7 +118,7 @@ export function ConditionsStrip({ body, site, date, className = '' }) {
     <div className={`cd-strip t-mono ${className}`} aria-label="Conditions">
       {items.map((r) => (
         <span key={r.id} className="cd-chip" title={`${r.label}: ${TAG_WORDS[r.tag]}`}>
-          <span className={`cd-g ${r.tag.toLowerCase()}`} aria-label={r.tag.toLowerCase()}>{GLYPH[r.tag]}</span> {r.label.replace(/ \(.*\)/, '')} {r.display}{r.unit ? ` ${r.unit}` : ''}
+          <span className={`cd-g ${r.tag.toLowerCase()}`} aria-label={r.tag.toLowerCase()}>{GLYPH[r.tag]}</span> {r.label.replace(/ \(.*\)/, '')} {readingText(r)}
         </span>
       ))}
     </div>

@@ -47,7 +47,7 @@ export function tempReading({ id = 'temp', label = 'Air temperature', k, spreadK
   const range = spreadK ? [v - spreadK, v + spreadK] : undefined
   return {
     id, label, value: Math.round(v), unit, tag, note, plain, how, date, range,
-    display: `${fmtNum(v)}${range ? ` ±${r0(spreadK)}` : ''}`, k,
+    display: `${fmtNum(v)}${range ? ` ±${r0(spreadK)}` : ''}`, k, spreadK,
     earth: earthTemp(k),
   }
 }

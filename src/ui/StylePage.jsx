@@ -22,7 +22,7 @@ export default function StylePage() {
         <h2 className="t-display">Fonts</h2>
         <p className="t-display" style={{ fontSize: 'var(--fs-40)', margin: 0, lineHeight: 1.05 }}>Instrument Serif <i>italic</i></p>
         <p style={{ fontSize: 'var(--fs-20)', margin: '8px 0' }}>Geist 400 / <b style={{ fontWeight: 500 }}>500</b> for interface and body</p>
-        <p className="t-mono" style={{ fontSize: 'var(--fs-20)', margin: 0 }}>Geist Mono 0123456789 <span className="unit">km</span></p>
+        <p className="t-mono" style={{ fontSize: 'var(--fs-20)', margin: 0 }}>Geist Mono 0123456789 <span className="unit">mi</span></p>
 
         <h2 className="t-display">Type scale</h2>
         {sizes.map(([n, role]) => (

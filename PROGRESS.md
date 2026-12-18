@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-18 — US units by default (v0.2.1)
+- `src/lib/units.js` is the one place that formats values: formatTemp, formatWind, formatDistance, formatAltitude, formatPressure, formatSpeed, formatGravity, formatReading (Conditions rows) and localizeText (prose in data files). Data stays SI.
+- Default system is US (°F, mph, miles, feet below 1 mile; heights in feet below 5 miles). Spreads convert by ×1.8 only. Mars Pa stays Pa, with psi in the detail line. Gravity shows m/s² and % of Earth's.
+- More > Settings: Units: US / Metric, stored as `drift.units` in localStorage.
+- Station hotspot notes moved to `src/modes/station/spots.js`.
+- Tests: `src/lib/units.test.js` (formatters + a scan that fails on hard-coded °C / km / m/s / km/h / Pa in .jsx files).
+
 ## 2026-12-18 — Dock gap on iPhone (v0.2.0)
 - Installed app: the layout viewport is 62pt short of the 956pt screen and env(safe-area-inset-*) can read 0, so the fixed dock stopped above the home bar with dark space under it and the title sat under the status bar. Now: `--app-h` from screen.height, safe-area fallbacks, all full-screen boxes `top:0; height: var(--app-h)`.
 - Now screen added the bottom inset twice (scroll padding + box ending at the dock); removed.

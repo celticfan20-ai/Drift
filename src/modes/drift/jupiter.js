@@ -61,7 +61,8 @@ export function atmosphereAt(alt) {
   const windMph = 230 + f * 170
   const tempC = tempK - 273.15
   const tempF = tempC * 1.8 + 32
-  return { pressureBar, tempK, tempC, tempF, windMph }
+  const windMs = windMph / 2.2369363
+  return { pressureBar, tempK, tempC, tempF, windMph, windMs }
 }
 
 // Sun bookkeeping. sunDeg decreases with time; 0..180 = above horizon.

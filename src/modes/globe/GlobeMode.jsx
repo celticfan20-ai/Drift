@@ -13,6 +13,7 @@ import { ConditionsCard, ConditionsStrip, marsKeyFor } from '../../ui/Conditions
 import { navigate } from '../../lib/router.js'
 import { now } from '../../lib/astro/index.js'
 import { jovianEvents, MOONS } from '../../lib/astro/jovian.js'
+import { formatDistance, gravityText, L, useUnits } from '../../lib/units.js'
 import './globe.css'
 
 const IconPlay = ({ stop, ...p }) => <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" {...p}>{stop ? <rect x="7" y="7" width="10" height="10" rx="1.5" /> : <path d="M8.5 6.5v11l9-5.5z" />}</svg>
@@ -28,11 +29,7 @@ const DISC = {
   saturn: 'radial-gradient(circle at 35% 30%, #f5e6b8, #cfae6d 60%, #75592b)',
 }
 
-function fmtKm(km) {
-  if (km >= 100) return `${Math.round(km).toLocaleString('en-US')} km`
-  if (km >= 10) return `${km.toFixed(0)} km`
-  return `${km.toFixed(1)} km`
-}
+const fmtKm = (km) => formatDistance(km)
 const fmtLat = (v) => `${Math.abs(v).toFixed(1)}°${v >= 0 ? 'N' : 'S'}`
 const fmtLon = (v) => `${Math.abs(v).toFixed(1)}°${v >= 0 ? 'E' : 'W'}`
 const SPEEDS = [[1, '1×'], [60, '60×'], [600, '600×'], [3600, '3600×']]
@@ -46,6 +43,7 @@ function sunInfo(world, date) {
 }
 
 export default function GlobeMode({ bodyId }) {
+  useUnits()
   const id = getWorld(bodyId) ? bodyId : 'mars'
   const world = WORLDS[id]
   const canvasRef = useRef(null)
@@ -422,7 +420,7 @@ export default function GlobeMode({ bodyId }) {
       {tour && (
         <div className="globe-caption glass" role="status">
           <div className="gc-title t-display">{tour.title}</div>
-          <p>{tour.caption}</p>
+          <p>{L(tour.caption)}</p>
         </div>
       )}
 
@@ -430,8 +428,8 @@ export default function GlobeMode({ bodyId }) {
         <div className="globe-card glass">
           <button className="gcard-x" onClick={() => setMoonCard(null)} aria-label="Close">×</button>
           <div className="gcard-title t-display">{moonCard.name}</div>
-          <p className="gcard-text">{moonCard.text}</p>
-          <div className="gcard-num">{moonCard.num}</div>
+          <p className="gcard-text">{L(moonCard.text)}</p>
+          <div className="gcard-num">{L(moonCard.num)}</div>
           <div className="gcard-meta">Position from astronomy-engine · drawn larger than true scale</div>
         </div>
       )}
@@ -440,8 +438,8 @@ export default function GlobeMode({ bodyId }) {
         <div className="globe-card glass">
           <button className="gcard-x" onClick={() => setPin(null)} aria-label="Close">×</button>
           <div className="gcard-title t-display">{pin.name}</div>
-          <p className="gcard-text">{pin.text}</p>
-          <div className="gcard-num">{pin.num}</div>
+          <p className="gcard-text">{L(pin.text)}</p>
+          <div className="gcard-num">{L(pin.num)}</div>
           <div className="gcard-meta">{fmtLat(pin.lat)}, {fmtLon(pin.lon)}</div>
           <ConditionsStrip body={id} site={cdSite} className="gcard-cd" />
           {(pin.place || pin.placeHref) && <button className="gcard-go" onClick={() => beThere(pin)}>Be there</button>}
@@ -466,7 +464,7 @@ export default function GlobeMode({ bodyId }) {
                 <h2 className="t-display">{world.name}</h2>
                 <ConditionsCard body={id} site={cdSite} />
                 <dl>
-                  {world.facts.map(([k, v]) => (<div key={k}><dt>{k}</dt><dd>{v}</dd></div>))}
+                  {world.facts.map(([k, v]) => (<div key={k}><dt>{k}</dt><dd>{L(gravityText(v))}</dd></div>))}
                   <div><dt>Sunlight takes</dt><dd>about {facts.lightMin} minutes to arrive{world.sunBody ? '' : ' (approximate)'}</dd></div>
                   {focusTime() && <div><dt>Local solar time</dt><dd>{focusTime().text} at {focusTime().where}{facts.approx ? ' (approximate: lighting here is illustrative)' : ''}</dd></div>}
                 </dl>
@@ -476,7 +474,7 @@ export default function GlobeMode({ bodyId }) {
               <>
                 <h2 className="t-display">About this globe</h2>
                 <p>{world.credit}</p>
-                {world.note && <p>{world.note}</p>}
+                {world.note && <p>{L(world.note)}</p>}
                 <p>Landmark positions are curated from the IAU planetary nomenclature and mission documents. Sun direction and the star field come from the IAU rotation elements of each world (Archinal et al.) and astronomy-engine.</p>
                 {world.jupiter && (
                   <>

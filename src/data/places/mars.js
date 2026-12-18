@@ -11,8 +11,8 @@
 //   hotspots     – u,v are fractions of the panorama image (0..1)
 
 export const MARS_FACTS = {
-  gravity: '0.38× Earth', // 3.71 m/s² vs 9.81 m/s²
-  temperature: 'Average ≈ −63 °C (−81 °F)', // NASA Mars facts: average temperature about −81 °F
+  gravityMs2: 3.71, // m/s²; shown with its share of Earth's 9.81 m/s²
+  temperatureC: -63, // planet-wide average (NASA Mars facts: about −81 °F)
   temperatureNote: 'Day to night swings are large',
 }
 

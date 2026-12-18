@@ -8,6 +8,7 @@ import { setMusicSleep, stopMusicQuiet, startMusic, getMusicState, onSoundVolume
 import { MusicButton } from '../../ui/MusicButton.jsx'
 
 import { IconButton, NightButton } from '../../ui/Chrome.jsx'
+import { formatAltitude, formatTemp, formatWind, L, useUnits } from '../../lib/units.js'
 import './drift.css'
 import { startLoop } from '../../lib/perf/power.js'
 
@@ -16,6 +17,7 @@ const SESSION_HOLD = 150 // seconds to rest at each station during the guided de
 const WIND_DOWN = 45 // seconds for sound and picture to fade to black at the end
 
 export default function DriftMode() {
+  useUnits()
   // read per visit, so debug URLs work when arriving by in-app navigation too
   const params = new URLSearchParams(window.location.search)
   const [debug] = useState(() => ({
@@ -238,10 +240,10 @@ export default function DriftMode() {
 
           {curious && atm && (
             <div className="readout">
-              <Stat label="Altitude" value={`${state.alt >= 0 ? '+' : '−'}${Math.abs(state.alt).toFixed(0)} km`} />
+              <Stat label="Altitude" value={`${state.alt >= 0 ? '+' : '−'}${formatAltitude(Math.abs(Math.round(state.alt)))}`} />
               <Stat label="Pressure" value={`${atm.pressureBar.toFixed(atm.pressureBar < 1 ? 2 : 1)} bar`} />
-              <Stat label="Temp" value={`${Math.round(atm.tempF)}°F`} sub={`${Math.round(atm.tempC)}°C`} />
-              <Stat label="Wind" value={`≈${Math.round(atm.windMph / 10) * 10} mph`} />
+              <Stat label="Temp" value={formatTemp(atm.tempC)} />
+              <Stat label="Wind" value={`≈${formatWind(atm.windMs, { sig: 2 })}`} />
               <Stat label="Gravity" value="2.5× Earth" />
               <Stat label="Sun" value={sun.label} />
               <div className="stat-sub" style={{ maxWidth: 250, lineHeight: 1.4, marginTop: 6 }}>
@@ -270,14 +272,14 @@ export default function DriftMode() {
           {caption && !card && (
             <div className="caption" key={caption.id}>
               <div className="caption-title">{caption.name}</div>
-              <div className="caption-body">{caption.caption}</div>
+              <div className="caption-body">{L(caption.caption)}</div>
             </div>
           )}
 
           {card && (
             <div className="card" onClick={() => setCard(null)}>
               <div className="card-title">{card.title}</div>
-              <div className="card-body">{card.body}</div>
+              <div className="card-body">{L(card.body)}</div>
               <div className="card-close">Tap to close</div>
             </div>
           )}

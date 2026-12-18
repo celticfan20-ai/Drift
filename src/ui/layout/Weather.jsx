@@ -7,6 +7,7 @@ import { ConditionsCard, TagChip, useConditions, useRoverLatest } from '../Condi
 import { IconChevron } from '../Icons.jsx'
 import { NightButton } from '../Chrome.jsx'
 import Screen from './Screen.jsx'
+import { L, readingText, useUnits } from '../../lib/units.js'
 import { Sheet } from './Sheet.jsx'
 
 // The Weather screen: Mars at Jezero first (real rover data when fresh), then every other world as one number plus its tag.
@@ -20,10 +21,11 @@ const OTHERS = [
   { body: 'io', name: 'Io', key: 'temp', site: { lat: 0, lon: 0, altKm: 0, label: 'Surface' } },
   { body: 'europa', name: 'Europa', key: 'temp', site: { lat: 0, lon: 0, altKm: 0, label: 'Surface' } },
 ]
-const fmt = (r) => `${r.display}${r.unit ? (r.unit === '°' ? '' : ' ') + r.unit : ''}`
+const fmt = (r) => readingText(r)
 
 export default function Weather() {
   const [open, setOpen] = useState(null)
+  useUnits()
   const rv = useRoverLatest('perseverance')
   const nowMs = Date.now()
   const merge = useMemo(() => (rv && !isStale(rv, nowMs) ? (base) => mergeRoverReadings(base, rv, nowMs) : null), [rv]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -44,7 +46,7 @@ export default function Weather() {
       </div>
       <div className="wx-chips" role="group" aria-label="Dust and season">
         {dust && <span className="wx-chip t-mono"><b>Dust</b> {fmt(dust)} <TagChip tag={dust.tag} /></span>}
-        {season && <span className="wx-chip t-mono"><b>Season</b> {season.display}{season.note ? ` · ${season.note}` : ''} <TagChip tag={season.tag} /></span>}
+        {season && <span className="wx-chip t-mono"><b>Season</b> {season.display}{season.note ? ` · ${L(season.note)}` : ''} <TagChip tag={season.tag} /></span>}
       </div>
       <h2 className="wx-h t-display">Other worlds</h2>
       <ul className="wx-list">

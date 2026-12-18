@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { IconBack, IconRecenter } from '../../ui/Icons.jsx'
+import { formatAltitude } from '../../lib/units.js'
 import { IconButton } from '../../ui/Chrome.jsx'
 import { navigate } from '../../lib/router.js'
 import { JupiterLab } from './JupiterLab.js'
@@ -50,7 +51,7 @@ export default function LabMode() {
         <div className="lab-perf">
           {stats.frameMs.toFixed(1)} ms · {(1000 / stats.frameMs).toFixed(0)} fps<br />
           tier {stats.level} · pr {stats.pixelRatio.toFixed(2)} · clouds ×{stats.cloudScale}<br />
-          cpu {stats.cpuMs.toFixed(1)} ms · sun {stats.sunDeg.toFixed(0)}° · alt {stats.alt} km<br />
+          cpu {stats.cpuMs.toFixed(1)} ms · sun {stats.sunDeg.toFixed(0)}° · alt {stats.alt != null ? formatAltitude(stats.alt) : '–'}<br />
           {status}
         </div>
       )}

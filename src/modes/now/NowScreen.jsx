@@ -10,15 +10,15 @@ import { IconChevron } from '../../ui/Icons.jsx'
 import { NightButton } from '../../ui/Chrome.jsx'
 import { MusicButton } from '../../ui/MusicButton.jsx'
 
+import { distanceParts, formatDistance, L, useUnits } from '../../lib/units.js'
 import './now.css'
 
 const nf0 = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
 
-function millions(km) {
-  return `${nf0.format(Math.round(km / 1e6))} million km`
-}
-function billions(km) {
-  return `${(km / 1e9).toFixed(1)} billion km`
+/** A big distance split into the number and its unit words, for "<big>444</big> million miles". */
+function Big({ km }) {
+  const [v, u] = distanceParts(km)
+  return <>{v}<span className="unit"> {u}</span></>
 }
 
 function useClock(ms) {
@@ -52,6 +52,7 @@ function Card({ children, why, label, accent, i = 0, globe }) {
 }
 
 export default function NowScreen() {
+  useUnits()
   const fast = useClock(1000) // Mars clock ticks
   const slow = useClock(60000) // distances refresh each minute
   const [loc, setLoc] = useState(DEFAULT_LOCATION)
@@ -118,9 +119,9 @@ export default function NowScreen() {
 
         <Card
           label="Jupiter" accent="jupiter" i={3} globe="jupiter"
-          why={`Light travels about 300,000 km every second, so you always see Jupiter as it was a little while ago. Its distance from us swings between roughly 590 and 970 million km as the two planets circle the Sun at different speeds.`}
+          why={`Light travels about ${formatDistance(299792, { sig: 3 })} every second, so you always see Jupiter as it was a little while ago. Its distance from us swings between roughly ${formatDistance(590e6, { sig: 2 })} and ${formatDistance(970e6, { sig: 2 })} as the two planets circle the Sun at different speeds.`}
         >
-          <div className="now-big t-mono">{nf0.format(Math.round(jup.d.km / 1e6))}<span className="unit"> million km</span></div>
+          <div className="now-big t-mono"><Big km={jup.d.km} /></div>
           <p className="now-line">away · its light left {formatDuration(jup.t.seconds)} ago</p>
         </Card>
 
@@ -128,9 +129,9 @@ export default function NowScreen() {
           label="Voyager 1" accent="saturn" i={4}
           why="Voyager 1 launched in 1977 and entered interstellar space in August 2012. On 18 November 2026 NASA reported it reached one light-day from Earth. Shown as an estimate (≈) projected from NASA and JPL's published distances."
         >
-          <div className="now-big t-mono">≈ {(v1.km / 1e9).toFixed(1)}<span className="unit"> billion km</span></div>
+          <div className="now-big t-mono">≈ <Big km={v1.km} /></div>
           <p className="now-line">from Earth · a radio signal takes ≈ {Math.round(v1.lightTime.hours)} hours</p>
-          <p className="now-sub">Voyager 2 is ≈ {billions(v2.km)} away · ≈ {Math.round(v2.lightTime.hours)} hours</p>
+          <p className="now-sub">Voyager 2 is ≈ {formatDistance(v2.km)} away · ≈ {Math.round(v2.lightTime.hours)} hours</p>
         </Card>
 
         <Card
@@ -142,7 +143,7 @@ export default function NowScreen() {
               <SkyHint planets={sky.planets} />
               <ul className="now-planets">
                 {sky.planets.slice(0, 4).map((p) => (
-                  <li key={p.name}>{p.text}</li>
+                  <li key={p.name}>{L(p.text)}</li>
                 ))}
               </ul>
             </div>

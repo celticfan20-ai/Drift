@@ -4,6 +4,7 @@ import { setNightPref, setNightStrength, useNight } from '../theme.jsx'
 import { setPowerMode, usePowerMode } from '../../lib/perf/power.js'
 import { buildLabel, checkForUpdate, reloadNow, useUpdate } from '../../lib/version.js'
 import { Sheet } from './Sheet.jsx'
+import { setUnits, useUnits, UNIT_LABELS } from '../../lib/units.js'
 
 
 function BuildRow() {
@@ -21,6 +22,7 @@ function BuildRow() {
 export default function MoreSheet({ open, onClose }) {
   const night = useNight()
   const power = usePowerMode()
+  const units = useUnits()
   const go = (p) => { onClose(); navigate(p) }
   return (
     <Sheet open={open} onClose={onClose} title="More">
@@ -35,6 +37,12 @@ export default function MoreSheet({ open, onClose }) {
         <span><b>Frame rate</b><small>{power === 'saver' ? 'Battery saver: 20 fps, lighter clouds' : power === 'low' ? 'Low: 24 fps, a little less sharp, much cooler' : power === '60' ? 'Smooth 60: best when plugged in' : '30 fps: looks the same, runs cooler'}</small></span>
         <div className="seg" role="group" aria-label="Frame rate">
           {[['saver', 'Saver'], ['low', 'Low'], ['30', '30'], ['60', '60']].map(([k, l]) => <button key={k} className={power === k ? 'on' : ''} onClick={() => setPowerMode(k)}>{l}</button>)}
+        </div>
+      </div>
+      <div className="m-row">
+        <span><b>Units</b><small>{UNIT_LABELS[units]}</small></span>
+        <div className="seg" role="group" aria-label="Units">
+          {[['us', 'US'], ['metric', 'Metric']].map(([k, l]) => <button key={k} className={units === k ? 'on' : ''} onClick={() => setUnits(k)}>{l}</button>)}
         </div>
       </div>
       <label className="m-row">

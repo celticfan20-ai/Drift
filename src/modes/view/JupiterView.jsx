@@ -13,11 +13,11 @@ import { setMusicSleep, stopMusicQuiet, startMusic, getMusicState } from '../../
 import { MusicButton } from '../../ui/MusicButton.jsx'
 
 import { IconButton, NightButton, useIdle, SheetGrab, Section, Readout } from '../../ui/Chrome.jsx'
+import { formatAltitude, formatTemp, formatWind, L, useUnits } from '../../lib/units.js'
 import './view.css'
 import './jupiterView.css'
 import { startLoop } from '../../lib/perf/power.js'
 
-const nf0 = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
 const nf1 = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 })
 const userTime = (d) => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
 
@@ -31,6 +31,7 @@ function pickSize(maxTex) {
 }
 
 export default function JupiterView() {
+  useUnits()
   const canvasRef = useRef(null)
   const viewerRef = useRef(null)
   const flashRefs = useRef([])
@@ -178,7 +179,7 @@ export default function JupiterView() {
       {card && (
         <div className="v-card glass" onClick={() => setCard(null)}>
           <div className="v-card-title t-display">{card.title}</div>
-          <div className="v-card-body">{card.note}</div>
+          <div className="v-card-body">{L(card.note)}</div>
         </div>
       )}
 
@@ -187,11 +188,11 @@ export default function JupiterView() {
         {sheet === 'open' && (
           <div className="v-body">
             <Section title="Here">
-              <Readout label="Altitude" tag="TYPICAL" sub={place.station.caption}>
-                <span className="t-mono">≈ {alt}<span className="unit"> km</span></span> above the 1-bar level
+              <Readout label="Altitude" tag="TYPICAL" sub={L(place.station.caption)}>
+                <span className="t-mono">≈ {formatAltitude(alt)}</span> above the 1-bar level
               </Readout>
               <Readout label="Air" tag="TYPICAL" sub="A Galileo-probe-like profile, not a live reading from this spot.">
-                <span className="t-mono">{nf1.format(atm.pressureBar)}<span className="unit"> bar</span> · {nf0.format(atm.tempC)}<span className="unit"> °C</span> · {nf0.format(atm.windMph)}<span className="unit"> mph</span></span>
+                <span className="t-mono">{nf1.format(atm.pressureBar)}<span className="unit"> bar</span> · {formatTemp(atm.tempC)} · {formatWind(atm.windMs)}</span>
               </Readout>
             </Section>
 
@@ -209,7 +210,7 @@ export default function JupiterView() {
             </Section>
 
             <Section title="Why it looks like this">
-              <p>{place.about}</p>
+              <p>{L(place.about)}</p>
               <p className="v-small">{place.credit}</p>
               <p className="v-small">Lightning flashes and thunder are added live on top of the still image. Live values come from the real Jupiter rotation and Sun position; typical values are long-term averages.</p>
               <button className="v-chip" onClick={() => navigate('/drift')}>Try the real-time version (Drift)</button>

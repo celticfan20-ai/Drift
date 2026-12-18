@@ -10,6 +10,8 @@ import { useSound, SoundHint } from '../../audio/useSound.jsx'
 import { setMusicSleep, stopMusicQuiet } from '../../lib/audio/musicStore.js'
 import { StationScene } from './StationScene.js'
 import { STATION_SITES, DEFAULT_SITE } from './sites.js'
+import { SPOTS } from './spots.js'
+import { formatAltitude, formatDistance, formatTemp, formatWind, L, useUnits } from '../../lib/units.js'
 import { lstLabel, lightWord, nextSunEclipse, atmosphereAt, zonalWind, lightVsEarth, earthDist, sunDistKm } from '../../lib/astro/station.js'
 import { MOONS } from '../../lib/astro/jovian.js'
 import './station.css'
@@ -28,15 +30,9 @@ const dur = (ms) => {
 }
 const userTime = (d) => d.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
 
-const SPOTS = {
-  sun: { title: 'The Sun', note: 'From here the Sun is a hundredth of a degree wide… no: about a tenth of a degree, a fifth the width it has over Earth. Sunlight is 1/27 as strong, yet the sky stays bright because your eyes adapt. Shadows are crisp because the Sun is so small.' },
-  moon: { title: 'A Galilean moon', note: 'The four big moons hang in the sky as real discs, in their true places and phases. Io, the nearest, looks about six times wider than the Sun. When one slides in front of the Sun, the clouds dim.' },
-  towers: { title: 'Cloud towers', note: 'Pop-up towers of ammonia ice rise tens of kilometres above the deck. Juno images show them about 50 km across, casting shadows on the layers below, and they are linked to the shallow lightning that Juno discovered.' },
-  deck: { title: 'The deck below', note: 'Through gaps you see a darker, browner layer far below. Light from the Sun picks out the cloud shadows on it. This is the deep deck of ammonium hydrosulfide and water clouds, hidden from the Sun most of the time.' },
-  sky: { title: 'The sky above', note: 'The sky is a pale, dim blue: hydrogen and helium scatter blue light just as air does on Earth, but there is only about half as much gas above you, so the blue is thin. High, thin haze tints it tan and pink.' },
-}
 
 export default function StationMode({ siteId = DEFAULT_SITE }) {
+  useUnits()
   const site = STATION_SITES[siteId]?.ready ? STATION_SITES[siteId] : STATION_SITES[DEFAULT_SITE]
   const cdSite = useMemo(() => ({ lat: site.lat, lon: site.lonE, altKm: site.altKm, label: site.short }), [site])
   const q = useMemo(() => new URLSearchParams(window.location.search), [])
@@ -160,7 +156,7 @@ export default function StationMode({ siteId = DEFAULT_SITE }) {
       {card && (
         <div className="v-card glass" onClick={() => setCard(null)}>
           <div className="v-card-title t-display">{card.title}</div>
-          <div className="v-card-body">{card.note}</div>
+          <div className="v-card-body">{L(card.note)}</div>
         </div>
       )}
 
@@ -174,15 +170,15 @@ export default function StationMode({ siteId = DEFAULT_SITE }) {
           <div className="v-body">
             <ConditionsCard body="jupiter" site={cdSite} />
             <Section title="Here">
-              <Readout label="Place" tag="TYPICAL" sub={site.blurb}>{site.name} · {nf1.format(site.lat)}°N</Readout>
+              <Readout label="Place" tag="TYPICAL" sub={L(site.blurb)}>{site.name} · {nf1.format(site.lat)}°N</Readout>
               <Readout label="Height" tag="ESTIMATED" sub="You hover a few kilometres above the ammonia cloud tops. Jupiter has no ground, so heights count up from where the pressure is 1 bar.">
-                <span className="t-mono">+{nf0.format(site.altKm)}<span className="unit"> km</span></span> above the 1-bar level
+                <span className="t-mono">+{formatAltitude(site.altKm)}</span> above the 1-bar level
               </Readout>
               <Readout label="Air" tag="TYPICAL" sub="A Galileo-probe-like profile, not a live reading from this spot.">
-                <span className="t-mono">{nf2.format(atm.pressureBar)}<span className="unit"> bar</span> · {nf0.format(atm.tempK - 273.15)}<span className="unit"> °C</span></span>
+                <span className="t-mono">{nf2.format(atm.pressureBar)}<span className="unit"> bar</span> · {formatTemp(atm.tempK - 273.15)}</span>
               </Readout>
               <Readout label="Wind" tag="TYPICAL" sub="Eastward wind at this latitude from the Cassini, Voyager and Hubble cloud-tracking profile, relative to Jupiter's rotation. You drift with the air, so you feel none of it; only the shear between layers moves the clouds past you.">
-                <span className="t-mono">≈ {nf0.format(wind)}<span className="unit"> m/s</span></span> east (≈ {nf0.format(wind * 2.237)} mph)
+                <span className="t-mono">≈ {formatWind(wind)}</span> east
               </Readout>
             </Section>
             <Section title="Sky now">
@@ -195,8 +191,8 @@ export default function StationMode({ siteId = DEFAULT_SITE }) {
               <Readout label="Light level" tag="LIVE" sub="Inverse-square: Jupiter is about 5.2 times farther from the Sun than Earth.">
                 1/{nf1.format(1 / lightVsEarth(d))} of Earth&rsquo;s sunlight
               </Readout>
-              <Readout label="Earth" tag="LIVE" sub={`${nf0.format(ed.km / 1e6 * 1000) / 1000} million km: its light takes ${nf0.format(ed.lightMin)} minutes to arrive.`}>
-                <span className="t-mono">{nf1.format(ed.km / 1e6)}<span className="unit"> million km</span></span> · {nf0.format(ed.lightMin)} light-minutes
+              <Readout label="Earth" tag="LIVE" sub={`${formatDistance(ed.km)}: its light takes ${nf0.format(ed.lightMin)} minutes to arrive.`}>
+                <span className="t-mono">{formatDistance(ed.km)}</span> · {nf0.format(ed.lightMin)} light-minutes
               </Readout>
               <div className="v-list">
                 {sky.moons.map((m) => (

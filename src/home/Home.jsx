@@ -9,6 +9,7 @@ import { MARS_SITES } from '../lib/astro/mars.js'
 import { mergeRoverReadings, isStale } from '../lib/conditions/marsData.js'
 import Screen from '../ui/layout/Screen.jsx'
 import PlaceArt from './PlaceArt.jsx'
+import { readingText, useUnits } from '../lib/units.js'
 import './home.css'
 
 // Home: a title, one hero card into the Station, two Mars places, one line of weather.
@@ -42,6 +43,7 @@ function PlaceCard({ place, t }) {
 /** One line of weather: Jezero, with the tag of what we actually have (LATEST when the rover data is fresh). */
 function WeatherLine() {
   const rv = useRoverLatest('perseverance')
+  useUnits()
   const nowMs = Date.now()
   const merge = useMemo(() => (rv && !isStale(rv, nowMs) ? (base) => mergeRoverReadings(base, rv, nowMs) : null), [rv]) // eslint-disable-line react-hooks/exhaustive-deps
   const j = MARS_SITES.jezero
@@ -52,7 +54,7 @@ function WeatherLine() {
   return (
     <button className="hw" onClick={() => navigate('/weather')} aria-label="Open the weather screen">
       <span className="hw-k t-eyebrow">Weather</span>
-      <span className="hw-vals t-mono">{pick.map((r) => `${r.display}${r.unit ? (r.unit === '°' ? '' : ' ') + r.unit : ''}`).join(' · ')}</span>
+      <span className="hw-vals t-mono">{pick.map((r) => readingText(r)).join(' · ')}</span>
       <TagChip tag={tag} />
       <IconArrow />
     </button>
