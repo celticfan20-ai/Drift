@@ -2,11 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { GlobeScene } from './GlobeScene.js'
 import { WORLDS, WORLD_ORDER, getWorld } from './worlds.js'
 import { sunDirection, approxMoonSun, subSolar, localSolarHours, angDist } from './geo.js'
-import { IconBack, IconInfo, IconSound } from '../../ui/Icons.jsx'
+import { IconMore, IconSound } from '../../ui/Icons.jsx'
 import { MusicButton } from '../../ui/MusicButton.jsx'
 
 import { useSound } from '../../audio/useSound.jsx'
 import { IconButton } from '../../ui/Chrome.jsx'
+import TopBar from '../../ui/layout/TopBar.jsx'
+import { Sheet } from '../../ui/layout/Sheet.jsx'
 import { ConditionsCard, ConditionsStrip, marsKeyFor } from '../../ui/ConditionsCard.jsx'
 import { navigate } from '../../lib/router.js'
 import { now } from '../../lib/astro/index.js'
@@ -60,6 +62,7 @@ export default function GlobeMode({ bodyId }) {
   const [canDive, setCanDive] = useState(false)
   const diveRef = useRef(false)
   const [search, setSearch] = useState(null)
+  const [actions, setActions] = useState(false)
   const [tour, setTour] = useState(null) // { caption, title }
   const [facts, setFacts] = useState(null)
   const [ui, setUi] = useState(true)
@@ -361,20 +364,12 @@ export default function GlobeMode({ bodyId }) {
       )}
 
       <header className="globe-top">
-        <div className="globe-title">
-          <div className="t-eyebrow">Globe</div>
-          <h1 className="globe-name">{world.name}</h1>
-          <div className="globe-hud" ref={hudRef} />
-        </div>
-        <div className="globe-buttons">
-          <IconButton label="Back" onClick={() => navigate('/')}><IconBack /></IconButton>
-          <IconButton label="Search landmarks" on={search !== null} onClick={() => setSearch(search === null ? '' : null)}><IconSearch /></IconButton>
-          <IconButton label={tour ? 'Stop tour' : 'Start tour'} on={!!tour} onClick={startTour}><IconPlay stop={!!tour} /></IconButton>
-          <IconButton label="Facts" onClick={openFacts}><IconFacts /></IconButton>
-          <IconButton label="North up" onClick={() => sceneRef.current?.northUp()}><IconCompass /></IconButton>
-          <MusicButton />
-          <IconButton label="About and credits" onClick={() => setSheet('about')}><IconInfo /></IconButton>
-        </div>
+        <TopBar onBack={() => navigate('/')} right={<IconButton label="Globe options" on={actions} onClick={() => setActions(true)}><IconMore /></IconButton>}>
+          <div className="globe-title">
+            <h1 className="globe-name tb-title t-display">{world.name}</h1>
+            <div className="globe-hud" ref={hudRef} />
+          </div>
+        </TopBar>
         {search !== null && (
           <div className="globe-search glass">
             <input autoFocus value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search landmarks on any world" aria-label="Search landmarks" />
@@ -389,33 +384,39 @@ export default function GlobeMode({ bodyId }) {
         {noteChip && <div className="globe-note glass">{noteChip}</div>}
       </header>
 
-      {id === 'mars' && snd.supported && !pin && (
-        <div className="globe-snd"><IconButton label="Wind sound" on={snd.on} onClick={snd.toggle}><IconSound off={!snd.on} /></IconButton></div>
-      )}
+      <Sheet open={actions} onClose={() => setActions(false)} title={world.name}>
+        <div className="m-row"><span><b>Search landmarks</b><small>On any world</small></span><button className="seg-btn" onClick={() => { setActions(false); setSearch('') }}>Search</button></div>
+        <div className="m-row"><span><b>Guided tour</b></span><button className="seg-btn" onClick={() => { setActions(false); startTour() }}>{tour ? 'Stop' : 'Start'}</button></div>
+        <div className="m-row"><span><b>Facts and conditions</b></span><button className="seg-btn" onClick={() => { setActions(false); openFacts() }}>Open</button></div>
+        <div className="m-row"><span><b>North up</b></span><button className="seg-btn" onClick={() => { setActions(false); sceneRef.current?.northUp() }}>Reset</button></div>
+        <div className="m-row"><span><b>Music</b></span><MusicButton /></div>
+        <div className="m-row"><span><b>About and credits</b></span><button className="seg-btn" onClick={() => { setActions(false); setSheet('about') }}>Open</button></div>
+        {canDive && (<>
+          <div className="m-row"><span><b>Float</b><small>Live Drift, inside the clouds</small></span><button className="seg-btn" onClick={() => { setActions(false); dive() }}>Go</button></div>
+          <div className="m-row"><span><b>Station</b><small>One fixed spot, real Sun and moons</small></span><button className="seg-btn" onClick={() => navigate('/station/jupiter')}>Go</button></div>
+        </>)}
+      </Sheet>
 
-      {world.jupiter && !pin && !tour && !moonCard && (
-        <div className="globe-live glass" role="group" aria-label="Live rotation">
-          <div className="gl-row">
-            <button className={`gl-toggle ${live ? 'on' : ''}`} onClick={toggleLive} aria-pressed={live}><span className="gl-dot" />{live ? 'Live' : 'Paused'}</button>
-            {live && SPEEDS.map(([v, l]) => (<button key={v} className={`gl-speed ${speed === v ? 'on' : ''}`} onClick={() => pickSpeed(v)} aria-pressed={speed === v}>{l}</button>))}
-          </div>
-          {live && <div className="gl-row gl-row2"><div className="gl-time t-mono" ref={clockRef} /><button className={`gl-earth ${tele ? 'on' : ''}`} onClick={() => sceneRef.current?.earthView()} aria-pressed={tele}>Earth view</button></div>}
-          {live && <button className="gl-event" ref={evRef} onClick={jumpToEvent} />}
+      {!pin && !tour && !moonCard && (world.jupiter || world.dem || (id === 'mars' && snd.supported)) && (
+        <div className="globe-ctl glass" role="group" aria-label="Globe controls">
+          {world.jupiter && (
+            <div className="globe-live" role="group" aria-label="Live rotation">
+              <div className="gl-row">
+                <button className={`gl-toggle ${live ? 'on' : ''}`} onClick={toggleLive} aria-pressed={live}><span className="gl-dot" />{live ? 'Live' : 'Paused'}</button>
+                {live && SPEEDS.map(([v, l]) => (<button key={v} className={`gl-speed ${speed === v ? 'on' : ''}`} onClick={() => pickSpeed(v)} aria-pressed={speed === v}>{l}</button>))}
+              </div>
+              {live && <div className="gl-row gl-row2"><div className="gl-time t-mono" ref={clockRef} /><button className={`gl-earth ${tele ? 'on' : ''}`} onClick={() => sceneRef.current?.earthView()} aria-pressed={tele}>Earth view</button></div>}
+              {live && <button className="gl-event" ref={evRef} onClick={jumpToEvent} />}
+            </div>
+          )}
+          {world.dem && (
+            <label className="globe-exag">
+              <span>Relief ×{exag.toFixed(1)}</span>
+              <input type="range" min="1" max="5" step="0.5" value={exag} onChange={(e) => setExag(+e.target.value)} aria-label="Relief exaggeration" />
+            </label>
+          )}
+          {id === 'mars' && snd.supported && <IconButton label="Wind sound" on={snd.on} onClick={snd.toggle}><IconSound off={!snd.on} /></IconButton>}
         </div>
-      )}
-
-      {canDive && !pin && !tour && (
-        <div className="globe-dive glass globe-dive-2" role="group" aria-label="Dive into Jupiter">
-          <button onClick={dive}>Float<span>live Drift, inside the clouds</span></button>
-          <button onClick={() => navigate('/station/jupiter')}>Station<span>one fixed spot, real Sun and moons</span></button>
-        </div>
-      )}
-
-      {world.dem && !pin && !tour && (
-        <label className="globe-exag glass">
-          <span>Relief ×{exag.toFixed(1)}</span>
-          <input type="range" min="1" max="5" step="0.5" value={exag} onChange={(e) => setExag(+e.target.value)} aria-label="Relief exaggeration" />
-        </label>
       )}
 
       {tour && (

@@ -9,10 +9,12 @@ import { planetsFromSite, moonsFromSite } from '../../lib/astro/skyobjects.js'
 import { nextQuickEvents, nextSlowEvents } from '../../lib/astro/events.js'
 import { describeObject } from '../../lib/astro/objectinfo.js'
 import { SkyViewer } from './SkyViewer.js'
-import { IconBack, IconInfo, IconRecenter, IconSound } from '../../ui/Icons.jsx'
+import { IconInfo, IconMore, IconRecenter, IconSound } from '../../ui/Icons.jsx'
+import TopBar from '../../ui/layout/TopBar.jsx'
+import { Sheet, PeekSheet } from '../../ui/layout/Sheet.jsx'
 import { setMusicSleep, stopMusicQuiet, startMusic, getMusicState } from '../../lib/audio/musicStore.js'
 import { MusicButton } from '../../ui/MusicButton.jsx'
-import { ConditionsCard, useRoverLatest } from '../../ui/ConditionsCard.jsx'
+import { ConditionsCard, ConditionsStrip, useRoverLatest } from '../../ui/ConditionsCard.jsx'
 import { roverForSite, roverSkyInput } from '../../lib/conditions/marsData.js'
 import { MARS_SITES } from '../../lib/astro/mars.js'
 import { marsSkyClimate } from '../../lib/conditions/mars.js'
@@ -20,7 +22,7 @@ import { marsSkyClimate } from '../../lib/conditions/mars.js'
 import { useSound, SoundHint } from '../../audio/useSound.jsx'
 import { useSleepTimer, SleepVeil, SleepButton, SleepSheet } from '../../audio/sleep.jsx'
 import { listenerFromLook } from '../../audio/synth.js'
-import { IconButton, NightButton, useIdle, SheetGrab, Section, Readout } from '../../ui/Chrome.jsx'
+import { IconButton, NightButton, useIdle, Section, Readout } from '../../ui/Chrome.jsx'
 import './view.css'
 import { startLoop } from '../../lib/perf/power.js'
 
@@ -49,7 +51,8 @@ export default function ViewMode({ placeId }) {
   const pinRefs = useRef({})
   const [offset, setOff] = useState(0)
   const [, tick] = useState(0)
-  const [sheet, setSheet] = useState('closed') // closed | open
+  const [sheet, setSheet] = useState('closed') // closed | open (peek | half)
+  const [actions, setActions] = useState(false)
     const [curious, setCurious] = useState(false)
   const [tiltOn, setTiltOn] = useState(false)
   const [card, setCard] = useState(null)
@@ -214,22 +217,19 @@ export default function ViewMode({ placeId }) {
         </button>
       ))}
 
-      <div className="v-top">
-        <div className="v-bar">
-          <IconButton label="Home" onClick={() => navigate('/')}><IconBack /></IconButton>
-          <div className="v-buttons">
-            <IconButton label="Show what to look for" on={curious} onClick={() => setCurious(!curious)}><IconInfo /></IconButton>
-            <IconButton label="Tilt to look" on={tiltOn} onClick={toggleTilt}><IconRecenter /></IconButton>
-            {snd.supported && <IconButton label={snd.on ? 'Sound off' : 'Sound on'} on={snd.on} onClick={snd.toggle}><IconSound off={!snd.on} /></IconButton>}
-            <MusicButton />
-            <SleepButton on={sleep.active} onClick={() => setSleepOpen(!sleepOpen)} />
-            <NightButton />
-          </div>
-        </div>
-        <h1 className="v-place t-display">{place.name}</h1>
-        <div className="v-time t-mono">{lm.text12} <span className="v-dot">·</span> {sun.state}</div>
+      <TopBar onBack={() => navigate('/')} right={<IconButton label="Options" on={actions} onClick={() => setActions(true)}><IconMore /></IconButton>}>
+        <h1 className="tb-title t-display">{place.name}</h1>
+        <div className="tb-sub t-mono">{lm.text12} <span className="v-dot">·</span> {sun.state}</div>
         {transit && <div className="v-event glass">{transit.name} is crossing the Sun <span className="v-event-tag t-mono">MODELLED</span></div>}
-      </div>
+      </TopBar>
+      <Sheet open={actions} onClose={() => setActions(false)} title={place.name}>
+        <div className="m-row"><span><b>What to look for</b><small>Labels on the Sun, Earth and landmarks</small></span><button className="seg-btn" onClick={() => { setCurious(!curious); setActions(false) }}>{curious ? 'Hide' : 'Show'}</button></div>
+        <div className="m-row"><span><b>Tilt to look</b><small>Move the phone to look around</small></span><button className="seg-btn" onClick={() => { toggleTilt(); setActions(false) }}>{tiltOn ? 'Turn off' : 'Turn on'}</button></div>
+        {snd.supported && <div className="m-row"><span><b>Sound</b></span><IconButton label={snd.on ? 'Sound off' : 'Sound on'} on={snd.on} onClick={snd.toggle}><IconSound off={!snd.on} /></IconButton></div>}
+        <div className="m-row"><span><b>Music</b></span><MusicButton /></div>
+        <div className="m-row"><span><b>Sleep timer</b></span><SleepButton on={sleep.active} onClick={() => { setActions(false); setSleepOpen(true) }} /></div>
+        <div className="m-row"><span><b>Night mode</b></span><NightButton /></div>
+      </Sheet>
 
       <SoundHint show={snd.hint && !snd.on && !card && sheet !== 'open'} onTap={snd.start} />
       <SleepSheet open={sleepOpen} onClose={() => setSleepOpen(false)} timer={sleep} />
@@ -255,17 +255,16 @@ export default function ViewMode({ placeId }) {
         </div>
       )}
 
-      <div className={`v-sheet glass ${sheet}`}>
-        <SheetGrab open={sheet === 'open'} setOpen={(o) => setSheet(o ? 'open' : 'closed')} />
-
+      <PeekSheet state={sheet === 'open' ? 'half' : 'peek'} setState={(st) => setSheet(st === 'peek' ? 'closed' : 'open')} label="Conditions"
+        peek={<>
+        <ConditionsStrip body="mars" site={{ key: place.site, lat: MARS_SITES[place.site].lat, lon: MARS_SITES[place.site].lonEast, label: place.name }} className="st-cd" />
         <div className="v-scrub">
           <input type="range" min={-100} max={100} step={1} value={sliderVal} onChange={(e) => setOff((Number(e.target.value) / 100) * DAY_MS)} aria-label="Scrub time within one local day" />
           <div className="v-scrub-row t-mono">
             <span>{live ? (isOverridden() ? 'Test time' : 'Live') : `${userTime(moment)} your time · ${lm.text12} Mars`}</span>
             {!live && <button className="v-chip" onClick={() => setOff(0)}>Back to live</button>}
           </div>
-        </div>
-
+        </div></>}>
         {sheet === 'open' && (
           <div className="v-body">
             <ConditionsCard body="mars" site={{ key: place.site, lat: MARS_SITES[place.site].lat, lon: MARS_SITES[place.site].lonEast, label: place.name }} date={live ? undefined : moment} />
@@ -320,7 +319,7 @@ export default function ViewMode({ placeId }) {
             </Section>
           </div>
         )}
-      </div>
+      </PeekSheet>
     </div>
   )
 }

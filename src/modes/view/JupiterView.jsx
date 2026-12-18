@@ -6,7 +6,9 @@ import { useSound, SoundHint } from '../../audio/useSound.jsx'
 import { useSleepTimer, SleepVeil, SleepButton, SleepSheet } from '../../audio/sleep.jsx'
 import { now as astroNow, sunAtSite, sunEvents, formatSolar12, sunWords } from '../../lib/astro/index.js'
 import { PanoramaViewer } from './PanoramaViewer.js'
-import { IconBack, IconInfo, IconSound, IconRecenter } from '../../ui/Icons.jsx'
+import { IconMore, IconSound } from '../../ui/Icons.jsx'
+import TopBar from '../../ui/layout/TopBar.jsx'
+import { Sheet } from '../../ui/layout/Sheet.jsx'
 import { setMusicSleep, stopMusicQuiet, startMusic, getMusicState } from '../../lib/audio/musicStore.js'
 import { MusicButton } from '../../ui/MusicButton.jsx'
 
@@ -34,6 +36,7 @@ export default function JupiterView() {
   const flashRefs = useRef([])
   const [ready, setReady] = useState(false)
   const [failed, setFailed] = useState(false)
+  const [actions, setActions] = useState(false)
   const [sheet, setSheet] = useState('closed')
   const [curious, setCurious] = useState(false)
   const [sleepOpen, setSleepOpen] = useState(false)
@@ -155,21 +158,18 @@ export default function JupiterView() {
       {!ready && !failed && <div className="jv-loading"><span className="loading-note">Descending…</span></div>}
       {failed && <div className="jv-loading"><span className="loading-note">The image could not be loaded.</span></div>}
 
-      <div className="v-top">
-        <div className="v-bar">
-          <IconButton label="Home" onClick={() => navigate('/')}><IconBack /></IconButton>
-          <div className="v-buttons">
-            <IconButton label="Things to look for" on={curious} onClick={() => { setCurious(!curious); setSheet(curious ? 'closed' : 'open') }}><IconInfo /></IconButton>
-            <IconButton label={snd.on ? 'Sound off' : 'Sound on'} on={snd.on} onClick={snd.toggle}><IconSound off={!snd.on} /></IconButton>
-            <IconButton label="Tilt to look" on={tiltOn} onClick={toggleTilt}><IconRecenter /></IconButton>
-            <MusicButton />
-            <SleepButton on={sleep.active} onClick={() => setSleepOpen(!sleepOpen)} />
-            <NightButton />
-          </div>
-        </div>
-        <h1 className="v-place t-display">{place.name}</h1>
-        <div className="v-time t-mono">{place.line} <span className="v-dot">·</span> {sun.state}</div>
-      </div>
+      <TopBar onBack={() => navigate('/')} right={<IconButton label="Options" on={actions} onClick={() => setActions(true)}><IconMore /></IconButton>}>
+        <h1 className="tb-title t-display">{place.name}</h1>
+        <div className="tb-sub t-mono">{place.line} <span className="v-dot">·</span> {sun.state}</div>
+      </TopBar>
+      <Sheet open={actions} onClose={() => setActions(false)} title={place.name}>
+        <div className="m-row"><span><b>Things to look for</b></span><button className="seg-btn" onClick={() => { setCurious(!curious); setSheet(curious ? 'closed' : 'open'); setActions(false) }}>{curious ? 'Hide' : 'Show'}</button></div>
+        <div className="m-row"><span><b>Sound</b></span><IconButton label={snd.on ? 'Sound off' : 'Sound on'} on={snd.on} onClick={snd.toggle}><IconSound off={!snd.on} /></IconButton></div>
+        <div className="m-row"><span><b>Tilt to look</b></span><button className="seg-btn" onClick={() => { toggleTilt(); setActions(false) }}>{tiltOn ? 'Turn off' : 'Turn on'}</button></div>
+        <div className="m-row"><span><b>Music</b></span><MusicButton /></div>
+        <div className="m-row"><span><b>Sleep timer</b></span><SleepButton on={sleep.active} onClick={() => { setActions(false); setSleepOpen(true) }} /></div>
+        <div className="m-row"><span><b>Night mode</b></span><NightButton /></div>
+      </Sheet>
 
       <SoundHint show={snd.hint && !snd.on} onTap={snd.start} />
       <SleepSheet open={sleepOpen} onClose={() => setSleepOpen(false)} timer={sleep} />

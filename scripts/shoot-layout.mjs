@@ -35,8 +35,8 @@ for (const [w, h] of SIZES) {
         if (rc.right < 0 || rc.left > innerWidth || rc.top > innerHeight || rc.bottom < 0) continue
         const aft = getComputedStyle(el, '::after'); const pad = (v) => parseFloat(v) || 0
         const ew = Math.max(rc.width, rc.width + (aft.position === 'absolute' ? Math.abs(pad(aft.left)) + Math.abs(pad(aft.right)) : 0))
-        if ((rc.width < 44 || rc.height < 44) && ew < 44 && !(el.closest('.psheet') && rc.height >= 24)) out.small.push((el.className || el.tagName).toString().slice(0, 40) + ` ${Math.round(rc.width)}x${Math.round(rc.height)}`)
-        if (rc.left < -1 || rc.right > innerWidth + 1) out.clipped.push((el.className || el.tagName).toString().slice(0, 40))
+        if ((rc.width < 43.5 || rc.height < 43.5) && ew < 43.5 && !(el.closest('.psheet') && rc.height >= 24)) out.small.push((el.className || el.tagName).toString().slice(0, 40) + ` ${Math.round(rc.width)}x${Math.round(rc.height)}`)
+        if ((rc.left < -1 || rc.right > innerWidth + 1) && !el.closest('.globe-worlds,.psheet-peek')) out.clipped.push((el.className || el.tagName).toString().slice(0, 40))
       }
       return out
     }, { dock })

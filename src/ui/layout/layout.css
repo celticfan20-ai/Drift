@@ -130,3 +130,7 @@ html, body { overflow-x: hidden; max-width: 100%; }
 .psheet-peek .v-time { position: static; margin: 0; font-size: var(--fs-12); color: var(--text-2); }
 .psheet-body .v-body { padding-bottom: var(--sp-5); }
 .seg-btn { min-height: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid var(--hairline-strong); background: transparent; color: inherit; font-size: var(--fs-12); white-space: nowrap; }
+.psheet.peek { max-height: none; }
+.tb-sub { text-align: center; font-size: 11px; color: var(--text-2); text-shadow: 0 1px 8px rgba(0,0,0,.7); }
+.psheet-peek .v-scrub { position: static; padding: 0; margin: 0; }
+.psheet-peek .v-scrub input { width: 100%; }
