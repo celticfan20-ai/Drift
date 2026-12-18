@@ -188,15 +188,16 @@ export class StationScene {
     return { x: x * this.W, y: y * this.H, vis: x > -0.02 && x < 1.02 }
   }
   /** Zoom steps: the whole painting, a middle view, or filling the screen's height. Tap-tap or the Readouts chip cycles them. */
-  cycleZoom() { this.zoomStep = ((this.zoomStep ?? 2) + 1) % 3; return this.zoomStep }
+  cycleZoom() { this.zoomStep = (this.zoomStep ?? 2) === 2 ? 0 : 2; return this.zoomStep } // Fill <-> Fit (the whole picture); the middle step is still reachable with ?zoom=
   _photoFrame(t) {
     const PH = this.PH, L = this.look
     const sinEl = Math.sin(this.sky.sun.el * D2R)
     PH.uT.value = this.cloudT / (this.timeScale || 1) // real seconds (the puff look runs the clouds faster)
     PH.uAspect.value = this.W / this.H
     // the view drifts very slowly back and forth across the painting; a drag moves it too
-    // (fill mode: no camera movement, only the scene moves; the focal point, the Sun, stays anchored)
-    const auto = 0
+    // starts at the Sun and eases back and forth over about 45% of the painting (about 3 min each way)
+    this._t00 ??= t
+    const auto = 0.2 * Math.sin((t - this._t00) / 1000 * 0.035)
     // zoom: 0 = the whole painting fits the width, 1 = it fills the screen's height; eased towards the chosen step
     const asp = this.W / this.H, imgA = this.IMG.w / this.IMG.h
     const vwFill = Math.min(1, asp / imgA)

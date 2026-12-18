@@ -92,3 +92,11 @@ Battery level/charging and thermal state (Safari has no Battery or thermal API, 
 * **Texture memory budget**: amber above 60 MB estimated (`TEX_BUDGET_MB` in `plan.js`).
 * **Ready gate**: a test with `readyWhen` (the Drift lab, whose atmosphere precompute takes a while) is not measured until the scene says it is ready (up to 75 s; then it is measured anyway and flagged "never ready"). The Drift lab uses `?sun=30` so the picture is not a night-time black. It is skipped in headless CI (`skipCi`), where the software renderer blocks the page for minutes.
 * **Leak checks** now cover Drift idle, Globe Jupiter live, Globe Mars and Moon, Station day and night, Home, Now, Mars Jezero and the Conditions card.
+
+
+## Switch storm, recovery tests, layout audit (added with the black-screen fix)
+* **Switch storm** (`src/lib/perf/storm.js`): 150 random navigations between every route (Home, Drift, Station, 9 Globes, View Jezero/Gale/Jupiter, Now, Lab, Perf) at random 60-600 ms gaps, with back/forward and double taps. Afterwards it asserts: the page for the final route is showing, no error screen / loading screen, a drawn canvas, **no logged error, no uncaught error, no unhandled rejection**, **live WebGL contexts <= 1 (also sampled during the run)**, texture and geometry counts back to the baseline of the same screen visited calmly. One tap in /perf ("Switch storm") on the phone; headless: `node scripts/switch-storm.mjs [--n=150] [--skip=drift] [--seed=N]` (also runs at the end of `npm run perf:ci`, without the heavy Drift scenes that software GL cannot run).
+* **Recovery tests** (same script): a lazy chunk that 404s (stale shell after a deploy) must be retried, then the page reloaded once and still show a screen; a WebGL context that fails to create must retry and recover, and when it keeps failing must show the calm error screen whose Retry works.
+* **Errors**: the last 20 are kept in memory (`src/lib/errors.js`) and listed under "Recent errors" in /perf.
+* **Layout audit**: see docs/LAYOUT.md.
+* **Version**: every report starts with `build <sha> (<time>)`; Home > More shows `Build <sha>, <date>` with a "Check for updates" button.

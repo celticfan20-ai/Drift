@@ -6,7 +6,7 @@ import { getErrors, clearErrors } from '../errors.js'
 import { stats, memory } from '../gl/index.js'
 
 export const BODIES = ['mars', 'moon', 'venus', 'mercury', 'io', 'europa', 'titan', 'jupiter', 'saturn']
-export const ROUTES = ['/', '/drift', '/station', ...BODIES.map((b) => `/globe/${b}`), '/view/jezero', '/view/gale', '/view/jupiter', '/now', '/drift-lab', '/perf']
+export const ROUTES = ['/', '/drift', '/station', ...BODIES.map((b) => `/globe/${b}`), '/view/jezero', '/view/gale', '/view/jupiter', '/now', '/worlds', '/weather', '/drift-lab', '/perf']
 export const IPHONE_N = 150
 
 // small deterministic PRNG so a failing run can be replayed

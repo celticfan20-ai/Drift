@@ -60,8 +60,8 @@ html, body { overflow-x: hidden; max-width: 100%; }
 .m-row small, .m-link small { display: block; margin-top: 2px; font-size: var(--fs-14); color: var(--text-2); }
 .m-row input[type=range] { width: 46%; min-height: var(--tap); accent-color: var(--brand); }
 .m-stamp { margin: var(--sp-5) 0 0; font-size: var(--fs-12); color: var(--text-3); text-align: center; }
-.seg { display: flex; border: 1px solid var(--hairline-strong); border-radius: var(--r-pill); padding: 2px; flex: none; }
-.seg button { min-width: var(--tap); min-height: 40px; padding: 0 10px; border-radius: var(--r-pill); font-size: var(--fs-12); color: var(--text-2); text-transform: capitalize; }
+.seg { display: flex; border: 1px solid var(--hairline-strong); border-radius: var(--r-pill); padding: 0; flex: none; }
+.seg button { min-width: var(--tap); min-height: var(--tap); padding: 0 10px; border-radius: var(--r-pill); font-size: var(--fs-12); color: var(--text-2); text-transform: capitalize; }
 .seg button.on { background: color-mix(in srgb, var(--brand) 18%, transparent); color: var(--brand); }
 
 /* ---- peek sheet on immersive scenes: peek / half / full ---- */
@@ -134,3 +134,5 @@ html, body { overflow-x: hidden; max-width: 100%; }
 .tb-sub { text-align: center; font-size: 11px; color: var(--text-2); text-shadow: 0 1px 8px rgba(0,0,0,.7); }
 .psheet-peek .v-scrub { position: static; padding: 0; margin: 0; }
 .psheet-peek .v-scrub input { width: 100%; }
+
+.dbg-text { position: fixed; z-index: 200; left: 4px; bottom: calc(var(--safe-bottom) + 4px); margin: 0; padding: 4px 6px; font: 10px/1.35 ui-monospace, Menlo, monospace; color: #9f9; background: rgba(0,0,0,.72); border-radius: 6px; max-width: 62vw; white-space: pre-wrap; pointer-events: none; }

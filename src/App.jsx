@@ -57,6 +57,7 @@ export default function App() {
   useEffect(() => {
     installGlobalErrorLog()
     const q = new URLSearchParams(location.search)
+    if (q.has('audit') || q.has('debug')) import('./lib/perf/detectors.js').then((m) => { window.__domChecks = m.domChecks })
     if (q.has('glfail')) window.__glFail = Number(q.get('glfail')) || 1
     if (q.has('storm')) import('./lib/perf/storm.js').then((m) => m.runStorm({ n: Number(q.get('storm')) || 150, seed: Number(q.get('seed')) || 1, finalRoute: q.get('final') || '/station', routes: q.get('skip') ? m.ROUTES.filter((r) => !q.get('skip').split(',').some((k) => r.includes(k))) : m.ROUTES }))
   }, [])

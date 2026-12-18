@@ -21,11 +21,11 @@ const server = http.createServer((req, res) => {
 }).listen(port)
 const VIEWPORTS = [['375x667', 375, 667, 0], ['393x852', 393, 852, 59], ['440x956', 440, 956, 62], ['440x894-app', 440, 894, 62]]
 const SCREENS = [
-  ['home', '/'], ['home-mid', '/', 'scroll:0.5'], ['home-bottom', '/', 'scroll:1'],
-  ['drift', '/drift?autostart&sun=30'], ['station', '/station?at=2026-12-18T07:00:00Z'], ['station-readouts', '/station?at=2026-12-18T07:00:00Z', 'click:button[aria-label="Readouts"]'],
+  ['home', '/'], ['home-more', '/', 'click:.dock-tab:last-child'], ['worlds', '/worlds'], ['now', '/now'], ['now-bottom', '/now', 'scroll:1'], ['weather', '/weather'], ['weather-sheet', '/weather', 'click:.wx-row'],
+  ['drift', '/drift?autostart&sun=30'], ['station', '/station?at=2026-12-18T07:00:00Z'], ['station-sheet', '/station?at=2026-12-18T07:00:00Z', 'click:.psheet-handle'],
   ['globe-mars', '/globe/mars'], ['globe-jupiter', '/globe/jupiter'], ['globe-saturn', '/globe/saturn'], ['globe-moon', '/globe/moon'], ['globe-titan', '/globe/titan'],
   ['view-jezero', '/view/jezero'], ['view-gale', '/view/gale'], ['view-jupiter', '/view/jupiter'],
-  ['now', '/now'], ['perf', '/perf'], ['style', '/style'],
+  ['perf', '/perf'], ['style', '/style'],
 ]
 const launchArgs = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-webgl', '--ignore-gpu-blocklist', '--no-sandbox']
 let browser
