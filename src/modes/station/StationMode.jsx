@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { navigate } from '../../lib/router.js'
-import { IconBack, IconInfo, IconSound } from '../../ui/Icons.jsx'
+import { IconBack, IconInfo, IconList, IconSound } from '../../ui/Icons.jsx'
 import { IconButton, NightButton, useIdle, SheetGrab, Section, Readout } from '../../ui/Chrome.jsx'
 import { MusicButton } from '../../ui/MusicButton.jsx'
 import { useSleepTimer, SleepVeil, SleepButton, SleepSheet } from '../../audio/sleep.jsx'
@@ -139,6 +139,7 @@ export default function StationMode({ siteId = DEFAULT_SITE }) {
         <div className="v-bar">
           <IconButton label="Home" onClick={() => navigate('/')}><IconBack /></IconButton>
           <div className="v-buttons">
+            <IconButton label="Readouts" on={sheet === 'open'} onClick={() => setSheet(sheet === 'open' ? 'closed' : 'open')}><IconList /></IconButton>
             <IconButton label="Things to look for" on={curious} onClick={() => { setCurious(!curious); setCard(null) }}><IconInfo /></IconButton>
             <IconButton label={snd.on ? 'Sound off' : 'Sound on'} on={snd.on} onClick={snd.toggle}><IconSound off={!snd.on} /></IconButton>
             <MusicButton />
@@ -223,7 +224,6 @@ export default function StationMode({ siteId = DEFAULT_SITE }) {
           </div>
         )}
       </div>
-      <button className="st-more glass" onClick={() => setSheet(sheet === 'open' ? 'closed' : 'open')} aria-label="Open the readouts">{sheet === 'open' ? 'Close' : 'Readouts'}</button>
     </div>
   )
 }

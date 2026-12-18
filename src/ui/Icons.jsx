@@ -5,6 +5,7 @@ export const IconInfo = (p) => <svg {...base} {...p}><circle cx="12" cy="12" r="
 export const IconSound = ({ off, ...p }) => (
   <svg {...base} {...p}><path d="M4.5 9.5v5h3.2L12 18V6L7.7 9.5Z" />{off ? <path d="m16 9.5 4 5m0-5-4 5" /> : <><path d="M15.3 9.3a4 4 0 0 1 0 5.4" /><path d="M17.8 7a7.2 7.2 0 0 1 0 10" /></>}</svg>
 )
+export const IconList = (p) => <svg {...base} {...p}><path d="M8 7h10M8 12h10M8 17h10" /><circle cx="4.8" cy="7" r="0.6" fill="currentColor" /><circle cx="4.8" cy="12" r="0.6" fill="currentColor" /><circle cx="4.8" cy="17" r="0.6" fill="currentColor" /></svg>
 export const IconRecenter = (p) => <svg {...base} {...p}><circle cx="12" cy="12" r="3" /><path d="M12 3.5v3M12 17.5v3M3.5 12h3M17.5 12h3" /></svg>
 export const IconNight = ({ on, ...p }) => (
   <svg {...base} {...p}><path d="M19.5 14.2A7.8 7.8 0 0 1 9.8 4.5a7.8 7.8 0 1 0 9.7 9.7Z" fill={on ? 'currentColor' : 'none'} fillOpacity={on ? 0.25 : 0} /></svg>

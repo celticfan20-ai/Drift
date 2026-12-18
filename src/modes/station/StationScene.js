@@ -269,7 +269,15 @@ export class StationScene {
   }
 
   resize() {
-    const w = this.canvas.clientWidth || window.innerWidth, h = this.canvas.clientHeight || window.innerHeight
+    // Installed iOS apps can report a layout viewport a few dozen px short of the screen: size the Station from the real screen height there so no bar shows under the picture
+    const standalone = window.navigator.standalone === true || window.matchMedia?.('(display-mode: standalone), (display-mode: fullscreen)').matches
+    const sh = Math.max(window.screen.width, window.screen.height), sw = Math.min(window.screen.width, window.screen.height)
+    const land = window.innerWidth > window.innerHeight
+    const root = document.documentElement
+    if (standalone && window.screen.height > 0) root.style.setProperty('--st-h', Math.max(land ? sw : sh, window.innerHeight) + 'px')
+    else root.style.removeProperty('--st-h')
+    const vv = window.visualViewport
+    const w = this.canvas.clientWidth || window.innerWidth, h = Math.round(Math.max(this.canvas.clientHeight || 0, window.innerHeight, vv ? vv.height : 0))
     this.W = w; this.H = h
     this.dpr = pixelCap(2)
     this.renderer.setPixelRatio(this.dpr)
@@ -577,6 +585,7 @@ export class StationScene {
     this.disposed = true
     this.stop?.(); this.stop = null
     window.removeEventListener('resize', this._onResize)
+    document.documentElement.style.removeProperty('--st-h')
     const c = this.canvas
     c.removeEventListener('pointerdown', this._pd); c.removeEventListener('pointermove', this._pm)
     c.removeEventListener('pointerup', this._pu); c.removeEventListener('pointercancel', this._pu)
