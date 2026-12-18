@@ -1,4 +1,4 @@
-.now { position: fixed; inset: 0; color: var(--text-1);
+.now { position: fixed; inset: 0 0 var(--dock-space) 0; color: var(--text-1);
   background: radial-gradient(ellipse 120% 50% at 50% -10%, color-mix(in srgb, var(--accent-mars) 9%, transparent), transparent 70%), var(--ink); }
 .now-stars { position: absolute; inset: 0; opacity: 0.4; pointer-events: none;
   background-image: radial-gradient(1px 1px at 12% 18%, #f1e9da 50%, transparent 51%), radial-gradient(1px 1px at 78% 9%, #f1e9da 50%, transparent 51%), radial-gradient(1.2px 1.2px at 40% 34%, #f1e9da 50%, transparent 51%), radial-gradient(1px 1px at 90% 46%, #f1e9da 50%, transparent 51%), radial-gradient(1px 1px at 22% 62%, #f1e9da 50%, transparent 51%);

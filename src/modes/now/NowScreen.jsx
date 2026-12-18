@@ -6,8 +6,8 @@ import {
 import MoonDisc from './MoonDisc.jsx'
 import SkyHint from './SkyHint.jsx'
 import { navigate } from '../../lib/router.js'
-import { IconBack, IconChevron } from '../../ui/Icons.jsx'
-import { IconButton, NightButton } from '../../ui/Chrome.jsx'
+import { IconChevron } from '../../ui/Icons.jsx'
+import { NightButton } from '../../ui/Chrome.jsx'
 import { MusicButton } from '../../ui/MusicButton.jsx'
 
 import './now.css'
@@ -79,7 +79,7 @@ export default function NowScreen() {
       <div className="now-scroll">
         <header className="now-head">
           <div className="now-bar">
-            <IconButton label="Home" onClick={() => navigate('/')}><IconBack /></IconButton>
+            <span />
             <div className="now-btns"><MusicButton /><NightButton /></div>
           </div>
           <h1 className="t-display">In space, this moment</h1>

@@ -7,6 +7,8 @@ import { startUpdateWatcher, useUpdate, isImmersive, reloadNow } from './lib/ver
 import UpdatePill from './ui/UpdatePill.jsx'
 import { usePath } from './lib/router.js'
 import Home from './home/Home.jsx'
+import AppShell from './ui/layout/AppShell.jsx'
+import Worlds from './ui/layout/Worlds.jsx'
 import Runner from './modes/perf/Runner.jsx'
 import StylePage from './ui/StylePage.jsx'
 import { NightVeil } from './ui/theme.jsx'
@@ -22,6 +24,7 @@ const NowMode = lazy(() => import('./modes/now/NowMode.jsx'))
 const LabMode = lazy(() => import('./modes/lab/LabMode.jsx'))
 const PerfScreen = lazy(() => import('./modes/perf/PerfScreen.jsx'))
 const StationMode = lazy(() => import('./modes/station/StationMode.jsx'))
+const Weather = lazy(() => import('./ui/layout/Weather.jsx'))
 const GlobeMode = lazy(() => import('./modes/globe/GlobeMode.jsx'))
 
 // /  = Home   /view/:placeId = View mode   /drift = Drift mode   /now = Right now
@@ -38,6 +41,8 @@ export default function App() {
   else if (/^\/globe(\/[\w-]+)?$/.test(path)) page = <GlobeMode bodyId={path.split('/')[2] || 'mars'} />
   else if (/^\/station(\/[\w-]+)?$/.test(path)) page = <StationMode siteId={path.split('/')[2] === 'jupiter' || !path.split('/')[2] ? undefined : path.split('/')[2]} />
   else if (path === '/drift') page = <DriftMode />
+  else if (path === '/worlds') page = <Worlds />
+  else if (path === '/weather') page = <Weather />
   else if (path === '/now') page = <NowMode />
   else if (path === '/drift-lab') page = <LabMode />
   else if (path === '/style') page = <StylePage />
@@ -67,7 +72,7 @@ export default function App() {
   useEffect(() => onGLEvent((t) => { if (t === 'restored') setGlRev((n) => n + 1) }), [])
 
   return (
-    <>
+    <AppShell>
       <ErrorBoundary name="runner" quiet><Runner /></ErrorBoundary>
       <ErrorBoundary name="page" resetKey={path} homeOnFail>
         <Suspense fallback={<div className="boot"><span className="loading-note">Descending…</span></div>}>
@@ -79,6 +84,6 @@ export default function App() {
       <ErrorBoundary name="music" quiet><MusicHost /></ErrorBoundary>
       <UpdatePill />
       <NightVeil />
-    </>
+    </AppShell>
   )
 }

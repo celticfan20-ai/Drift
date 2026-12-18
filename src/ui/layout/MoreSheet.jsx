@@ -1,0 +1,50 @@
+import { navigate } from '../../lib/router.js'
+import { IconChevron } from '../Icons.jsx'
+import { setNightPref, setNightStrength, useNight } from '../theme.jsx'
+import { setPowerMode, usePowerMode } from '../../lib/perf/power.js'
+import { buildLabel, checkForUpdate, reloadNow, useUpdate } from '../../lib/version.js'
+import { Sheet } from './Sheet.jsx'
+
+
+function BuildRow() {
+  const u = useUpdate()
+  const msg = u.checking ? 'Checking…' : u.lastResult === 'latest' ? 'You are on the latest' : u.lastResult === 'offline' ? 'Could not check, are you offline?' : u.lastResult === 'dev' ? 'Local build' : 'Tap to check for a newer version'
+  const check = async () => { const n = await checkForUpdate(); if (n) reloadNow(true) }
+  return (
+    <div className="m-row m-stamp">
+      <span><b className="t-mono">{buildLabel()}</b><small>{msg}</small></span>
+      <button className="seg-btn" onClick={check}>Check for updates</button>
+    </div>
+  )
+}
+
+export default function MoreSheet({ open, onClose }) {
+  const night = useNight()
+  const power = usePowerMode()
+  const go = (p) => { onClose(); navigate(p) }
+  return (
+    <Sheet open={open} onClose={onClose} title="More">
+      <h3 className="sheet-h">Settings</h3>
+      <div className="m-row">
+        <span><b>Night mode</b><small>Red light for dark rooms · auto after 9 pm</small></span>
+        <div className="seg" role="group" aria-label="Night mode">
+          {['auto', 'on', 'off'].map((p) => <button key={p} className={night.pref === p ? 'on' : ''} onClick={() => setNightPref(p)}>{p}</button>)}
+        </div>
+      </div>
+      <div className="m-row">
+        <span><b>Frame rate</b><small>{power === 'saver' ? 'Battery saver: 20 fps, lighter clouds' : power === 'low' ? 'Low: 24 fps, a little less sharp, much cooler' : power === '60' ? 'Smooth 60: best when plugged in' : '30 fps: looks the same, runs cooler'}</small></span>
+        <div className="seg" role="group" aria-label="Frame rate">
+          {[['saver', 'Saver'], ['low', 'Low'], ['30', '30'], ['60', '60']].map(([k, l]) => <button key={k} className={power === k ? 'on' : ''} onClick={() => setPowerMode(k)}>{l}</button>)}
+        </div>
+      </div>
+      <label className="m-row">
+        <span><b>Warmth</b></span>
+        <input type="range" min="0" max="1" step="0.05" value={night.strength} onChange={(e) => setNightStrength(Number(e.target.value))} aria-label="Night warmth" />
+      </label>
+      <h3 className="sheet-h">Tools</h3>
+      <button className="m-link" onClick={() => go('/drift')}><span><b>Drift float</b><small>Real-time Jupiter clouds, wind down</small></span><IconChevron /></button>
+      <button className="m-link" onClick={() => go('/perf')}><span><b>Perf lab</b><small>Measure heat and battery use, copy a report</small></span><IconChevron /></button>
+      <BuildRow />
+    </Sheet>
+  )
+}
