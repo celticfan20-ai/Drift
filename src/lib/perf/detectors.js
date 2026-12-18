@@ -76,9 +76,11 @@ export function layout(els, vw, vh, insets = { top: 0, bottom: 0 }) {
     if (e.right > vw + 1 || e.left < -1) issues.push(`${e.label} overflows horizontally (${Math.round(e.left)}..${Math.round(e.right)} of ${vw})`)
     if (e.tap && (e.w < 43.5 || e.h < 43.5)) issues.push(`${e.label} tap target ${Math.round(e.w)}x${Math.round(e.h)} (< 44)`)
     if (e.tap && insets.top && e.bottom > 0 && e.top < insets.top - 1 && e.fixed) issues.push(`${e.label} sits under the notch/status bar`)
+    if (e.tap && e.fixed && (e.bottom > vh + 1 || e.top < -1)) issues.push(`${e.label} is cut off by the screen edge (${Math.round(e.top)}..${Math.round(e.bottom)} of ${vh})`)
+    if (e.tap && e.over?.length) issues.push(`${e.label} overlaps ${e.over[0]}`)
     if (e.tap && insets.bottom && e.top < vh && e.bottom > vh - insets.bottom + 1 && e.fixed) issues.push(`${e.label} sits under the home bar`)
   }
-  return { name: 'Layout (overflow, 44 px taps, notch/home bar)', pass: issues.length === 0, value: issues.length, detail: issues.length ? `${issues.length} issue(s): ${issues.slice(0, 4).join('; ')}` : `${els.length} elements checked` }
+  return { name: 'Layout (overflow, overlaps, cut-off, 44 px taps, notch/home bar)', pass: issues.length === 0, value: issues.length, detail: issues.length ? `${issues.length} issue(s): ${issues.slice(0, 4).join('; ')}` : `${els.length} elements checked` }
 }
 
 /** Compare live GL / listener counts across two scene visits. Growth beyond `slack` objects is a leak. */
@@ -189,7 +191,18 @@ export function domChecks({ thumb } = {}) {
     const r = el.getBoundingClientRect(), cs = getComputedStyle(el), hr = hitRect(el)
     const sc = inHScroll(el) // inside a sideways-scrolling strip: off-screen items are not overflow
     const tap = /^(BUTTON|A|INPUT|SELECT)$/.test(el.tagName) || el.getAttribute('role') === 'button'
-    els.push({ label: `<${el.tagName.toLowerCase()}${el.className && typeof el.className === 'string' ? '.' + el.className.split(' ')[0] : ''}>${(el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 18)}`, left: sc ? Math.max(0, r.left) : r.left, right: sc ? Math.min(innerWidth, r.right) : r.right, top: r.top, bottom: r.bottom, w: hr.w, h: hr.h, tap, fixed: cs.position === 'fixed' || !!el.closest('.v-top,.globe-top,[class*=top]') })
+    els.push({ label: `<${el.tagName.toLowerCase()}${el.className && typeof el.className === 'string' ? '.' + el.className.split(' ')[0] : ''}>${(el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 18)}`, left: sc ? Math.max(0, r.left) : r.left, right: sc ? Math.min(innerWidth, r.right) : r.right, top: r.top, bottom: r.bottom, node: el, w: hr.w, h: hr.h, tap, fixed: cs.position === 'fixed' || !!el.closest('.v-top,.globe-top,[class*=top]') })
+  }
+  // overlapping controls: two tappable boxes sharing more than a quarter of the smaller one (parent/child excluded)
+  const taps = els.filter((e) => e.tap)
+  for (let i = 0; i < taps.length; i++) for (let j = i + 1; j < taps.length; j++) {
+    const a = taps[i], b = taps[j]
+    if (a.node.contains(b.node) || b.node.contains(a.node)) continue
+    if (a.node.classList?.contains('gpin') || b.node.classList?.contains('gpin')) continue // map markers sit wherever the world puts them
+    const inside = (p, q) => p.left >= q.left - 1 && p.right <= q.right + 1 && p.top >= q.top - 1 && p.bottom <= q.bottom + 1
+    if (inside(a, b) || inside(b, a)) continue // a small button laid on a big card on purpose
+    const ix = Math.min(a.right, b.right) - Math.max(a.left, b.left), iy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)
+    if (ix > 2 && iy > 2 && ix * iy > 0.25 * Math.min((a.right - a.left) * (a.bottom - a.top), (b.right - b.left) * (b.bottom - b.top))) (a.over ||= []).push(b.label)
   }
   out.push(layout(els, innerWidth, innerHeight, insets))
   // readouts
