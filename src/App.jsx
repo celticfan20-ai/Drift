@@ -1,4 +1,6 @@
-import { lazy, Suspense } from 'react'
+import { Suspense, useEffect } from 'react'
+import { startUpdateWatcher, useUpdate, isImmersive, reloadNow } from './lib/version.js'
+import UpdatePill from './ui/UpdatePill.jsx'
 import { usePath } from './lib/router.js'
 import Home from './home/Home.jsx'
 import Runner from './modes/perf/Runner.jsx'
@@ -21,6 +23,10 @@ const GlobeMode = lazy(() => import('./modes/globe/GlobeMode.jsx'))
 // /  = Home   /view/:placeId = View mode   /drift = Drift mode   /now = Right now
 export default function App() {
   const path = usePath().replace(/\/+$/, '') || '/'
+  const { ready } = useUpdate()
+  useEffect(() => { startUpdateWatcher() }, [])
+  // a newer build exists: reload on Home / any calm screen, never inside a scene
+  useEffect(() => { if (ready && !isImmersive(path)) reloadNow() }, [ready, path])
   let page
   const view = path.match(/^\/view\/([\w-]+)$/)
   if (view && view[1] === 'jupiter') page = <JupiterView />
@@ -40,6 +46,7 @@ export default function App() {
         <div className="page" key={path.startsWith('/globe') ? '/globe' : path}>{page}</div>
       </Suspense>
       <MusicHost />
+      <UpdatePill />
       <NightVeil />
     </>
   )

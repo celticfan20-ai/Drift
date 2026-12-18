@@ -1,5 +1,7 @@
 # Drift — master brief
 
+> **PROCESS RULE (every session): "pushed" is not "live".** After pushing to main, poll `https://drift-five-bay.vercel.app/version.json` (or the Vercel MCP `list_deployments`) until its `sha` starts with your commit. Only then say "live" and give the owner the build stamp to look for (Home > More shows "Build <sha>, <date>"). If the deploy fails, say so with the error. The installed iPhone app updates itself from that file (auto-reload on calm screens, a "New version ready" pill inside scenes).
+
 ## What this is
 An app of places in space you can visit, running on **real time**. Pick a world and
 you are standing (or floating) there, under the sky it really has at this moment:

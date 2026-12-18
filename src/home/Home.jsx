@@ -1,3 +1,4 @@
+import { buildLabel, checkForUpdate, reloadNow, useUpdate } from '../lib/version.js'
 import { useEffect, useState } from 'react'
 import { navigate } from '../lib/router.js'
 import { sunAtSite, marsLocalTime, distanceFromEarth, now } from '../lib/astro/index.js'
@@ -49,6 +50,18 @@ function PlaceCard({ place, sun, i, hero, line, onOpen, onStill }) {
 }
 
 const GLOBE = [['Mars', 'mars'], ['Moon', 'moon'], ['Venus', 'venus'], ['Mercury', 'mercury'], ['Io', 'io'], ['Europa', 'europa'], ['Titan', 'titan'], ['Jupiter', 'jupiter'], ['Saturn', 'saturn']]
+
+function BuildRow() {
+  const u = useUpdate()
+  const msg = u.checking ? 'Checking…' : u.lastResult === 'latest' ? 'You are on the latest' : u.lastResult === 'offline' ? 'Could not check, are you offline?' : u.lastResult === 'dev' ? 'Local build' : ''
+  const check = async () => { const n = await checkForUpdate(); if (n) reloadNow(true) }
+  return (
+    <div className="row build-row">
+      <span><b>{buildLabel()}</b><small>{msg || 'Tap to check for a newer version'}</small></span>
+      <button className="seg-btn" onClick={check}>Check for updates</button>
+    </div>
+  )
+}
 
 export default function Home() {
   const t = useTick(15000)
@@ -161,6 +174,7 @@ export default function Home() {
             <span><b>Warmth</b></span>
             <input type="range" min="0" max="1" step="0.05" value={night.strength} onChange={(e) => setNightStrength(Number(e.target.value))} aria-label="Night warmth" />
           </label>
+          <BuildRow />
         </section>
 
         <p className="h-foot">Times are computed live from NASA/JPL-style ephemerides. Photos: NASA/JPL.</p>

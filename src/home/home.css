@@ -85,3 +85,5 @@
 .h-station-copy { position: absolute; z-index: 1; left: 16px; right: 16px; bottom: 14px; display: flex; flex-direction: column; gap: 2px; }
 .h-station-copy b { font-size: var(--fs-18, 18px); font-weight: 600; }
 .h-station-copy small { font-size: var(--fs-12); color: var(--text-2); }
+
+.build-row .seg-btn { min-height: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid var(--line, rgba(255,255,255,.18)); background: transparent; color: inherit; font: inherit; font-size: var(--fs-12, 12px); white-space: nowrap; }
