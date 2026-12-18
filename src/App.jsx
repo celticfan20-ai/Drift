@@ -5,7 +5,8 @@ import { whenReleased, onGLEvent } from './lib/gl/index.js'
 import { installGlobalErrorLog } from './lib/errors.js'
 import { startUpdateWatcher, useUpdate, isImmersive, reloadNow } from './lib/version.js'
 import UpdatePill from './ui/UpdatePill.jsx'
-import { usePath } from './lib/router.js'
+import { usePath, navigate } from './lib/router.js'
+import { weatherRoute } from './ui/layout/routes.js'
 import Home from './home/Home.jsx'
 import AppShell from './ui/layout/AppShell.jsx'
 import Worlds from './ui/layout/Worlds.jsx'
@@ -25,15 +26,19 @@ const LabMode = lazy(() => import('./modes/lab/LabMode.jsx'))
 const PerfScreen = lazy(() => import('./modes/perf/PerfScreen.jsx'))
 const StationMode = lazy(() => import('./modes/station/StationMode.jsx'))
 const Weather = lazy(() => import('./ui/layout/Weather.jsx'))
+const WorldWeather = lazy(() => import('./ui/layout/WorldWeather.jsx'))
 const GlobeMode = lazy(() => import('./modes/globe/GlobeMode.jsx'))
 
-// /  = Home   /view/:placeId = View mode   /drift = Drift mode   /now = Right now
+// /  = Home   /view/:placeId = View mode   /drift = Drift mode   /now = Right now   /weather/:world = a world's weather
 export default function App() {
   const path = usePath().replace(/\/+$/, '') || '/'
   const { ready } = useUpdate()
   useEffect(() => { startUpdateWatcher() }, [])
   // a newer build exists: reload on Home / any calm screen, never inside a scene
   useEffect(() => { if (ready && !isImmersive(path)) reloadNow() }, [ready, path])
+  // an unknown /weather/:world goes back to the Weather list
+  const wx = weatherRoute(path)
+  useEffect(() => { if (wx?.redirect) navigate(wx.redirect, { replace: true }) }, [wx?.redirect])
   let page
   const view = path.match(/^\/view\/([\w-]+)$/)
   if (view && view[1] === 'jupiter') page = <JupiterView />
@@ -42,7 +47,8 @@ export default function App() {
   else if (/^\/station(\/[\w-]+)?$/.test(path)) page = <StationMode siteId={path.split('/')[2] === 'jupiter' || !path.split('/')[2] ? undefined : path.split('/')[2]} />
   else if (path === '/drift') page = <DriftMode />
   else if (path === '/worlds') page = <Worlds />
-  else if (path === '/weather') page = <Weather />
+  else if (path === '/weather' || wx?.redirect) page = <Weather />
+  else if (wx?.world) page = <WorldWeather world={wx.world} />
   else if (path === '/now') page = <NowMode />
   else if (path === '/drift-lab') page = <LabMode />
   else if (path === '/style') page = <StylePage />

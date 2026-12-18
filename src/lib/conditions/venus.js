@@ -1,4 +1,5 @@
 import { sunAt, lerpTable, clock12, tempReading, earthPressure, earthWind, fmtNum } from './util.js'
+import { solarHours } from './solar.js'
 
 // VIRA-style profile (Seiff 1985): [altitude km, temperature K, log10 pressure bar]
 const PROFILE = [[0, 737, Math.log10(92)], [10, 657, Math.log10(47)], [20, 575, Math.log10(22)], [30, 499, Math.log10(8.7)], [40, 425, Math.log10(3.1)], [50, 350, Math.log10(1.07)], [55, 300, Math.log10(0.53)], [60, 263, Math.log10(0.2)], [70, 230, Math.log10(0.04)], [100, 175, Math.log10(0.0002)]]
@@ -20,9 +21,10 @@ export function venusConditions(site, date) {
   const lat = site.lat ?? 0, lon = site.lon ?? site.lonE ?? 0
   const sun = sunAt('venus', lat, lon, date)
   const a = venusAt(alt)
+  const hours = solarHours('venus', lon, sun.subLon) // Venus spins backwards: the Sun rises in the west
   const typ = 'Typical value from Venus probes; Venus has no working weather station today.'
   const out = []
-  out.push({ id: 'time', label: 'Local solar time', value: Math.round(sun.solarHours * 60), display: clock12(sun.solarHours), unit: '', tag: 'LIVE', note: 'Local true solar time here. A Venus sunrise-to-sunrise day is 117 Earth days.', plain: 'Day and night barely change the weather, because the thick air spreads the heat evenly.', how: 'Computed from IAU rotation elements and real planetary positions.' })
+  out.push({ id: 'time', label: 'Local solar time', value: Math.round(hours * 60), display: clock12(hours), unit: '', tag: 'LIVE', note: 'Local true solar time here. A Venus sunrise-to-sunrise day is 117 Earth days.', plain: 'Day and night barely change the weather, because the thick air spreads the heat evenly.', how: 'Computed from IAU rotation elements and real planetary positions.' })
   out.push({ id: 'sun', label: 'Sun elevation', value: Math.round(sun.el), display: fmtNum(sun.el), unit: '°', tag: 'LIVE', note: sun.el > 0 ? 'above the horizon, but hidden behind cloud' : 'below the horizon', plain: 'You would never see the Sun from the ground: only about 2–3% of sunlight reaches the surface as a dim orange glow.', how: 'Computed from real positions; geometric elevation only (no cloud or refraction).' })
   out.push(tempReading({ id: 'temp', label: 'Air temperature', k: a.tempK, spreadK: alt < 40 ? 5 : 12, tag: 'TYPICAL', note: typ, plain: alt < 45 ? 'It never cools, day or night, summer or winter.' : alt < 62 ? 'Around 50–55 km it is as warm as a spring day, with air pressure like Earth’s: the most Earth-like spot in the Solar System.' : 'Cold, thin cloud tops.', how: 'Venus International Reference Atmosphere (Seiff 1985) from Venera, Pioneer Venus and Magellan. Ground temperature barely changes day to night.' }))
   out.push({ id: 'pressure', label: 'Pressure', value: a.pressureBar >= 1 ? Math.round(a.pressureBar * 10) / 10 : Math.round(a.pressureBar * 1000) / 1000, display: a.pressureBar >= 1 ? a.pressureBar.toFixed(a.pressureBar >= 10 ? 0 : 1) : a.pressureBar.toFixed(2), unit: 'bar', tag: 'TYPICAL', note: typ, plain: a.pressureBar > 1.5 ? `Like being ${Math.round((a.pressureBar - 1) * 10)} m deep in Earth’s ocean.` : 'Close to Earth’s air pressure.', earth: earthPressure(a.pressureBar * 1e5), how: 'Same Venus reference profile, measured by descent probes.' })

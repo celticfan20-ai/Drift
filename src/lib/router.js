@@ -3,8 +3,9 @@ import { useEffect, useState } from 'react'
 
 const EVT = 'drift:navigate'
 
-export function navigate(path) {
-  window.history.pushState({}, '', path)
+export function navigate(path, { replace = false } = {}) {
+  if (replace) window.history.replaceState({}, '', path)
+  else window.history.pushState({}, '', path)
   window.dispatchEvent(new Event(EVT))
 }
 

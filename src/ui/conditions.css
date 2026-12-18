@@ -21,6 +21,7 @@
 .cd-note { font-size: 11px; line-height: 1.4; color: var(--text-3); flex: 1 1 100%; }
 .cd-age { margin-top: 2px; font-size: 11px; color: var(--tag-latest); }
 .cd-plain { margin-top: 4px; font-size: var(--fs-12); line-height: 1.5; color: var(--text-2); }
+.cd-howline { margin-top: 4px; font-size: 11px; line-height: 1.5; color: var(--text-3); }
 .cd-q { color: var(--text-3); font-family: var(--font-mono); font-size: 10px; text-transform: uppercase; letter-spacing: .06em; margin-right: 4px; }
 .cd-tag { font-family: var(--font-mono); font-size: 10px; letter-spacing: .06em; padding: 1px 6px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; line-height: 1.5; }
 .cd-tag.live { color: var(--tag-live); } .cd-tag.latest { color: var(--tag-latest); }

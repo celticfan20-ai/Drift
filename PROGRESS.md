@@ -1,5 +1,13 @@
 # Progress
 
+## 2026-12-18 — A Weather page for every world (v0.2.2)
+- `/weather/:world` (moon, mercury, venus, mars, jupiter, saturn, titan, io, europa, uranus, neptune): back to Weather, dock stays. Unknown worlds redirect to `/weather`. Mars has a Jezero / Gale switch (`?site=gale`).
+- `src/lib/conditions/sites.js`: one named place per world (east longitude, -180..180, like the Globe). `solar.js`: Sun direction, local solar time and next sunrise/sunset on every world (Uranus/Neptune via IAU axes, Io/Europa from their real orbits, Titan approximate). `guesses.js`: the ESTIMATED "More educated guesses", each with how we guess.
+- Page: place name and coordinates, live local solar time, a small round map (Globe base maps, orthographic on the site, real day/night), Show on globe (`/globe/<world>?lat=&lon=`), the conditions list with inline how-we-know lines, then the estimates.
+- Weather list rows: world, place, one number, tag, chevron. The old bottom sheet is gone from Weather: it rendered inside `.screen` (position: fixed, so its own stacking context), so the dock (z 60 in `.shell`) painted over the sheet's bottom whatever the sheet's z-index.
+- Venus local solar time ran backwards (retrograde spin); fixed in `venus.js`.
+- Tests: `sites.test.js`, `solar.test.js`, `routes.test.js` (weather routes).
+
 ## 2026-12-18 — US units by default (v0.2.1)
 - `src/lib/units.js` is the one place that formats values: formatTemp, formatWind, formatDistance, formatAltitude, formatPressure, formatSpeed, formatGravity, formatReading (Conditions rows) and localizeText (prose in data files). Data stays SI.
 - Default system is US (°F, mph, miles, feet below 1 mile; heights in feet below 5 miles). Spreads convert by ×1.8 only. Mars Pa stays Pa, with psi in the detail line. Gravity shows m/s² and % of Earth's.

@@ -67,42 +67,56 @@ function psiLine(r, units) {
   return ` That is ${formatPressure(r.value, { detail: true })}.`
 }
 
-export function ConditionsCard({ body, site, date, merge, title = 'Conditions', footnote }) {
+/**
+ * A list of readings, each with its tag chip, the value, the note and the plain-English line. `inlineHow` also
+ * shows each reading's "how we know" line under it (the world pages); otherwise those sit in one folded list.
+ */
+export function ReadingsCard({ rows, title = 'Conditions', sub = '', nowMs = Date.now(), inlineHow = false, howLabel = 'How we know', footnote, foot, className = '' }) {
+  const [open, setOpen] = useState(false)
+  const units = useUnits()
+  if (!rows.length) return null
+  return (
+    <section className={`cd ${inlineHow ? 'cd-inline' : ''} ${className}`} aria-label={title}>
+      <div className="cd-head"><h3 className="cd-title t-display">{title}</h3><span className="cd-sub t-mono">{sub}</span></div>
+      <div className="cd-rows">
+        {rows.map((r) => (
+          <div key={r.id} className="cd-row">
+            <div className="cd-line"><span className="cd-k">{L(r.label)}</span><TagChip tag={r.tag} /></div>
+            <div className="cd-v"><Value r={r} />{r.note && <span className="cd-note">{L(r.note)}</span>}</div>
+            {r.date && <div className="cd-age t-mono">Measured {new Date(r.date).toISOString().slice(0, 10)} (about), {ageText(r.date, nowMs)} ago. Not live.</div>}
+            <div className="cd-plain"><span className="cd-q">What does this mean?</span> {L(r.plain)}{r.earth ? ` ${L(r.earth)}` : ''}{psiLine(r, units)}</div>
+            {inlineHow && r.how && <div className="cd-howline"><span className="cd-q">{howLabel}:</span> {L(r.how)}</div>}
+          </div>
+        ))}
+      </div>
+      {foot}
+      {inlineHow ? (
+        <p className="cd-legend">{Object.keys(TAG_WORDS).map((t) => <span key={t}><TagChip tag={t} /> {TAG_WORDS[t]}</span>)}</p>
+      ) : (
+        <details className="cd-how" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
+          <summary>{howLabel}</summary>
+          <ul>
+            {rows.map((r) => <li key={r.id}><b>{L(r.label)}</b> <TagChip tag={r.tag} /> {L(r.how)}</li>)}
+          </ul>
+          <p className="cd-legend">{Object.keys(TAG_WORDS).map((t) => <span key={t}><TagChip tag={t} /> {TAG_WORDS[t]}</span>)}</p>
+          {footnote && <p className="cd-legend">{footnote}</p>}
+        </details>
+      )}
+    </section>
+  )
+}
+
+export function ConditionsCard({ body, site, date, merge, title = 'Conditions', footnote, inlineHow = false }) {
   const rover = body === 'mars' ? roverForSite(site?.key) : undefined
   const rv = useRoverLatest(rover)
   const nowMs0 = (date ?? clockNow()).getTime()
   const roverMerge = useMemo(() => (rv && !isStale(rv, nowMs0) ? (base) => mergeRoverReadings(base, rv, nowMs0) : null), [rv]) // eslint-disable-line react-hooks/exhaustive-deps
   const rows = useConditions(body, site, date, roverMerge ?? merge)
-  const [open, setOpen] = useState(false)
-  const units = useUnits()
-  if (!rows.length) return null
   const nowMs = (date ?? clockNow()).getTime()
-  return (
-    <section className="cd" aria-label={title}>
-      <div className="cd-head"><h3 className="cd-title t-display">{title}</h3><span className="cd-sub t-mono">{site?.label ?? ''}</span></div>
-      <div className="cd-rows">
-        {rows.map((r) => (
-          <div key={r.id} className="cd-row">
-            <div className="cd-line"><span className="cd-k">{r.label}</span><TagChip tag={r.tag} /></div>
-            <div className="cd-v"><Value r={r} />{r.note && <span className="cd-note">{L(r.note)}</span>}</div>
-            {r.date && <div className="cd-age t-mono">Measured {new Date(r.date).toISOString().slice(0, 10)} (about), {ageText(r.date, nowMs)} ago. Not live.</div>}
-            <div className="cd-plain"><span className="cd-q">What does this mean?</span> {L(r.plain)}{r.earth ? ` ${L(r.earth)}` : ''}{psiLine(r, units)}</div>
-          </div>
-        ))}
-      </div>
- {rover && rv !== undefined && (
-        <p className="cd-foot t-mono">{roverMerge ? `Mars data is not live: NASA publishes ${rv.rover === 'curiosity' ? 'Curiosity' : 'Perseverance'} weather in batches, months after it happens.` : 'No recent rover data. Showing typical conditions.'}</p>
-      )}
-      <details className="cd-how" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
-        <summary>How we know</summary>
-        <ul>
-          {rows.map((r) => <li key={r.id}><b>{r.label}</b> <TagChip tag={r.tag} /> {L(r.how)}</li>)}
-        </ul>
-        <p className="cd-legend">{Object.keys(TAG_WORDS).map((t) => <span key={t}><TagChip tag={t} /> {TAG_WORDS[t]}</span>)}</p>
-        {footnote && <p className="cd-legend">{footnote}</p>}
-      </details>
-    </section>
-  )
+  const foot = rover && rv !== undefined
+    ? <p className="cd-foot t-mono">{roverMerge ? `Mars data is not live: NASA publishes ${rv.rover === 'curiosity' ? 'Curiosity' : 'Perseverance'} weather in batches, months after it happens.` : 'No recent rover data. Showing typical conditions.'}</p>
+    : null
+  return <ReadingsCard rows={rows} title={title} sub={site?.label ?? ''} nowMs={nowMs} inlineHow={inlineHow} footnote={footnote} foot={foot} />
 }
 
 /** Compact one-line strip: three or four readings with their tag glyph. */
