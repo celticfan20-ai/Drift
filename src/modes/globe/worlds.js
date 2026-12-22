@@ -74,9 +74,9 @@ export const WORLDS = {
     id: 'venus', name: 'Venus', radiusKm: 6051.8, sunBody: 'venus', sunAu: 0.72,
     color: { url: trek('Venus/EQ/Venus_Magellan_C3-MDIR_Global_Mosaic_2025m', 'png'), maxZ: 5, base: '/globe/venus-color.webp', gray: true, falseColor: 'venus' },
     dem: null, soft: 1.8,
-    atmosphere: { color: [0.95, 0.78, 0.4], rim: [1.0, 0.85, 0.45], strength: 0.55, height: 0.04, opaque: true },
+    atmosphere: { color: [0.93, 0.88, 0.68], rim: [0.95, 0.91, 0.74], strength: 0.55, height: 0.04, opaque: true },
     ambient: 0.05, reliefGain: 0,
-    note: 'Venus is wrapped in cloud. What you see is its surface as mapped by radar (Magellan, 1990–94), shown in false colour.',
+    note: 'Venus is wrapped in cloud. What you see is its surface as mapped by radar (Magellan, 1990–94), shown in false colour: the pale yellow-white of its clouds as seen from space.',
     credit: 'Magellan C3-MDIR global radar mosaic (NASA/JPL), served by NASA Trek. Colours are false: radar sees roughness, not colour.',
     facts: [['Radius', '6,051.8 km'], ['Day', '243 Earth days (spins backwards); sunrise to sunrise 117 days'], ['Year', '224.7 Earth days'], ['Gravity', '8.87 m/s² (0.90 g)'], ['Surface temperature', '464 °C, hot enough to melt lead'], ['Air', 'CO₂, about 92 times Earth\'s pressure']],
     pins: [
@@ -96,10 +96,10 @@ export const WORLDS = {
   },
   mercury: {
     id: 'mercury', name: 'Mercury', radiusKm: 2439.7, sunBody: 'mercury', sunAu: 0.39,
-    color: { url: trek('Mercury/EQ/Mercury_MESSENGER_MDIS_Basemap_EnhancedColor_Mosaic_Global_665m', 'jpg'), maxZ: 7, base: '/globe/mercury-color.webp' },
+    color: { url: trek('Mercury/EQ/Mercury_MESSENGER_MDIS_Basemap_EnhancedColor_Mosaic_Global_665m', 'jpg'), maxZ: 7, base: '/globe/mercury-color.webp', sat: 0.2 },
     dem: { url: trek('Mercury/EQ/Mercury_Messenger_USGS_DEM_Global_665m_v2', 'png'), maxZ: 5, base: '/globe/mercury-dem.webp', rangeKm: 10, zeroGray: 0.54 }, displace: true,
     atmosphere: null, ambient: 0.02, reliefGain: 5.0,
-    note: 'Colours are MESSENGER\'s enhanced colour: exaggerated to show differences in the rock.',
+    note: 'Mercury looks grey-brown to the eye. MESSENGER\'s enhanced colour is toned most of the way down here.',
     credit: 'MESSENGER MDIS enhanced-colour global mosaic (NASA/JHUAPL/Carnegie), USGS DEM, served by NASA Trek.',
     facts: [['Radius', '2,439.7 km'], ['Day', '176 Earth days sunrise to sunrise'], ['Year', '88 Earth days'], ['Gravity', '3.70 m/s² (0.38 g)'], ['Surface temperature', '−180 °C at night to +430 °C by day'], ['Air', 'almost none']],
     pins: [
@@ -150,9 +150,9 @@ export const WORLDS = {
   },
   titan: {
     id: 'titan', name: 'Titan', radiusKm: 2574.7, sunBody: null, orbitDays: 15.945421, sunAu: 9.58,
-    color: { url: trek('Titan/EQ/Titan_ISS_P19658_Mosaic_Global_4km', 'png'), maxZ: 3, base: '/globe/titan-color.webp', gray: true, tint: [1.0, 0.66, 0.32] },
+    color: { url: trek('Titan/EQ/Titan_ISS_P19658_Mosaic_Global_4km', 'png'), maxZ: 3, base: '/globe/titan-color.webp', gray: true, tint: [0.90, 0.68, 0.43] },
     dem: null, soft: 2.5,
-    atmosphere: { color: [0.95, 0.55, 0.18], rim: [0.95, 0.6, 0.2], strength: 1.2, height: 0.05, opaque: true },
+    atmosphere: { color: [0.80, 0.57, 0.31], rim: [0.84, 0.62, 0.36], strength: 1.2, height: 0.05, opaque: true },
     ambient: 0.06, reliefGain: 0,
     note: 'Titan\'s surface is hidden by orange haze. This is the surface as Cassini mapped it in near-infrared, black and white, tinted orange here for the haze.',
     credit: 'Cassini ISS global mosaic (NASA/JPL/Space Science Institute), served by NASA Trek. The orange tint is added.',

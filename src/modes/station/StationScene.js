@@ -14,6 +14,9 @@ import { buildPuffs, packPuffs } from './puffField.js'
 import { compositionFor } from './composition.js'
 import { photoFrag } from './photoShader.js'
 import { gradeFor, sunV, sunAmount, moonsInView } from './grade.js'
+import { accurateFrag } from './accurateShader.js'
+import { CLOUDS, toLinear, cloudLight, nightAmount, moonRadius, sunRadius } from './accurate.js'
+import { skyTable, LUT_W, LUT_H } from '../../lib/astro/skycolor.js'
 import { makeNoiseTextures, makeBlueNoise } from '../drift/scene/noiseTex.js'
 import { zonalWind } from '../../lib/astro/station.js'
 
@@ -64,6 +67,10 @@ export class StationScene {
     // look: the painted panorama brought to life (default); ?look=puffs = the lit-puff scene (remembered)
     let look = debug.look
     try { if (look) localStorage.setItem('drift.station.look', look); else look = localStorage.getItem('drift.station.look') || undefined } catch { /* private mode */ }
+    // colours of the painted look: 'accurate' (computed, default) or 'painted' (the art palette)
+    let colors = debug.colors
+    try { if (colors) localStorage.setItem('drift.station.colors', colors); else colors = localStorage.getItem('drift.station.colors') } catch { /* private mode */ }
+    this.colors = colors === 'painted' ? 'painted' : 'accurate'
     this.photo = look !== 'puffs' && debug.clouds !== 'raymarch' // the painted look is the default; ?look=puffs switches back (remembered)
     this.puff = debug.clouds !== 'raymarch' // lit puffs by default; ?clouds=raymarch keeps the volumetric march
     this.comp = compositionFor(debug.comp)
@@ -183,6 +190,57 @@ export class StationScene {
     }
     this.matP = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: quadVert, fragmentShader: photoFrag, uniforms: this.PH, depthTest: false, depthWrite: false })
     this.fov = 64
+
+    // ---- accurate colours: its own material, sharing the geometry, motion and flash uniforms ----
+    const extra = [tex('/station/cloud.webp'), tex('/station/moon-io.webp'), tex('/station/moon-europa.webp'), tex('/station/moon-ganymede.webp')]
+    this.photoTex.push(...extra)
+    this.skyData = new Uint16Array(LUT_W * LUT_H * 4)
+    this.skyTex = new THREE.DataTexture(this.skyData, LUT_W, LUT_H, THREE.RGBAFormat, THREE.HalfFloatType)
+    this.skyTex.minFilter = this.skyTex.magFilter = THREE.LinearFilter
+    this.photoTex.push(this.skyTex)
+    const col = (k) => ({ value: new THREE.Vector3(...toLinear(CLOUDS[k])) })
+    const share = ['uPhoto', 'uAux', 'uT', 'uImgAspect', 'uCenter', 'uVw', 'uImgH', 'uSway', 'uFlash', 'uFlashAt', 'uDim', 'uSeed', 'uSharp', 'uMotion', 'uSunK', 'uSun', 'uTexel']
+    this.AC = {
+      ...Object.fromEntries(share.map((k) => [k, this.PH[k]])),
+      uCloud: { value: extra[0] }, uM0: { value: extra[1] }, uM1: { value: extra[2] }, uM2: { value: extra[3] }, uSky: { value: this.skyTex },
+      uNight: { value: 0 }, uPx: { value: 0.001 }, uSunR: { value: 0.0008 }, uDirect: v3(), uAmbient: v3(), uDisc: v3(),
+      uBrown: col('brown'), uOchre: col('ochre'), uTan_: col('tan'), uCream: col('cream'), uWhite: col('white'),
+      uMoonP: { value: [0, 1, 2].map(() => new THREE.Vector4()) }, uMoonL: { value: [0, 1, 2].map(() => new THREE.Vector3(0, 0, 1)) },
+    }
+    this.matAcc = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: quadVert, fragmentShader: accurateFrag, uniforms: this.AC, depthTest: false, depthWrite: false })
+  }
+  setColors(mode) {
+    this.colors = mode === 'painted' ? 'painted' : 'accurate'
+    try { localStorage.setItem('drift.station.colors', this.colors) } catch { /* private mode */ }
+    this._activeAt = performance.now()
+  }
+  /** Uniforms for the accurate colours; the sky table is rebuilt only when the Sun has moved. */
+  _accurate(vwFill) {
+    const A = this.AC, el = this.sky.sun.el
+    if (this._skyEl === undefined || Math.abs(el - this._skyEl) > 0.1) {
+      this._skyEl = el
+      const t = skyTable(el)
+      for (let i = 0; i < t.length; i++) this.skyData[i] = THREE.DataUtils.toHalfFloat(t[i])
+      this.skyTex.needsUpdate = true
+      const L = cloudLight(el)
+      A.uDirect.value.set(...L.direct); A.uAmbient.value.set(...L.ambient); A.uDisc.value.set(...L.disc)
+      A.uNight.value = nightAmount(el)
+    }
+    A.uSunR.value = sunRadius(this.sky.sun.radiusDeg)
+    A.uPx.value = 1 / (this.H * this.dpr * this.PH.uImgH.value)
+    const moons = this._moons = moonsInView(this.sky.moons).map((m) => ({
+      ...m, u: this.IMG.sunX - 0.012 + (m.x - 0.5) * vwFill, v: Math.max(0.15, sunV(this.sky.moons.find((k) => k.id === m.id).el)),
+    }))
+    const slot = { io: 0, europa: 1, ganymede: 2 }
+    for (const v of A.uMoonP.value) v.w = 0
+    for (const m of moons) {
+      const i = slot[m.id], full = this.sky.moons.find((k) => k.id === m.id)
+      A.uMoonP.value[i].set(m.u, m.v, moonRadius(full.angRadiusDeg), 1)
+      // the Sun as seen on the disc: phase sets how far round, the screen direction toward the Sun sets which side
+      const dx = (this.IMG.sunX - m.u) * this.IMG.w / this.IMG.h, dy = sunV(el) - m.v, n = Math.hypot(dx, dy) || 1
+      const cz = clamp(2 * full.phase - 1, -1, 1), s = Math.sqrt(1 - cz * cz)
+      A.uMoonL.value[i].set((dx / n) * s, (-dy / n) * s, cz)
+    }
   }
   /** Painting uv -> CSS px on screen (photo look). */
   _photoScreen(u, v) {
@@ -232,8 +290,9 @@ export class StationScene {
     const vw = PH.uVw.value, cxv = clamp(PH.uCenter.value.x, vw * 0.5, 1 - vw * 0.5)
     const lf = this.flashes[this.flashes.length - 1]
     if (lf) { if (!lf.u) lf.u = [cxv + (Math.random() - 0.5) * vw * 0.9, 0.55 + Math.random() * 0.32]; PH.uFlashAt.value.set(lf.u[0], lf.u[1]) }
+    if (this.colors === 'accurate') this._accurate(vwFill)
     this.renderer.setRenderTarget(null)
-    this.quad.material = this.matP
+    this.quad.material = this.colors === 'accurate' ? this.matAcc : this.matP
     this.renderer.render(this.scene, this.cam)
     this.cpuMs = performance.now() - this._t0
     this.onFrame?.(this)
@@ -473,7 +532,8 @@ export class StationScene {
       const k = Math.random()
       this.spawnFlash(k < 0.5 ? 'deep' : k < 0.8 ? 'shallow' : 'distant')
       const night = sunEl < -3 ? 1 : 0.5
-      this.nextFlash = nowMs + (4000 + Math.random() * 14000) / night
+      const rare = this.photo && this.colors === 'accurate' ? 2 : 1
+      this.nextFlash = nowMs + (rare * (4000 + Math.random() * 14000)) / night
     }
     const slots = this.U.uFlashI.value, pos = this.U.uFlash.value
     let n = 0, active = false
@@ -608,7 +668,7 @@ export class StationScene {
     this.cur = null; this.hist = []
     this.noise?.dispose(); this.blue?.dispose(); this.atlas?.dispose()
     for (const t of this.photoTex || []) t.dispose()
-    for (const m of [this.matA, this.matB, this.matC, this.matP, this.starMat, this.puffMat]) m?.dispose()
+    for (const m of [this.matA, this.matB, this.matC, this.matP, this.matAcc, this.starMat, this.puffMat]) m?.dispose()
     this.quad.geometry.dispose(); this.stars.geometry.dispose(); this.puffMesh?.geometry.dispose()
     this.renderer.dispose()
     this.renderer.forceContextLoss() // iOS keeps only a few WebGL contexts: free this one now

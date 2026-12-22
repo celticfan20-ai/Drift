@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-22 — Physically based colours (v0.3.0)
+- Station default is now "Accurate": computed sky (`src/lib/astro/skycolor.js`, tested), Cassini cloud colours, blackbody Sun at true size, textured moons, captioned exposure-adapted night. "Painted" in Station options keeps the old look. Reasoning, sources and licence: `docs/COLOR_SCIENCE.md`.
+- New assets: `public/station/cloud.webp` (cloud / sky mask), `moon-{io,europa,ganymede}.webp`.
+- Other worlds: Home Mars and Station cards, Globe Venus, Titan and Mercury colours.
+- Screens: `docs/screens/station/accurate-{day,golden,sunset,night}.png` (`polish-*.png` are the Painted look).
+- Not checked: a real iPhone, the Fit view in Accurate, the changed Home cards and globes by eye (they load without errors).
+
 ## 2026-12-22 — Station polish, painted look (v0.2.3)
 - Time of day from the real Sun elevation (`src/modes/station/grade.js`, tested): day gold, golden-hour orange and rose, sunset magenta and purple, blue-violet night. Edge light on clouds, smooth cross-fades.
 - The painted dark disc, point Sun and two painted moons are repainted out of the asset (`scripts/prep-station-photo.py`). The shader draws a soft Sun whose height follows the real elevation, and Io / Europa / Ganymede when up and sunlit (real height and phase; enlarged, left-right squeezed into the frame).

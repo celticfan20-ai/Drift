@@ -11,7 +11,8 @@ const TEX = {
   titan: '/globe/titan-color-2k.webp', io: '/globe/io-color-2k.webp', europa: '/globe/europa-color-2k.webp',
 }
 // gray maps get the world's colour (as the Globe does)
-const TINT = { venus: [1, 0.78, 0.52], titan: [1, 0.66, 0.32], europa: [1, 0.97, 0.9] }
+const TINT = { venus: [1, 0.96, 0.78], titan: [0.9, 0.68, 0.43], europa: [1, 0.97, 0.9] }
+const SAT = { mercury: 0.2 }
 const PLAIN = { uranus: [150, 212, 222], neptune: [70, 112, 205] }
 const TW = 512, TH = 256
 const cache = new Map()
@@ -65,6 +66,7 @@ function draw(cv, world, site, date, tex) {
         const i = (ty * TW + tx) * 4
         R = tex[i]; G = tex[i + 1]; B = tex[i + 2]
         if (tint) { const m = (R + G + B) / 3; R = m * tint[0]; G = m * tint[1]; B = m * tint[2] }
+        else if (SAT[world] !== undefined) { const m = (R + G + B) / 3, k = SAT[world]; R = m + (R - m) * k; G = m + (G - m) * k; B = m + (B - m) * k }
       } else {
         const c = plain || [160, 150, 140]; R = c[0]; G = c[1]; B = c[2]
       }

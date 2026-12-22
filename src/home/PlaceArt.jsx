@@ -2,14 +2,14 @@ import { useMemo } from 'react'
 
 // Generated card art for places without a photo: a sky coloured by the real Sun
 // altitude/azimuth now, a horizon silhouette per site, an accent glow at the Sun.
-// (Mars daytime sky is butterscotch; sunsets are blue — both are real.)
+// (Mars daytime sky is butterscotch; at sunset it dims to tan-grey with a blue glow only around the Sun.)
 const lerp = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t))
 const rgb = (c) => `rgb(${c[0]},${c[1]},${c[2]})`
 const stops = [
   // alt, zenith, horizon
-  [-14, [15, 17, 34], [66, 42, 56]],
-  [-6, [18, 20, 42], [84, 84, 122]],
-  [0, [34, 36, 58], [112, 138, 170]],
+  [-14, [13, 12, 16], [36, 28, 27]],
+  [-6, [24, 20, 23], [76, 61, 55]],
+  [0, [55, 45, 43], [128, 105, 90]],
   [8, [92, 70, 62], [214, 160, 116]],
   [30, [128, 92, 70], [208, 150, 106]],
 ]
@@ -41,7 +41,7 @@ export default function PlaceArt({ site, sun }) {
   const sy = 168 - Math.max(-6, sun.alt) * 3.2
   const ridges = RIDGES[site] || RIDGES.jezero
   const id = `pa-${site}`
-  const glowC = sun.alt > 4 ? '255,214,160' : '150,190,235'
+  const glowC = sun.alt > 12 ? '255,240,218' : '150,190,235'
   return (
     <svg className="art" viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       <defs>

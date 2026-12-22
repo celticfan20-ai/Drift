@@ -70,3 +70,10 @@ Image.fromarray((aux * 255).astype(np.uint8), 'RGBA').resize(half, Image.BILINEA
 bx0, bx1, by0, by1 = 0, int(0.21 * W), int(0.78 * H), int(0.96 * H)
 Image.fromarray((layer[by0:by1, bx0:bx1] * 255).astype(np.uint8)).save('public/station/bolts.webp', 'WEBP', quality=92)
 print('size', W, H, 'bolt box', bx0, bx1, by0, by1, 'bolt px', int(bolt.sum()))
+
+# ---- cloud cover for the "Accurate" colours: 1 = cloud, 0 = open sky (which the app then computes itself).
+# Cloud = darker than the glowing sky, or textured, or a tower, or at and below the horizon.
+soft = ndi.gaussian_filter(lum, 5)
+cover = np.maximum.reduce([ss(0.66, 0.40, soft), ss(0.16, 0.50, ndi.gaussian_filter(hp, 9) / np.percentile(hp, 99) * 3.0), tower, ss(0.66, 0.74, y)])
+cover = ndi.gaussian_filter(cover, 5)
+Image.fromarray((np.clip(cover, 0, 1) * 255).astype(np.uint8)).resize(half, Image.BILINEAR).save('public/station/cloud.webp', 'WEBP', quality=90, method=6)

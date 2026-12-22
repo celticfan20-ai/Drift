@@ -41,12 +41,12 @@ precision highp float;
 uniform sampler2D uMap; uniform sampler2D uDem;
 uniform vec4 uDemRect;        // dem uv of this patch: offset x, offset y, scale x, scale y
 uniform vec2 uDemTexel;       // one dem texel in dem uv
-uniform float uHasDem, uDemScale, uGray, uFalse, uOpacity, uAmb;
+uniform float uHasDem, uDemScale, uGray, uFalse, uOpacity, uAmb, uSat;
 uniform vec3 uSun, uCam, uTint, uAtmo, uRim; uniform float uAtmoK, uOpaque, uRings, uRingIn, uRingOut;
 uniform sampler2D uRingTex;
 varying vec2 vUv; varying vec3 vN; varying vec3 vP;
-vec3 ramp(float l) { // false colour for radar: umber -> orange -> pale gold
-  vec3 a = vec3(0.16, 0.085, 0.045), b = vec3(0.62, 0.33, 0.12), c = vec3(1.0, 0.82, 0.5);
+vec3 ramp(float l) { // false colour for radar, in the pale yellow-white Venus shows from space (dim olive-grey -> cream)
+  vec3 a = vec3(0.23, 0.21, 0.15), b = vec3(0.56, 0.52, 0.39), c = vec3(0.91, 0.87, 0.69);
   return l < 0.5 ? mix(a, b, l * 2.0) : mix(b, c, (l - 0.5) * 2.0);
 }
 void main() {
@@ -54,6 +54,7 @@ void main() {
   vec4 t = texture2D(uMap, vUv);
   vec3 alb = t.rgb;
   if (uGray > 0.5) alb = vec3(t.r) * uTint;
+  else alb = mix(vec3(dot(alb, vec3(0.2126, 0.7152, 0.0722))), alb, uSat);
   if (uFalse > 0.5) { float l = clamp((t.r - 0.28) * 2.1, 0.0, 1.0); alb = ramp(l); }
   vec3 east = cross(vec3(0.0, 1.0, 0.0), n);
   east = length(east) < 1e-3 ? vec3(0.0, 0.0, -1.0) : normalize(east);
@@ -404,7 +405,7 @@ export class GlobeScene {
       vertexShader: globeVert, fragmentShader: globeFrag, transparent: true, depthWrite: true,
       uniforms: {
         uMap: { value: null }, uDem: { value: null }, uDemRect: { value: new THREE.Vector4(0, 0, 1, 1) }, uDemTexel: { value: new THREE.Vector2(1 / 256, 1 / 256) },
-        uHasDem: { value: 0 }, uDemScale: { value: 0 }, uDispK: { value: this._dispK() }, uDispZero: { value: w.dem?.zeroGray ?? 0 }, uGray: { value: c.gray ? 1 : 0 }, uFalse: { value: c.falseColor ? 1 : 0 }, uOpacity: { value: 1 },
+        uHasDem: { value: 0 }, uDemScale: { value: 0 }, uDispK: { value: this._dispK() }, uDispZero: { value: w.dem?.zeroGray ?? 0 }, uGray: { value: c.gray ? 1 : 0 }, uFalse: { value: c.falseColor ? 1 : 0 }, uSat: { value: c.sat ?? 1 }, uOpacity: { value: 1 },
         uAmb: { value: w.ambient }, uSun: { value: new THREE.Vector3(1, 0, 0) }, uCam: { value: new THREE.Vector3() },
         uTint: { value: new THREE.Vector3(...(c.tint || [1.0, 0.98, 0.95])) }, uAtmo: { value: new THREE.Vector3() }, uRim: { value: new THREE.Vector3() },
         uAtmoK: { value: 0 }, uOpaque: { value: 0 }, uRings: { value: 0 }, uRingIn: { value: 1.24 }, uRingOut: { value: 2.27 }, uRingTex: { value: null },

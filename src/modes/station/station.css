@@ -18,3 +18,7 @@
 
 /* a lighter scrim than the other views: just enough behind the title, so a bright day stays bright */
 .st-root .v-scrim { background: linear-gradient(to bottom, rgba(5, 5, 12, 0.42) 0, rgba(5, 5, 12, 0) 13%); }
+
+.st-cap { position: absolute; left: 0; right: 0; top: calc(var(--safe-top) + 62px); margin: 0; padding: 0 var(--sp-4); text-align: center; font-size: 11px; color: var(--text-2); text-shadow: 0 1px 8px rgba(0, 0, 0, .8); pointer-events: none; z-index: 2; }
+.st-seg { display: flex; gap: 6px; flex: none; }
+.st-seg .seg-btn[aria-pressed='true'] { border-color: var(--accent-jupiter); color: var(--accent-jupiter); }
