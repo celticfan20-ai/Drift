@@ -19,8 +19,13 @@ export function weatherRoute(p) {
   return WEATHER_WORLDS.includes(w) ? { world: w } : { redirect: '/weather' }
 }
 
+/** Worlds with a scene at /stand/:world. Mars and Jupiter have their own (View and Station). */
+export const STAND_WORLDS = ['moon', 'mercury', 'venus', 'titan', 'io', 'europa']
+/** Where "Stand here" goes for a world (and, on Mars, one of its sites); null if it has no scene. */
+export const standPath = (world, site) => (world === 'mars' ? `/view/${site || 'jezero'}` : world === 'jupiter' ? '/station/jupiter' : STAND_WORLDS.includes(world) ? `/stand/${world}` : null)
+
 /** Immersive scenes: no dock, a single top bar. */
-export const isImmersive = (p) => /^\/(station|view|globe|drift)(\/|$)/.test(normPath(p)) || normPath(p) === '/drift-lab'
+export const isImmersive = (p) => /^\/(station|view|stand|globe|drift)(\/|$)/.test(normPath(p)) || normPath(p) === '/drift-lab'
 /** Screens that show the dock (the four tabs, and each world's Weather page). */
 export const hasDock = (p) => DOCK_TABS.some((t) => t.path === normPath(p)) || !!weatherRoute(p)?.world
 export const activeTab = (p) => DOCK_TABS.find((t) => t.path === normPath(p))?.id ?? (weatherRoute(p)?.world ? 'weather' : null)

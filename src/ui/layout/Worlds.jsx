@@ -1,8 +1,9 @@
 import { navigate } from '../../lib/router.js'
 import { IconChevron } from '../Icons.jsx'
 import Screen from './Screen.jsx'
+import { standPath } from './routes.js'
 
-// The Globe picker: every world you can orbit.
+// Every world: tap a row to orbit it, or stand at its named place.
 const WORLDS = [
   ['mars', 'Mars', 'Rovers, canyons and the real terrain'],
   ['moon', 'Moon', 'Apollo sites and the far side'],
@@ -17,15 +18,16 @@ const WORLDS = [
 
 export default function Worlds() {
   return (
-    <Screen title="Worlds" lede="Orbit a world in real light and zoom in until the data runs out.">
+    <Screen title="Worlds" lede="Orbit a world in real light, or stand on it and look around.">
       <ul className="wl-list">
         {WORLDS.map(([id, name, line]) => (
-          <li key={id}>
+          <li key={id} className="wl-item">
             <button className="wl-row" onClick={() => navigate(`/globe/${id}`)} aria-label={`Open ${name} globe`}>
               <span className={`disc ${id}`} style={{ '--accent': `var(--accent-${id}, var(--accent-jupiter))` }} />
               <span className="wl-t"><b>{name}</b><small>{line}</small></span>
               <IconChevron />
             </button>
+            {standPath(id) && <button className="wl-stand" onClick={() => navigate(standPath(id))} aria-label={`Stand on ${name}`}>Stand here</button>}
           </li>
         ))}
       </ul>

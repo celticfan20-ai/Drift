@@ -29,7 +29,7 @@ export const WORLD_SITES = {
   ],
   jupiter: [{ key: 'station', name: 'The Station site', lat: st.lat, lon: st.lonE, altKm: st.altKm, why: 'Where Drift’s Station floats, 20 km above the 1-bar level, on the edge between the pale Equatorial Zone and the brown North Equatorial Belt.' }],
   saturn: [{ key: 'hexagon', name: 'North Polar Hexagon', lat: 78, lon: 0, altKm: 0, why: 'A six-sided jet stream around the north pole, wider than two Earths, unchanged since Voyager saw it in 1981. At the 1-bar level; the longitude is arbitrary.' }],
-  titan: [{ key: 'huygens', name: 'Huygens landing site', lat: -10.6, lon: -167.7, altKm: 0, surface: true, why: 'Huygens landed here on 14 January 2005, on a damp plain of ice pebbles: the only landing ever made in the outer Solar System.' }],
+  titan: [{ key: 'huygens', name: 'Huygens landing site', lat: -10.6, lon: 167.7, altKm: 0, surface: true, why: 'Huygens landed here on 14 January 2005, on a damp plain of ice pebbles: the only landing ever made in the outer Solar System. (192.3°W in the usual west-longitude map grid.)' }],
   io: [{ key: 'loki', name: 'Loki Patera', lat: 13, lon: 52, altKm: 0, surface: true, why: 'The most powerful volcano on Io: a lava lake about 200 km across that crusts over and overturns. (308°W in the usual west-longitude map grid.)' }],
   europa: [{ key: 'conamara', name: 'Conamara Chaos', lat: 9, lon: 86, altKm: 0, surface: true, why: 'Rafts of broken ice that drifted and refroze, maybe over liquid water only a few km down. (274°W in the usual west-longitude map grid.)' }],
   uranus: [{ key: 'equator', name: 'The equator', lat: 0, lon: 0, altKm: 0, why: 'Uranus has no surface, so this is its “sea level”, the 1-bar level, on the equator. The longitude is arbitrary.' }],

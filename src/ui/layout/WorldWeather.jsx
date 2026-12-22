@@ -11,6 +11,7 @@ import { L, formatAltitude, useUnits } from '../../lib/units.js'
 import { getWorld } from '../../modes/globe/worlds.js'
 import WorldMap from './WorldMap.jsx'
 import Screen from './Screen.jsx'
+import { standPath } from './routes.js'
 
 const toGlobe = (world, s) => navigate(`/globe/${world}?lat=${s.lat}&lon=${s.lon}`)
 
@@ -43,7 +44,7 @@ export default function WorldWeather({ world }) {
         {sol && (
           <>
             <p className="ww-time">Local solar time: <b className="t-mono">{clock12(sol.hours)}</b> here{sol.approx ? ' (approximate)' : ''}</p>
-            <p className="ww-tnote">Local solar time is the time by the Sun at this exact spot. It is different from clock time on Earth.{world === 'mars' ? ' (The Mars clock below is mean solar time, which can differ by up to about 50 minutes.)' : ''}{sol.approx ? ' Titan’s Sun position here is only approximate.' : ''}</p>
+            <p className="ww-tnote">Local solar time is the time by the Sun at this exact spot. It is different from clock time on Earth.{world === 'mars' ? ' (The Mars clock below is mean solar time, which can differ by up to about 50 minutes.)' : ''}</p>
           </>
         )}
       </section>
@@ -51,6 +52,7 @@ export default function WorldWeather({ world }) {
         <WorldMap world={world} site={site} date={now} label={`Map of ${name}, centred on ${site.name}, with day and night shading`} />
         <div className="ww-map-side">
           <p className="ww-map-note">{sol ? (sol.el > 0 ? `Daytime here: the Sun is ${Math.round(sol.el)}° up.` : `Night here: the Sun is ${Math.round(-sol.el)}° below the horizon.`) : ''}</p>
+          {standPath(world, site.key) && <button className="ww-globe btn" onClick={() => navigate(`${standPath(world, site.key)}?from=weather`)}>Stand here</button>}
           {getWorld(world) && <button className="ww-globe btn" onClick={() => toGlobe(world, site)}>Show on globe</button>}
         </div>
       </div>

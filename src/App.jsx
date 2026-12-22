@@ -24,6 +24,7 @@ const JupiterView = lazy(() => import('./modes/view/JupiterView.jsx'))
 const NowMode = lazy(() => import('./modes/now/NowMode.jsx'))
 const LabMode = lazy(() => import('./modes/lab/LabMode.jsx'))
 const PerfScreen = lazy(() => import('./modes/perf/PerfScreen.jsx'))
+const StandMode = lazy(() => import('./modes/stand/StandMode.jsx'))
 const StationMode = lazy(() => import('./modes/station/StationMode.jsx'))
 const Weather = lazy(() => import('./ui/layout/Weather.jsx'))
 const WorldWeather = lazy(() => import('./ui/layout/WorldWeather.jsx'))
@@ -45,6 +46,7 @@ export default function App() {
   else if (view) page = <ViewMode key={view[1]} placeId={view[1]} />
   else if (/^\/globe(\/[\w-]+)?$/.test(path)) page = <GlobeMode bodyId={path.split('/')[2] || 'mars'} />
   else if (/^\/station(\/[\w-]+)?$/.test(path)) page = <StationMode siteId={path.split('/')[2] === 'jupiter' || !path.split('/')[2] ? undefined : path.split('/')[2]} />
+  else if (/^\/stand\/[\w-]+$/.test(path)) page = <StandMode key={path} world={path.split('/')[2]} />
   else if (path === '/drift') page = <DriftMode />
   else if (path === '/worlds') page = <Worlds />
   else if (path === '/weather' || wx?.redirect) page = <Weather />

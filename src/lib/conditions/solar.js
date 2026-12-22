@@ -3,13 +3,12 @@
 // src/modes/globe/geo.js (+Y = north pole, toVec3 for a place).
 //
 // How each world's Sun is found:
-// - Moon, Mercury, Venus, Mars, Jupiter, Saturn: geo.sunDirection (IAU rotation elements, real positions).
-// - Uranus, Neptune: the same IAU method, via astronomy-engine's RotationAxis.
+// - Moon, Mercury, Venus, Mars and the giant planets: geo.sunDirection (IAU rotation elements, real positions).
 // - Io, Europa: they always keep one face to Jupiter (longitude 0 faces Jupiter), so their frame comes from the
 //   moon's real position and velocity around Jupiter (astronomy-engine JupiterMoons).
-// - Titan: no orbit model in the app, so the Sun sweeps once per orbit from J2000 (approximate, flagged).
+// - Titan: its own IAU rotation elements (geo.js).
 import * as Astronomy from 'astronomy-engine'
-import { sunDirection, approxMoonSun, toVec3, fromVec3, wrapLon, mod, clamp, R2D } from '../../modes/globe/geo.js'
+import { sunDirection, sceneFrame, toVec3, fromVec3, wrapLon, mod, clamp, R2D } from '../../modes/globe/geo.js'
 import { vec } from '../astro/site.js'
 
 /** Length of one sunrise-to-sunrise day on each world, in Earth hours. */
@@ -20,22 +19,11 @@ export const SOLAR_DAY_H = {
 /** Worlds that spin backwards relative to their IAU north pole: the Sun rises in the west there. */
 export const RETROGRADE = { venus: true, uranus: true }
 /** Worlds whose Sun position here is only approximate. */
-export const APPROX_SUN = { titan: true }
+export const APPROX_SUN = {}
 
-const IAU = { uranus: Astronomy.Body.Uranus, neptune: Astronomy.Body.Neptune }
-const D2R = Math.PI / 180
 
 // body-fixed (x to lon 0, y to lon 90E, z north) -> scene axes
 const toScene = (b) => { const n = Math.hypot(b[0], b[1], b[2]) || 1; return [b[0] / n, b[2] / n, -b[1] / n] }
-
-function iauSun(bodyKey, date) {
-  const h = vec(Astronomy.HelioVector(IAU[bodyKey], date))
-  const ax = Astronomy.RotationAxis(IAU[bodyKey], date)
-  const a = ax.ra * 15 * D2R, d = ax.dec * D2R, W = mod(ax.spin, 360) * D2R
-  const r3 = (t, [x, y, z]) => [Math.cos(t) * x + Math.sin(t) * y, -Math.sin(t) * x + Math.cos(t) * y, z]
-  const r1 = (t, [x, y, z]) => [x, Math.cos(t) * y + Math.sin(t) * z, -Math.sin(t) * y + Math.cos(t) * z]
-  return toScene(r3(W, r1(Math.PI / 2 - d, r3(Math.PI / 2 + a, [-h[0], -h[1], -h[2]]))))
-}
 
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
@@ -58,11 +46,16 @@ function galileanSun(moon, date) {
   return toScene([dot(s, f.x), dot(s, f.y), dot(s, f.z)])
 }
 
+/** J2000 equatorial -> the world's scene axes (x to lon 0, y north, z to lon 90 W), as a function. */
+export function worldFrame(world, date) {
+  if (world !== 'io' && world !== 'europa') return sceneFrame(world, date)
+  const f = galileanFrame(world, date)
+  return (v) => [dot(v, f.x), dot(v, f.z), -dot(v, f.y)]
+}
+
 /** Unit vector toward the Sun in the world's scene axes, or null for an unknown world. */
 export function sunDir(world, date) {
   if (world === 'io' || world === 'europa') return galileanSun(world, date)
-  if (IAU[world]) return iauSun(world, date)
-  if (world === 'titan') return approxMoonSun(15.945421, date)
   return sunDirection(world, date)
 }
 

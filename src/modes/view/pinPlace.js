@@ -18,7 +18,8 @@ const PAD = 6
 /** Moves pins each frame. Sizes are read from the page only a few times a second. */
 export function createPinPlacer(root) {
   let at = -1e9, blocks = [], sizes = new WeakMap()
-  return (el, p) => {
+  // taken: labels already placed this frame (none may cover another). clear: extra gap for something with a visible size.
+  return (el, p, taken = [], clear = 0) => {
     const now = performance.now()
     if (now - at > 200) {
       at = now; sizes = new WeakMap()
@@ -29,7 +30,9 @@ export function createPinPlacer(root) {
     if (p) {
       let s = sizes.get(el)
       if (!s) { const q = el.querySelector('.v-pin-label'); s = { w: q.offsetWidth, h: q.offsetHeight, big: el.classList.contains('show') || !el.classList.contains('tag') }; sizes.set(el, s) }
-      side = placeLabel(p, s, { gap: s.big ? 18 : 10, dot: s.big ? 14 : 3, width: root.clientWidth, blocks })
+      const gap = (s.big ? 18 : 10) + clear
+      side = placeLabel(p, s, { gap, dot: s.big ? 14 : 3, width: root.clientWidth, blocks: taken.length ? blocks.concat(taken) : blocks })
+      if (side) taken.push({ l: side === 'left' ? p.x - gap - s.w : p.x - 2, r: side === 'left' ? p.x + 2 : p.x + gap + s.w, t: p.y - s.h / 2, b: p.y + s.h / 2 })
     }
     if (side) { el.style.transform = `translate(${p.x}px, ${p.y}px)`; el.classList.toggle('flip', side === 'left') }
     // a label in the way goes at once; one that simply set or left the view fades

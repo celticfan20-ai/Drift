@@ -80,4 +80,4 @@ export function startUpdateWatcher() {
 }
 
 // immersive = a full-screen scene where an automatic reload would interrupt something
-export const isImmersive = (path) => /^\/(drift|drift-lab|station|globe|view|perf)(\/|$)/.test(path)
+export const isImmersive = (path) => /^\/(drift|drift-lab|station|globe|view|stand|perf)(\/|$)/.test(path)

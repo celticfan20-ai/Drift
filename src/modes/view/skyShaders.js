@@ -2,6 +2,8 @@
 // Sun and moons crossing it. Stars, planets and moons go on top as point sprites, then the 3D ground (mars/MarsGround.js).
 // skyCommon is shared with the ground shaders so haze on a far hill is exactly the sky's colour.
 
+const MARS_SUN = /* glsl */ `  sky += vec3(0.92, 0.97, 1.0) * (3.2 * exp(-max(ang - r, 0.0) * 170.0) + 0.5 * exp(-max(ang - r, 0.0) * 30.0)) * on;
+  sky = mix(sky, vec3(24.0), disc);`
 export const bgVert = /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`
 
 export const skyCommon = /* glsl */ `
@@ -51,7 +53,9 @@ vec3 finish(vec3 c){
 }
 `
 
-export const bgFrag = /* glsl */ `${skyCommon}
+/** decl / body: extra code another world puts between the sky and the Sun's glare (discs, plumes); its Sun has its own glare. */
+export const makeBgFrag = (decl = '', body = '', sun = MARS_SUN) => /* glsl */ `${skyCommon}
+${decl}
 uniform float uSunSize;     // angular diameter, radians
 uniform vec3 uSunColor;     // tint of the Sun's disc from its path through the dust
 uniform mat3 uGal;          // horizon frame -> galactic frame (x to the centre, z to the pole)
@@ -112,8 +116,9 @@ void main(){
     float rm = uOcc[i].w;
     if (rm > 0.0) disc *= 1.0 - smoothstep(rm * 1.08, rm * 0.92, acos(clamp(dot(rd, uOcc[i].xyz), -1.0, 1.0)));
   }
-  sky += vec3(0.92, 0.97, 1.0) * (3.2 * exp(-max(ang - r, 0.0) * 170.0) + 0.5 * exp(-max(ang - r, 0.0) * 30.0)) * on;
-  sky = mix(sky, vec3(24.0), disc);
+${sun}
+${body}
   gl_FragColor = vec4(finish(sky), 1.0);
 }
 `
+export const bgFrag = makeBgFrag()

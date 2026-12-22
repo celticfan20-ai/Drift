@@ -44,11 +44,12 @@ export const SITES = {
 }
 
 /** 0..1: how much of the ground at a point is loose drifted sand (the rest is pebbly, firm soil). */
-export function sandMask(S, x, z) { return smooth(0.50, 0.68, fbm(x * 0.045 + S.seed, z * 0.045 + 3.3, 3)) }
+export function sandMask(S, x, z) { if (S.masks) return S.masks(x, z)[0]; return smooth(0.50, 0.68, fbm(x * 0.045 + S.seed, z * 0.045 + 3.3, 3)) }
 /** 0..1: where flat bedrock shows through. */
-export function bedMask(S, x, z) { return smooth(0.50, 0.62, fbm(x * 0.06 + 40 + S.seed, z * 0.06 + 11, 3)) * (1 - 0.8 * sandMask(S, x, z)) }
+export function bedMask(S, x, z) { if (S.masks) return S.masks(x, z)[1]; return smooth(0.50, 0.62, fbm(x * 0.06 + 40 + S.seed, z * 0.06 + 11, 3)) * (1 - 0.8 * sandMask(S, x, z)) }
 
 function rawHeight(S, x, z) {
+  if (S.height) return S.height(x, z)
   const r = Math.hypot(x, z)
   // gentle swells that never rise enough to hide the hills
   let h = (fbm(x / 55 + S.seed, z / 55, 3) - 0.5) * Math.min(3.2, 0.7 + r * 0.02)
@@ -143,9 +144,9 @@ export function placeRocks(S, quality = 1) {
     if (d - s < 1.0) return // nothing at the viewer's own feet
     const px = s / d, lod = px > 0.045 ? 0 : px > 0.014 ? 1 : 2 // px: apparent size, radians
     // loose stones come in several makes: broken blocks, worn cobbles, split shards; specks far off need only one
-    if (kind === 'rock' && lod < 2) { const m = r(); kind = m < 0.24 ? 'round' : m < 0.44 ? 'shard' : 'rock' }
+    if (kind === 'rock' && lod < 2) { const m = r(), x = S.mix ?? [0.24, 0.20]; kind = m < x[0] ? 'round' : m < x[0] + x[1] ? 'shard' : 'rock' }
     out.push({
-      sx: kind === 'slab' ? 1 : 0.78 + r() * 0.5, sz: kind === 'slab' ? 1 : 0.78 + r() * 0.5, hue: r(), pits: kind === 'rock' && r() < 0.4 ? 0.5 + 0.5 * r() : 0,
+      sx: kind === 'slab' ? 1 : 0.78 + r() * 0.5, sz: kind === 'slab' ? 1 : 0.78 + r() * 0.5, hue: r(), pits: kind === 'rock' && r() < (S.pitted ?? 0.4) ? 0.5 + 0.5 * r() : 0,
       shape: pick(kind), x, z, s, sy, y: heightAt(S, x, z) - s * sy * sink, base: heightAt(S, x, z), yaw: r() * 6.283,
       tilt: kind === 'slab' ? (r() - 0.5) * 0.12 : (r() - 0.5) * 0.7, tone, dust, lod,
     })
@@ -155,16 +156,19 @@ export function placeRocks(S, quality = 1) {
     for (let i = 0; i < n * quality; i++) {
       const d = rMin * Math.pow(rMax / rMin, Math.pow(r(), 0.8)), a = r() * 6.2832, x = Math.sin(a) * d, z = Math.cos(a) * d
       const patch = fbm(x * 0.11 + 5, z * 0.11 + S.seed, 3), sand = sandMask(S, x, z)
-      if (r() > smooth(0.30, 0.62, patch) * (1 - 0.85 * sand) + 0.05) continue
+      if (S.rockAt ? r() > S.rockAt(x, z) : r() > smooth(0.30, 0.62, patch) * (1 - 0.85 * sand) + 0.05) continue
       const s = sMin * Math.pow(sMax / sMin, Math.pow(r(), pow))
       const kind = r() < layered * 0.62 + 0.06 ? 'layered' : 'rock'
-      add(kind, x, z, s, kind === 'layered' ? 0.5 + r() * 0.35 : 0.55 + r() * 0.45, 0.10 + r() * 0.5, r(), r())
+      add(kind, x, z, s, kind === 'layered' ? 0.5 + r() * 0.35 : 0.55 + r() * 0.45, S.sink ?? 0.10 + r() * 0.5, r(), r())
     }
   }
+  if (S.fields) { for (const f of S.fields) field(...f); if (!S.clusters) return out }
+  else {
   field(6500, 1.2, 9, 0.010, 0.045, 1.8)
   field(4200, 2, 32, 0.035, 0.13)
   field(4600 * S.bigRocks, 5, 170, 0.09, 0.42)
   field(3000 * S.bigRocks, 30, 560, 0.25, 0.95)
+  }
   // clusters: a few broken blocks sitting together, as in the photo's middle distance
   for (let i = 0; i < 46 * quality * S.bigRocks; i++) {
     const d = 6 * Math.pow(22, r()), a = r() * 6.2832, cx = Math.sin(a) * d, cz = Math.cos(a) * d, m = 4 + Math.floor(r() * 9), w = 0.5 + d * 0.025
@@ -206,8 +210,8 @@ export const HILLS = {
     { // the layered foothills in front of it, with flat-topped buttes
       top: (az) => {
         const w = smooth(115, 60, Math.abs(((az - 143 + 540) % 360) - 180)), b = ridge(az, 13, 21, 3)
-        return w * (0.35 + (0.4 + 1.3 * ridge(az, 7, 2, 2)) * smooth(0.53, 0.60, b) + 0.6 * smooth(0.66, 0.70, b) + 0.3 * ridge(az, 30, 4)) + 0.05
-      }, near: 1.4, far: 4.5, tint: [0.075, 0.050, 0.034], strata: 1,
+        return w * (0.35 + (0.3 + 1.3 * ridge(az, 7, 2, 2)) * smooth(0.40, 0.66, b) + 0.45 * smooth(0.60, 0.72, b) + 0.5 * ridge(az, 26, 4, 5)) + 0.05
+      }, near: 1.4, far: 4.5, tint: [0.050, 0.031, 0.021], strata: 0.7,
     },
   ],
 }

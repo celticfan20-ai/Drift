@@ -78,11 +78,12 @@ export function minDistFor(maxZ, heightPx, fovDeg, px = 1) {
 /** Sun direction in scene axes (see toVec3) for a body at `date`; null when the body has no rotation model. */
 const BODY_ENUM = {
   mercury: Astronomy.Body.Mercury, venus: Astronomy.Body.Venus, moon: Astronomy.Body.Moon, mars: Astronomy.Body.Mars,
-  jupiter: Astronomy.Body.Jupiter, saturn: Astronomy.Body.Saturn,
+  jupiter: Astronomy.Body.Jupiter, saturn: Astronomy.Body.Saturn, uranus: Astronomy.Body.Uranus, neptune: Astronomy.Body.Neptune,
+  earth: Astronomy.Body.Earth,
 }
 export function sunDirection(bodyKey, date = new Date()) {
-  if (!BODY_ENUM[bodyKey]) return null
-  const h = vec(Astronomy.HelioVector(BODY_ENUM[bodyKey], date))
+  if (!BODY_ENUM[bodyKey] && bodyKey !== 'titan') return null
+  const h = vec(Astronomy.HelioVector(BODY_ENUM[bodyKey] ?? BODY_ENUM.saturn, date))
   const bf = bodyFrameAny(bodyKey, date)([-h[0], -h[1], -h[2]])
   const n = Math.hypot(...bf) || 1
   // body-fixed (x to lon 0, y to lon 90E, z north) -> scene (x, y up, z)
@@ -91,7 +92,8 @@ export function sunDirection(bodyKey, date = new Date()) {
 // astro/site.js only knows Mars, Jupiter and the Moon; the IAU elements exist for the others too.
 function bodyFrameAny(bodyKey, date) {
   if (bodyKey === 'mars' || bodyKey === 'moon' || bodyKey === 'jupiter') return bodyFrame(bodyKey, date)
-  const ax = Astronomy.RotationAxis(BODY_ENUM[bodyKey], date)
+  // Titan: IAU 2015 elements (Archinal et al. 2018), pole in degrees and prime meridian from J2000. astronomy-engine has none.
+  const ax = bodyKey === 'titan' ? { ra: 39.4827 / 15, dec: 83.4279, spin: 186.5855 + 22.5769768 * ((date.getTime() - Date.UTC(2000, 0, 1, 12)) / 86400000) } : Astronomy.RotationAxis(BODY_ENUM[bodyKey], date)
   const a = ax.ra * 15 * D2R, d = ax.dec * D2R, W = mod(ax.spin, 360) * D2R
   const r3 = (t, [x, y, z]) => [Math.cos(t) * x + Math.sin(t) * y, -Math.sin(t) * x + Math.cos(t) * y, z]
   const r1 = (t, [x, y, z]) => [x, Math.cos(t) * y + Math.sin(t) * z, -Math.sin(t) * y + Math.cos(t) * z]
@@ -102,7 +104,7 @@ function bodyFrameAny(bodyKey, date) {
 export const subSolar = (sun) => fromVec3(sun)
 
 /**
- * Illustrative lighting for the tidally locked moons (Io, Europa, Titan), which have no rotation model here:
+ * Illustrative lighting for the tidally locked moons (Io, Europa), which have no rotation model here:
  * the sub-solar longitude sweeps once per orbit, starting at the J2000 epoch. Labelled "approximate" in the UI.
  */
 export function approxMoonSun(periodDays, date = new Date()) {
@@ -119,7 +121,7 @@ export const localSolarHours = (lonDeg, subLonDeg) => mod(12 + wrapLon(lonDeg - 
  * with the Sun and the globe. Moons without a rotation model of their own borrow their planet's frame.
  */
 export function sceneFrame(bodyKey, date = new Date()) {
-  const key = BODY_ENUM[bodyKey] ? bodyKey : (bodyKey === 'titan' ? 'saturn' : 'jupiter')
+  const key = BODY_ENUM[bodyKey] || bodyKey === 'titan' ? bodyKey : 'jupiter'
   const f = bodyFrameAny(key, date)
   return (v) => { const b = f(v); return [b[0], b[2], -b[1]] }
 }

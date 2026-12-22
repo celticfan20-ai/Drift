@@ -1,0 +1,51 @@
+// What each "Stand here" scene opens on and says about itself. home: [azimuth, height] in degrees.
+export const STAND = {
+  moon: {
+    home: [338, 2], look: ['earth', 'sun'],
+    based: 'Based on Apollo 11 surface photographs and measurements.',
+    about: 'With no air there is nothing to light the sky, so it is black even at noon, and shadows are nearly as dark. Earth hangs almost still, high in the west: it never rises or sets here, it only turns and goes through phases, opposite to the ones we see on the Moon.',
+    real: 'The positions, sizes and phases of the Sun and Earth, the planets and stars, the black sky, how dark the ground is, and its glow around your own shadow. Earth’s continents face the right way for the moment.',
+    made: 'Every crater, rock and rise is invented to match how the mare looks; it is not a survey of Tranquility Base, and the lander is left out. Earth’s clouds are invented.',
+    night: 'Exposure-adapted: real night here is lit only by Earth.',
+  },
+  mercury: {
+    home: [70, 5], look: ['sun', 'venus', 'earth'],
+    based: 'Based on MESSENGER images and maps taken from orbit; nothing has landed here.',
+    about: 'The Sun looks two to three times as wide as it does from Earth and is up to ten times as bright, in a black sky. One day, from sunrise to sunrise, lasts 176 Earth days, and near the closest point of the orbit the Sun stops and briefly backs up.',
+    real: 'The Sun’s position and size, the planets and stars, the black sky, and ground darker than the Moon’s with a faint warm tint.',
+    made: 'All the ground. No camera has ever stood on Mercury, so the craters and ridges follow the general look of the smooth plains inside Caloris.',
+    night: 'Exposure-adapted: real night here is close to black.',
+  },
+  venus: {
+    home: [20, -9], look: [],
+    based: 'Based on Venera 13 and 14 pictures and light measurements from the surface.',
+    about: 'Cloud 20 km thick spreads the sunlight so evenly that there are no shadows and no Sun to see. The air takes out the blue, and what is left is a dim orange, about as bright as a heavy overcast day on Earth. The rock is dark grey basalt; the light makes it look orange.',
+    real: 'Day and night, the orange light, the missing Sun and stars, the haze, and flat, broken slabs with dark soil between them.',
+    made: 'Where each slab lies. The haze is drawn thicker near the ground than the probes could confirm: how far you could see is uncertain. The night glow is a guess, lifted a great deal.',
+    night: 'Exposure-adapted: real night here is close to black, and lasts about two months.',
+  },
+  titan: {
+    home: [20, 1], look: [],
+    based: 'Based on Huygens pictures and light measurements from the surface.',
+    about: 'Thick orange haze lets through about a tenth of a weak Sun and scatters it over the whole sky, so shadows are barely there. The pebbles are water ice, frozen as hard as rock and rounded by rivers of liquid methane. The ground was damp when Huygens landed. Saturn never rises on this side of Titan.',
+    real: 'Day and night from Titan’s real rotation, the even orange light, the pebble sizes (mostly 3 to 15 cm) and the dark, damp ground.',
+    made: 'Where each pebble and channel lies, and the low hills. The haze close to the ground is drawn thicker than Huygens measured, for depth. The night glow is a guess.',
+    night: 'Exposure-adapted: real night here is close to black, and lasts about eight days.',
+  },
+  io: {
+    home: [268, 19], look: ['jupiter', 'sun', 'europa', 'ganymede', 'callisto'],
+    based: 'Based on Voyager, Galileo and Juno pictures taken from space; nothing has landed here.',
+    about: 'You stand on the shore of the largest lava lake known, about 200 km across. Its crust sinks and renews itself every year or two. Sulfur and sulfur dioxide frost colour the plains yellow and white. Jupiter hangs in the same place for ever, about 38 times as wide as our Moon looks from Earth, while the Sun goes round every 42 hours and is often hidden behind it.',
+    real: 'The position, size and phase of Jupiter, the other moons, the Sun, eclipses by Jupiter, the black sky and the colours of sulfur, frost and lava.',
+    made: 'The shore, the rocks, the mountains and where the crust glows. The plume is real in kind, but its place on the horizon is invented: Loki’s own plumes come and go, and nobody reports them live.',
+    night: 'Exposure-adapted: real night here is lit by Jupiter and by the lava.',
+  },
+  europa: {
+    home: [272, 4], look: ['jupiter', 'sun', 'io', 'ganymede', 'callisto'],
+    based: 'Based on Galileo pictures taken from space; nothing has landed here.',
+    about: 'Conamara Chaos is a field of ice plates, some kilometres wide, that broke, drifted, tilted and froze in again, perhaps over water. Reddish-brown salts stain the low ground between them. Jupiter sits on the western horizon and never leaves it.',
+    real: 'The position, size and phase of Jupiter, the other moons, the Sun, the black sky and the colours of the ice and the stains. The heights of the plates are typical of those measured.',
+    made: 'Every plate, crack and block. At this scale, a few metres, nobody has seen what Europa looks like.',
+    night: 'Exposure-adapted: real night here is lit by Jupiter.',
+  },
+}

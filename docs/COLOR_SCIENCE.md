@@ -76,3 +76,19 @@ NASA PIA24264, taken by Mastcam-Z on 21 February 2021 (NASA/JPL-Caltech/MSSS/ASU
 | Night | Exposure-adapted and captioned; a made-up soft light so shapes read |
 
 The photo view is shown as taken: never relit. Above and below the strip is a plain fill in the photo's own edge colours.
+
+## Stand here: solid worlds (`src/modes/stand/`)
+
+Same engine as Mars (`src/modes/view/`), with each world's land (`land.js`), light (`light.js`) and shaders. Sun, planets,
+neighbours and stars come from `src/lib/astro/worldsky.js`. Ground colours are linear albedos; exposure is chosen per world.
+
+| World | Rests on data | Chosen by eye |
+| --- | --- | --- |
+| Moon | Mare albedo about 0.07 to 0.12, black sky, hard shadows, glow round your shadow, Earth's position, phase and turning | Craters, rocks, Earth's clouds |
+| Mercury | Darker than the Moon, slightly warm; Sun 2 to 3 times as wide as from Earth | Craters, ridges, the lens glare round the Sun |
+| Venus | Venera 13/14: orange light with almost no blue, no Sun disc, no shadows, flat slabs and dark soil | Slab layout; haze near the ground is thicker than measured; night glow |
+| Titan | Huygens DISR: even orange light, 3 to 15 cm pebbles, dark damp ground | Pebble layout, hills, extra ground haze, night glow |
+| Io | Sulfur yellow, orange and white frost, dark lava; Jupiter's size, phase and eclipses | Shore, mountains, where lava glows, the plume's place |
+| Europa | Bright ice, reddish-brown stains; Jupiter's size, phase and place on the horizon | All shapes at this scale |
+
+Titan's Sun now uses the IAU 2015 rotation elements, and the Huygens site is at 192.3° W = 167.7° E (it was stored with the wrong sign).

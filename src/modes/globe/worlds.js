@@ -149,7 +149,7 @@ export const WORLDS = {
     tourCaptions: { conamara: 'Conamara Chaos, ice shattered and refrozen. An ocean may lie only a few kilometres below.', pwyll: 'Pwyll\'s bright rays are fresh ice thrown from below the surface.', tyre: 'Tyre Macula, concentric rings in the ice.' },
   },
   titan: {
-    id: 'titan', name: 'Titan', radiusKm: 2574.7, sunBody: null, orbitDays: 15.945421, sunAu: 9.58,
+    id: 'titan', name: 'Titan', radiusKm: 2574.7, sunBody: 'titan', orbitDays: 15.945421, sunAu: 9.58,
     color: { url: trek('Titan/EQ/Titan_ISS_P19658_Mosaic_Global_4km', 'png'), maxZ: 3, base: '/globe/titan-color.webp', gray: true, tint: [0.90, 0.68, 0.43] },
     dem: null, soft: 2.5,
     atmosphere: { color: [0.80, 0.57, 0.31], rim: [0.84, 0.62, 0.36], strength: 1.2, height: 0.05, opaque: true },

@@ -6,7 +6,8 @@ import { skyCommon } from '../skyShaders.js'
 export const quadVert = /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`
 
 // ---- tiling detail textures, drawn once at start-up: RG normal, B height, A tone ----
-export const tileFrag = /* glsl */ `
+/** field(): height and tone of one tile. `extra` adds kinds for other worlds, before the Mars rock face. */
+export const makeTileFrag = (extra = '', funcs = '') => /* glsl */ `
 precision highp float; precision highp int;
 varying vec2 vUv;
 uniform int uKind;
@@ -31,7 +32,9 @@ vec2 stones(vec2 u, float F, float s, float keep, float size){
   }
   return vec2(best.x / F, best.y);
 }
+${funcs}
 vec2 field(vec2 u){
+${extra}
   if (uKind == 0) {             // soil: grit and small stones
     float h = (fb(u, 8.0, 1.0, 5) - 0.5) * 0.010 + (fb(u, 128.0, 9.0, 2) - 0.4) * 0.0022;
     vec2 a = stones(u, 11.0, 20.0, 0.30, 0.30), b = stones(u, 27.0, 30.0, 0.42, 0.34), c = stones(u, 64.0, 40.0, 0.60, 0.40);
@@ -64,6 +67,7 @@ void main(){
   vec3 n = normalize(vec3(g, 1.0));
   gl_FragColor = vec4(n.xy * 0.5 + 0.5, clamp(c.x * 22.0 + 0.15, 0.0, 1.0), c.y);
 }`
+export const tileFrag = makeTileFrag()
 
 // soft dark patches where rocks sit, seen from above
 export const contactVert = /* glsl */ `attribute vec4 iPos; varying vec2 vQ; varying float vK; uniform float uR;
@@ -71,9 +75,10 @@ void main(){ vQ = position.xy; float s = iPos.w; vK = 0.62; gl_Position = vec4((
 export const contactFrag = /* glsl */ `precision highp float; varying vec2 vQ; varying float vK;
 void main(){ float d = length(vQ) * 2.1; float a = d < 0.9 ? 1.0 : exp(-(d - 0.9) * 3.4) * smoothstep(2.1, 1.7, d); gl_FragColor = vec4(vec3(1.0 - vK * a), 1.0); }`
 
-const light = /* glsl */ `
+export const light = /* glsl */ `
 uniform vec3 uFace, uGroundAmbient;   // sunlight on a surface square to it; light from the whole sky
-uniform float uBeta, uNight, uNightK, uDust, uLow;
+uniform float uBeta, uNight, uNightK, uDust, uLow, uSoftShadow, uOpp;
+uniform vec3 uNightDir, uNightTint;    // where the little light there is at night comes from, and its colour
 uniform mediump sampler2DShadow uSh0, uSh1; uniform mat4 uL0, uL1; uniform float uShOn;
 float pcf(mediump sampler2DShadow m, vec3 q, float r){
   float s = 0.0;
@@ -85,8 +90,8 @@ float shadow(vec3 p, vec3 n){
   vec3 q = (uL0 * vec4(p + n * 0.012, 1.0)).xyz * 0.5 + 0.5;
   vec2 e0 = abs(q.xy - 0.5);
   float far = 1.0, near = 1.0, k = smoothstep(0.42, 0.49, max(e0.x, e0.y));
-  if (k > 0.0) { vec3 f = (uL1 * vec4(p + n * 0.05, 1.0)).xyz * 0.5 + 0.5; vec2 e = abs(f.xy - 0.5); far = max(e.x, e.y) < 0.495 ? pcf(uSh1, f, 0.0005) : 1.0; }
-  if (k < 1.0) near = pcf(uSh0, q, 0.00055);
+  if (k > 0.0) { vec3 f = (uL1 * vec4(p + n * 0.05, 1.0)).xyz * 0.5 + 0.5; vec2 e = abs(f.xy - 0.5); far = max(e.x, e.y) < 0.495 ? pcf(uSh1, f, 0.0005 * uSoftShadow) : 1.0; }
+  if (k < 1.0) near = pcf(uSh0, q, 0.00055 * uSoftShadow);
   return mix(near, far, k);
 }
 vec3 lightOn(vec3 alb, vec3 n, float sh, float ao){
@@ -96,13 +101,15 @@ vec3 lightOn(vec3 alb, vec3 n, float sh, float ao){
   float sky = (0.62 + 0.38 * n.y) * (1.0 + 0.35 * dot(n, sunH));
   vec3 day = alb / PI * (uFace * mix(nl, pow(nl, 0.8), 0.5) * sh + uGroundAmbient * sky * ao);
   // night, exposure-adapted: what your eyes would build up from starlight alone, lifted so shapes read
-  float soft = 0.42 + 0.58 * clamp(dot(n, normalize(vec3(-0.55, 0.62, 0.35))), 0.0, 1.0);
+  float soft = 0.42 + 0.58 * clamp(dot(n, uNightDir), 0.0, 1.0);
   float Y = dot(alb, vec3(0.3, 0.59, 0.11));
-  vec3 night = (mix(vec3(Y), alb, 0.55) * vec3(0.86, 0.95, 1.22)) * soft * (0.35 + 0.65 * ao) * uNightK;
+  vec3 night = (mix(vec3(Y), alb, 0.55) * uNightTint) * soft * (0.35 + 0.65 * ao) * uNightK;
   return day + night * uNight;
 }
 // km: distance; y: height above the plain, metres. Dust hangs thickest near the ground, so the foot of a far hill fades before its crest.
 vec3 haze(vec3 col, vec3 dir, float km, float y){
+  // airless ground throws light back the way it came, so it brightens round your own shadow
+  if (uOpp > 0.0) col *= 1.0 + uOpp * exp(-acos(clamp(-dot(dir, uSun), -1.0, 1.0)) * 5.0);
   vec3 f = skyAtDir(normalize(vec3(dir.x, max(dir.y, 0.006), dir.z)));
   float a = atan(dir.x, dir.z);
   float drift = 1.0 + 0.35 * uDust * (vnoise(vec2(a * 3.1 + uTime * 0.018, 2.0)) - 0.4);
@@ -110,7 +117,7 @@ vec3 haze(vec3 col, vec3 dir, float km, float y){
   return mix(col, f, 1.0 - exp(-uBeta * km * drift * (1.0 + uLow * low)));
 }
 `
-const tileN = /* glsl */ `vec2 tn(vec4 t){ return t.xy * 2.0 - 1.0; }`
+export const tileN = /* glsl */ `vec2 tn(vec4 t){ return t.xy * 2.0 - 1.0; }`
 
 export const groundVert = /* glsl */ `
 attribute vec3 nor; attribute vec2 mask;
@@ -192,7 +199,7 @@ void main(){
 export const rockFrag = /* glsl */ `${skyCommon}${light}${tileN}
 varying vec3 vP, vN, vO, vV; varying vec4 vK;                // vK: tone, dust, hue, pits
 uniform sampler2D uRockT, uGrit;
-uniform vec3 uSand, uDark, uRockC, uSlab; uniform float uEye, uStrata, uKind, uHue;   // uKind: 0 rock, 1 layered, 2 slab
+uniform vec3 uSand, uDark, uRockC, uSlab; uniform float uEye, uStrata, uKind, uHue, uRough;   // uKind: 0 rock, 1 layered, 2 slab
 void main(){
   vec3 e = vP - vec3(0.0, uEye, 0.0); float d = length(e);
   vec3 n = normalize(vN), w = pow(abs(n), vec3(4.0)); w /= w.x + w.y + w.z;
@@ -208,14 +215,14 @@ void main(){
   if (kn > 0.0) { vec4 Q = texture2D(uGrit, (w.y > 0.5 ? vO.xz : w.x > w.z ? vO.zy : vO.xy) / 0.11); g += 0.45 * kn * (w.y > 0.5 ? vec3(tn(Q).x, 0.0, tn(Q).y) : w.x > w.z ? vec3(0.0, tn(Q).y, tn(Q).x) : vec3(tn(Q).x, tn(Q).y, 0.0)); gr = mix(0.5, Q.a, kn * 0.6); }
   // some rocks are full of holes, as gas-bubbled lava and wind-eaten stone are
   float hole = vK.w * smoothstep(0.58, 0.72, vnoise(vO.xy * 34.0 + vO.z * 21.0)) * smoothstep(26.0, 7.0, d / max(vV.y * 3.0, 0.3));
-  vec3 N = normalize(n + g * 0.9);
+  vec3 N = normalize(n + g * 0.9 * uRough);
   vec3 alb = mix(uRockC * 0.45, uRockC * 1.25, vK.x);
   if (uKind > 1.5) alb = uSlab * mix(0.72, 1.12, vK.x);
   else if (uKind > 0.5) {
     float b = vnoise(vec2((vV.x + vK.x * 3.0) * 46.0 / (0.6 + vV.y * 2.0), 1.0));
     alb = mix(uRockC, uSlab, 0.35 + 0.4 * vK.x) * (0.68 + 0.62 * b);
   }
-  alb *= (0.55 + 0.95 * tx) * (0.75 + 0.5 * gr) * (1.0 - 0.62 * hole);
+  alb *= mix(1.0, 0.55 + 0.95 * tx, min(uRough, 1.0)) * (0.75 + 0.5 * gr) * (1.0 - 0.62 * hole);
   // mixed origins: iron-red, neutral and cooler, greyer stones lie side by side
   alb *= mix(vec3(1.0), vK.z < 0.33 ? vec3(1.14, 0.94, 0.84) : vK.z < 0.72 ? vec3(1.0) : vec3(0.86, 0.95, 1.05), uHue * (uKind > 1.5 ? 0.35 : 1.0));
   // dust settles on level tops, sand banks up around the foot
@@ -235,13 +242,14 @@ varying vec3 vP, vN; varying vec2 vH;
 void main(){ vP = position; vN = nor; vH = hv; vec3 d = normalize(position); gl_Position = projectionMatrix * viewMatrix * vec4(-d.x * 100.0, d.y * 100.0, d.z * 100.0, 1.0); }`
 export const hillFrag = /* glsl */ `${skyCommon}${light}${tileN}
 varying vec3 vP, vN; varying vec2 vH;
-uniform sampler2D uRockT; uniform vec3 uTint; uniform float uStrata, uMount;
+uniform sampler2D uRockT; uniform vec3 uTint; uniform float uStrata, uMount, uFine;   // uFine: finer pattern up low hills, which are seen almost edge on
 void main(){
   vec3 rd = normalize(vP); float az = atan(rd.x, rd.z), el = degrees(asin(rd.y));
-  vec4 T = texture2D(uRockT, vec2(az * 5.0, el * 0.13)), T2 = texture2D(uRockT, vec2(az * 17.0 + 0.3, el * 0.4));
+  float wob = vnoise(vec2(az * 2.3 + 40.0, 1.0)) * 2.0;     // slides the pattern along the ridge, so the same crack does not come round again
+  vec4 T = texture2D(uRockT, vec2(az * 3.7 + 0.25 * vnoise(vec2(az * 11.0, el * 0.6)), el * 0.13 * uFine + wob)), T2 = texture2D(uRockT, vec2(az * 14.3 + 0.3, el * 0.4 * uFine - wob * 1.7));
   vec3 rt = normalize(vec3(rd.z, 0.0, -rd.x));
   vec2 g = tn(T) + 0.7 * tn(T2);
-  vec3 n = normalize(normalize(vN) + (rt * g.x + vec3(0.0, 1.0, 0.0) * g.y) * 0.55);
+  vec3 n = normalize(normalize(vN) + (rt * g.x + vec3(0.0, 1.0, 0.0) * g.y) * 0.55 + vec3(0.0, 0.14 * (uFine - 1.0), 0.0));
   // rock layers: bands that follow the height, broken up along the slope
   float y = el * 2.6 + (vnoise(vec2(az * 9.0, el * 0.7)) - 0.5) * 1.1;
   float band = vnoise(vec2(y * 2.0, 3.0)) * 0.6 + vnoise(vec2(y * 6.3, 8.0)) * 0.4;

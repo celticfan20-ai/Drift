@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-22 — Stand on six worlds (v0.6.0)
+- `/stand/:world` (`src/modes/stand/`): Tranquility Base, Caloris Basin, Venera 13, Huygens, Loki Patera, Conamara Chaos. The Mars sky and ground engine with each world's land, light, shaders. Loaded only when opened; the graphics context is released on leaving (checked).
+- `src/lib/astro/worldsky.js`: Sun, planets, stars, Earth from the Moon, Jupiter and sibling moons from Io and Europa, eclipses, for any site. Tested against Apollo 11's landing Sun, tidal locking and Earth's rotation.
+- "Stand here" on each world in Worlds and on each Weather page that has a scene.
+- Fixed: the Huygens site had the wrong sign of longitude (it is 167.7° E); Titan's Sun is now computed, not approximate.
+- Not checked: a real iPhone.
+
 ## 2026-12-22 — Mars and Jupiter polish (v0.5.0)
 - Mars: two finer ground layers close to the camera, more makes and colors of rock (cobbles, shards, pitted stones), and dust that hangs low so far hills fade from the foot up.
 - Jupiter: far cloud towers pale and melt into haze at their base while near ones keep dark shadows; softer, frayed cloud edges; clouds drift about twice as fast and their billows slowly climb.

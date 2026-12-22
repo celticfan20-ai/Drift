@@ -1,0 +1,4 @@
+/* the solid and giant worlds share the Mars scene's layout (view.css) */
+.stand-root .tb-title { text-wrap: balance; }
+.stand-root .v-pin.tag .v-pin-label { left: calc(10px + var(--r, 0px)); }
+.stand-root .v-pin.tag.flip .v-pin-label { left: auto; right: calc(10px + var(--r, 0px)); }

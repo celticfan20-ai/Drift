@@ -3,7 +3,7 @@ import { SITES, SHAPES, HILLS, groundWedge, placeRocks, shapeRadius, fbm } from 
 import { groundVert, groundFrag, rockVert, rockFrag, depthFrag, hillVert, hillFrag, tileFrag, quadVert, contactVert, contactFrag } from './groundShaders.js'
 import { isSaver, isLow } from '../../../lib/perf/power.js'
 
-// The 3D ground of a Mars site: one polar terrain mesh, thousands of instanced rocks, two sun shadow maps and the hills
+// The 3D ground of a site (Mars, and the other solid worlds in modes/stand, which pass their own look): one polar terrain mesh, thousands of instanced rocks, two sun shadow maps and the hills
 // on the horizon. The eye never moves, so everything is cut into wedges around it and each rock's level of detail is fixed.
 const WEDGES = 8
 const LOD = [9, 4, 1] // subdivisions of the ball: 2000, 500, 80 triangles
@@ -14,9 +14,12 @@ const CONTACT_R = 13
 export const nightLift = (alt) => { const t = Math.min(1, Math.max(0, (6 - alt) / 14)); return t * t * (3 - 2 * t) }
 
 export class MarsGround {
-  constructor(renderer, siteId, sky) {
+  /** look: null for Mars, or { S, hills, tiles, tileFrag, groundFrag, defines } for another world. */
+  constructor(renderer, siteId, sky, look = null) {
     this.renderer = renderer
-    this.site = SITES[siteId] || SITES.jezero
+    this.look = look
+    this.site = look ? look.S : SITES[siteId] || SITES.jezero
+    this.hills = look ? look.hills : HILLS[siteId] || HILLS.jezero
     this.siteId = siteId
     this.disposables = []
     this.ready = false
@@ -26,8 +29,9 @@ export class MarsGround {
     this.cam = new THREE.PerspectiveCamera(75, 1, 0.15, 2400)
     this.U = {
       ...sky, // uRes uYaw uPitch uFov uReveal uTime uSun uSunAlt uSkyLUT uLutSize
-      uFace: { value: new THREE.Vector3() }, uGroundAmbient: { value: new THREE.Vector3() }, uBeta: { value: 0.04 }, uNight: { value: 0 }, uNightK: { value: S.night }, uDust: { value: 1 },
+      uFace: { value: new THREE.Vector3() }, uGroundAmbient: { value: new THREE.Vector3() }, uBeta: { value: S.beta ?? 0.04 }, uNight: { value: 0 }, uNightK: { value: S.night }, uDust: { value: S.beta === undefined ? 1 : 0 },
       uSh0: { value: null }, uSh1: { value: null }, uL0: { value: new THREE.Matrix4() }, uL1: { value: new THREE.Matrix4() }, uShOn: { value: 0 },
+      uSoftShadow: { value: S.softShadow ?? 1 }, uOpp: { value: S.opp ?? 0 }, uRough: { value: S.rough ?? 1 }, uFine: { value: S.fine ?? 1 }, uNightDir: v3([-0.612, 0.69, 0.39]), uNightTint: v3(S.nightTint ?? [0.86, 0.95, 1.22]),
       uSoil: { value: null }, uGrit: { value: null }, uHue: { value: S.hue ?? 1 }, uLow: { value: S.low ?? 2.4 }, uRipple: { value: null }, uRockT: { value: null }, uContact: { value: null }, uContactR: { value: CONTACT_R },
       uSand: v3(S.sand), uDark: v3(S.dark), uRockC: v3(S.rock), uSlab: v3(S.slab), uEye: { value: S.eye }, uRippleK: { value: S.ripple }, uStrata: { value: S.strata },
       uLight: { value: new THREE.Matrix4() }, uDepthPass: { value: 0 },
@@ -40,7 +44,7 @@ export class MarsGround {
     this._tiles(); await rest()
     this._hills(); if (this.dead) return; await rest()
     this.scene = new THREE.Scene()
-    const mat = this._mat(groundVert, groundFrag, {}, THREE.DoubleSide)
+    const mat = this._mat(groundVert, this.look?.groundFrag ?? groundFrag, {}, THREE.DoubleSide, this.look ? { defines: this.look.defines } : {})
     const nAng = this.quality < 1 ? 512 : 768, nRad = this.quality < 1 ? 360 : 520
     for (let k = 0; k < WEDGES; k++) {
       const w = groundWedge(this.site, k, WEDGES, nAng, nRad)
@@ -79,12 +83,12 @@ export class MarsGround {
 
   _tiles() {
     const r = this.renderer, scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)
-    const mat = new THREE.ShaderMaterial({ vertexShader: quadVert, fragmentShader: tileFrag, uniforms: { uKind: { value: 0 } }, depthTest: false })
+    const mat = new THREE.ShaderMaterial({ vertexShader: quadVert, fragmentShader: this.look?.tileFrag ?? tileFrag, uniforms: { uKind: { value: 0 } }, depthTest: false })
     const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat)
     scene.add(quad)
     for (const [i, u] of ['uSoil', 'uRipple', 'uRockT', 'uGrit'].entries()) {
       const t = this._target(1024)
-      mat.uniforms.uKind.value = i
+      mat.uniforms.uKind.value = this.look?.tiles[i] ?? i
       r.setRenderTarget(t); r.render(scene, cam)
       this.U[u].value = t.texture
     }
@@ -95,7 +99,7 @@ export class MarsGround {
   _hills() {
     this.hillScene = new THREE.Scene()
     const NA = this.quality < 1 ? 1440 : 2160, NT = 40
-    for (const [li, H] of (HILLS[this.siteId] || HILLS.jezero).entries()) {
+    for (const [li, H] of this.hills.entries()) {
       const W = NA + 1, pos = new Float32Array(W * NT * 3), nor = new Float32Array(W * NT * 3), hv = new Float32Array(W * NT * 2)
       for (let i = 0; i < W; i++) {
         const az = ((i % NA) / NA) * 360, a = az * Math.PI / 180, top = H.top(az), cx = Math.cos(a) * 26 + 60 + li * 9, cz = Math.sin(a) * 26 + 60
@@ -207,7 +211,7 @@ export class MarsGround {
   /** Redraw the shadow maps when the Sun has moved enough to see (about every half minute in real time). */
   _shadows() {
     const s = this.U.uSun.value
-    this.U.uShOn.value = s.y > 0.004 ? 1 : 0
+    this.U.uShOn.value = s.y > 0.004 && !this.noShadow ? 1 : 0
     if ((s.y <= 0.004 && this.shadowDir) || // drawn once even at night: a depth texture that was never drawn cannot be bound
       (this.shadowDir && this.shadowDir.dot(s) > 0.9999965)) return
     this.shadowDir = (this.shadowDir || new THREE.Vector3()).copy(s)
@@ -230,11 +234,18 @@ export class MarsGround {
     r.setRenderTarget(null)
     this.scene.children.forEach((m, i) => { m.material = swap[i]; m.visible = true })
     this.U.uDepthPass.value = 0
-    this.U.uShOn.value = s.y > 0.004 ? 1 : 0
+    this.U.uShOn.value = s.y > 0.004 && !this.noShadow ? 1 : 0
   }
 
   setLight(model) {
     const s = Math.max(Math.sin(model.alt * Math.PI / 180), 0)
+    if (model.face) { // another world's own light (modes/stand/light.js)
+      this.U.uFace.value.set(...model.face); this.U.uGroundAmbient.value.set(...model.groundAmbient); this.U.uNight.value = model.night
+      if (model.nightDir) this.U.uNightDir.value.set(...model.nightDir).normalize()
+      if (model.nightTint) this.U.uNightTint.value.set(...model.nightTint)
+      this.noShadow = !!model.diffuse
+      return
+    }
     this.U.uFace.value.set(...model.groundDirect).multiplyScalar(1 / Math.max(s, 0.05))
     // a low Sun leaves flat ground very dark next to the bright sky; the eye lifts it, so the scene does too
     const low = Math.min(1, Math.max(0, (14 - model.alt) / 14))
@@ -258,5 +269,5 @@ export class MarsGround {
     r.render(this.scene, c)
   }
 
-  dispose() { this.dead = true; for (const d of this.disposables) d.dispose(); this.disposables = [] }
+  dispose() { this.dead = true; for (const d of this.disposables) d.dispose(); this.disposables = []; this.rocks = null }
 }

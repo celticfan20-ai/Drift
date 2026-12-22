@@ -108,7 +108,8 @@ const starAlpha = (mag) => Math.min(1, 0.5 + 0.25 * (5.6 - mag))
 const BRIGHT_SPIKES = 15
 
 export class SkyViewer {
-  constructor(canvas, siteId) {
+  constructor(canvas, siteId, world = null) {
+    this.world = world // null for Mars; modes/stand/WorldViewer.js sets it
     this.canvas = canvas
     this.siteId = siteId
     this.renderer = createRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
@@ -150,7 +151,7 @@ export class SkyViewer {
     this.tau = DUST.tau0 // dust optical depth in use; setClimate() moves it
     this.climate = null
     this.bgScene = new THREE.Scene()
-    this.bgScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ vertexShader: bgVert, fragmentShader: bgFrag, uniforms: this.bg, depthTest: false })))
+    this.bgScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), (this.bgMat = new THREE.ShaderMaterial({ vertexShader: bgVert, fragmentShader: this._bgFrag(), uniforms: this.bg, depthTest: false }))))
     this.bgCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)
 
     this.cam = new THREE.PerspectiveCamera(75, 1, 0.1, 10)
@@ -159,8 +160,8 @@ export class SkyViewer {
     this._buildPoints()
     const share = Object.fromEntries(['uRes', 'uYaw', 'uPitch', 'uFov', 'uReveal', 'uTime', 'uSun', 'uSunAlt', 'uSkyLUT', 'uLutSize'].map((k) => [k, this.bg[k]]))
     this.mode = '3d'
-    this.ground = new MarsGround(this.renderer, siteId, share)
-    this.photo = new PhotoPano(this.renderer, share)
+    this.ground = this._makeGround(share)
+    this.photo = world ? null : new PhotoPano(this.renderer, share)
     this.ground.build()
 
     this._bind()
@@ -173,12 +174,25 @@ export class SkyViewer {
     this._stopLoop = startLoop(this._loop, { gl: this.renderer.getContext(), fps: () => (this.calm > 0.5 ? 15 : 1e9), onResume: () => { this._last = performance.now() } })
   }
 
+  // ---- what another world replaces ----
+  _bgFrag() { return bgFrag }
+  _makeGround(share) { return new MarsGround(this.renderer, this.siteId, share) }
+  _stars(date) { return starsAtSite(this.siteId, date, { minAlt: -90, maxMag: 5.6 }) }
+  _model(alt) { return buildSky(alt, { tau0: this.tau }) }
+  /** Everything in the sky at a moment: { sun, points: planets and Earth, stars, rows: galactic frame }. */
+  _ephem(date) {
+    const earth = earthFromSite(this.siteId, date), planets = planetsFromSite(this.siteId, date)
+    const points = [...planets.map((p) => ({ ...p, kind: 'planet', data: p })), { ...earth, id: 'earth', name: 'Earth', kind: 'earth', color: [0.62, 0.8, 1.0], big: 1, data: earth }]
+    return { sun: sunAtSite(this.siteId, date), earth, planets, points, stars: this._stars(date), rows: galacticRowsAtSite(this.siteId, date) }
+  }
+  _nPoints() { return 4 } // Venus, Jupiter, Saturn, Earth
+
   // Persistent buffers: built once, then only written into (setTime never rebuilds geometry).
   _buildPoints() {
-    const stars = starsAtSite(this.siteId, new Date(), { minAlt: -90, maxMag: 5.6 })
+    const stars = this._stars(new Date())
     this.starInfo = stars.map((s) => ({ name: s.name, mag: s.mag, bv: s.bv, ra: s.ra, dec: s.dec }))
     const NS = stars.length
-    const N = NS + 4 // + Venus, Jupiter, Saturn, Earth
+    const K = this._nPoints(), N = NS + K
     this.NS = NS
     this.N = N
     const a = (this.attr = {
@@ -201,7 +215,7 @@ export class SkyViewer {
 
     // spikes + bloom: the ~15 brightest stars (by catalogue magnitude, fixed) and the planets/Earth
     const order = stars.map((s, i) => [s.mag, i]).sort((x, y) => x[0] - y[0]).slice(0, BRIGHT_SPIKES).map((x) => x[1])
-    this.spikeIdx = [...order, NS, NS + 1, NS + 2, NS + 3] // planets get bloom, no spikes
+    this.spikeIdx = [...order, ...Array.from({ length: K }, (_, i) => NS + i)] // planets get bloom, no spikes
     this.nSpike = this.spikeIdx.length
     const M = this.nSpike
     this.sAttr = {
@@ -242,19 +256,16 @@ export class SkyViewer {
   // existing buffers: no geometry or material is created here.
   setTime(date) {
     this.base = { date, wall: performance.now() }
-    const sun = sunAtSite(this.siteId, date)
-    const earth = earthFromSite(this.siteId, date)
-    const planets = planetsFromSite(this.siteId, date)
-    const stars = starsAtSite(this.siteId, date, { minAlt: -90, maxMag: 5.6 })
+    const E = this._ephem(date), { sun, points, stars, rows } = E
+    this.ephem = E
     this._bakeSky(sun.alt)
     const lim = this.skyModel.limMag // faintest visible star against this very sky (from its luminance)
     this.limMag = lim
-    this.sky = { sun, earth, planets, date, objects: [], lim, stars }
+    this.sky = { sun, earth: E.earth, planets: E.planets, date, objects: [], lim, stars }
     const u = this.bg
     u.uSun.value.set(...SkyViewer.dir(sun.alt, sun.az))
     u.uSunAlt.value = sun.alt
     u.uSunSize.value = sun.angularDiameterDeg * DEG
-    const rows = galacticRowsAtSite(this.siteId, date)
     u.uGal.value.set(rows[0][0], rows[0][1], rows[0][2], rows[1][0], rows[1][1], rows[1][2], rows[2][0], rows[2][1], rows[2][2])
     u.uMW.value = smooth(clamp01((lim - 2.2) / 3.4)) // the band shows once faint stars do
 
@@ -265,7 +276,7 @@ export class SkyViewer {
       const d = SkyViewer.dir(s.alt, s.az)
       a.pos[i * 3] = -d[0] * 5; a.pos[i * 3 + 1] = d[1] * 5; a.pos[i * 3 + 2] = d[2] * 5 // three looks down −z with +x right: mirror east/west
       a.size[i] = starSize(s.mag)
-      a.alpha[i] = starAlpha(s.mag) * visibility(s.mag, lim) * horizonFade(s.alt)
+      a.alpha[i] = starAlpha(s.mag) * visibility(s.mag, lim) * horizonFade(s.alt) * (s.hidden ? 0 : 1)
     }
     const put = (i, alt, az, mag, color, size, alphaBase) => {
       const d = SkyViewer.dir(alt, az)
@@ -276,11 +287,8 @@ export class SkyViewer {
     }
     const planetSize = (mag) => Math.min(13, Math.max(3.4, 5.4 - 1.1 * mag))
     const pAlpha = (mag) => Math.min(1, 0.6 + 0.2 * -mag)
-    planets.forEach((p, k) => put(this.NS + k, p.alt, p.az, p.magnitude, p.color, planetSize(p.magnitude), pAlpha(p.magnitude)))
-    // Earth is bluish. Its brightness is the Lambert-sphere estimate, and it washes out in a bright sky
-    // (visibility drops as the limiting magnitude passes it), which is the daylight fade the old code
-    // meant to apply (its "* 0.0" term disabled it).
-    put(this.NS + 3, earth.alt, earth.az, earth.magnitude, [0.62, 0.8, 1.0], planetSize(earth.magnitude) + 1, pAlpha(earth.magnitude))
+    // brightness is estimated, and a planet washes out in a bright sky as the faintest visible magnitude passes it
+    points.forEach((p, k) => put(this.NS + k, p.alt, p.az, p.magnitude, p.color, p.hidden ? 0 : planetSize(p.magnitude) + (p.big ?? 0), p.hidden ? 0 : pAlpha(p.magnitude)))
     for (const k of Object.keys(this.bAttr)) this.bAttr[k].needsUpdate = true
 
     // spikes + bloom layer: copies of the bright entries (position, colour, alpha) with its own size
@@ -289,7 +297,7 @@ export class SkyViewer {
       sa.pos.set(a.pos.subarray(src * 3, src * 3 + 3), j * 3)
       sa.col.set(a.col.subarray(src * 3, src * 3 + 3), j * 3)
       sa.phase[j] = a.phase[src]
-      const mag = src < this.NS ? this.starInfo[src].mag : [planets[0].magnitude, planets[1].magnitude, planets[2].magnitude, earth.magnitude][src - this.NS]
+      const mag = src < this.NS ? this.starInfo[src].mag : points[src - this.NS].magnitude
       const isStar = src < this.NS
       sa.spike[j] = isStar ? clamp01(0.55 + 0.4 * (1 - mag) / 2.4) : 0
       sa.size[j] = Math.min(96, (isStar ? 34 : 24) + 16 * clamp01((1.5 - mag) / 5) * (isStar ? 1.6 : 2.2))
@@ -299,8 +307,7 @@ export class SkyViewer {
 
     // objects for labels / cards
     const o = this.sky.objects
-    planets.forEach((p) => o.push({ id: p.id, name: p.name, kind: 'planet', alt: p.alt, az: p.az, mag: p.magnitude, vis: visibility(p.magnitude, lim) * horizonFade(p.alt), data: p }))
-    o.push({ id: 'earth', name: 'Earth', kind: 'earth', alt: earth.alt, az: earth.az, mag: earth.magnitude, vis: visibility(earth.magnitude, lim) * horizonFade(earth.alt), data: earth })
+    points.forEach((p) => o.push({ id: p.id, name: p.name, kind: p.kind, alt: p.alt, az: p.az, mag: p.magnitude, vis: p.hidden ? 0 : visibility(p.magnitude, lim) * horizonFade(p.alt), data: p.data }))
     this._updateMoons(date)
     this.reveal = Math.max(this.reveal, 0.001)
   }
@@ -327,7 +334,7 @@ export class SkyViewer {
     if (this.lutAlt !== null && Math.abs(alt - this.lutAlt) < 0.02 && this.lutTau === this.tau) return
     this.lutAlt = alt
     this.lutTau = this.tau
-    const m = (this.skyModel = buildSky(alt, { tau0: this.tau }))
+    const m = (this.skyModel = this._model(alt))
     const d = this.lutTex.image.data
     for (let i = 0; i < m.lut.length; i++) d[i] = THREE.DataUtils.toHalfFloat(Math.min(60000, m.lut[i]))
     this.lutTex.needsUpdate = true
@@ -531,7 +538,7 @@ export class SkyViewer {
     removeEventListener('pointerup', this._up); removeEventListener('pointercancel', this._up)
     removeEventListener('deviceorientation', this._orient)
     this.points?.geometry.dispose(); this.spikes?.geometry.dispose(); this.moonPoints?.geometry.dispose()
-    this.ground.dispose(); this.photo.dispose(); this.lutTex.dispose()
+    this.ground.dispose(); this.photo?.dispose(); this.lutTex.dispose(); this.bgMat.dispose()
     this.renderer.dispose()
     this.renderer.forceContextLoss()
   }
@@ -547,7 +554,7 @@ export class SkyViewer {
     this.starU.uTw.value = (this.reduced ? 0.18 : 1) * (1 - 0.7 * this.calm)
     this.starU.uTwTime.value = this.twTime
     if (this.sky) this._updateMoons(this.now())
-    if (this.sky && this.reveal < 1 && (this.ground.ready || this.photo.ready)) this.reveal = Math.min(1, this.reveal + dt / 1.2)
+    if (this.sky && this.reveal < 1 && (this.ground.ready || this.photo?.ready)) this.reveal = Math.min(1, this.reveal + dt / 1.2)
     const e = 1 - Math.exp(-dt * 7)
     this.yaw += (this.dragYaw + this.tiltYaw - this.yaw) * e
     this.pitch += (clampPitch(this.dragPitch + this.tiltPitch) - this.pitch) * e

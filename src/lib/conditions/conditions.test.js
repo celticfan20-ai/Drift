@@ -108,10 +108,10 @@ describe('Saturn and Titan seasons', () => {
     expect(get(conditions('saturn', { lat: 0, lon: 0 }, new Date()), 'wind').value).toBeGreaterThan(300)
     expect(get(conditions('saturn', { lat: 70, lon: 0 }, new Date()), 'hexagon').display).toBe('Inside it')
   })
-  it('Titan: Huygens surface values, ESTIMATED sun', () => {
+  it('Titan: Huygens surface values, LIVE sun', () => {
     const r = conditions('titan', { lat: -10, lon: 190 }, D('2026-12-17T00:00:00Z'))
     expect(get(r, 'temp').k).toBeCloseTo(93.7, 1); expect(get(r, 'pressure').value).toBeCloseTo(1.47, 1)
-    expect(get(r, 'sun').tag).toBe('ESTIMATED'); expect(get(r, 'ls').tag).toBe('LIVE')
+    expect(get(r, 'sun').tag).toBe('LIVE'); expect(get(r, 'ls').tag).toBe('LIVE')
     expect(['Likely', 'Unlikely']).toContain(get(r, 'clouds').display)
   })
 })
