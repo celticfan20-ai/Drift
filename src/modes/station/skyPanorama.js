@@ -14,7 +14,11 @@ const packFrag = 'precision highp float; varying vec2 vUv; uniform sampler2D t0,
 export async function loadSkyPanoramas(renderer, { hd = true, alive = () => true } = {}) {
   const ld = new THREE.ImageLoader(), out = { dispose() { for (const t of kept) t.dispose() } }, kept = []
   const grey = async (name) => {
-    const img = await ld.loadAsync(`/station/sky/${name}.webp`)
+    let img
+    for (let i = 0; !img; i++) { // a dropped request, or a page served in place of the picture during a release: try again
+      try { img = await ld.loadAsync(`/station/sky/${name}.webp${i ? `?r=${Date.now()}` : ''}`) }
+      catch (e) { if (i >= 3 || !alive()) throw e; await new Promise((r) => setTimeout(r, 800 * 2 ** i)) }
+    }
     const t = new THREE.Texture(img)
     t.format = THREE.RedFormat; t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.LinearFilter; t.colorSpace = THREE.NoColorSpace; t.unpackAlignment = 1; t.needsUpdate = true
     return t

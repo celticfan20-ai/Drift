@@ -1,5 +1,8 @@
 # Progress
 
+## 2026-12-22 — Station cloud loading (v0.4.1)
+- Cloud pictures retry up to three times, then the Station says so instead of staying black. They and the Mars panorama are no longer `no-store`, so repeat visits do not download them again.
+
 ## 2026-12-22 — Mars and Jupiter graphics (v0.4.0)
 - Station: the painting is gone. Clouds are generated and baked into full-circle panoramas (`scripts/station-sky`), lit live by the real Sun; real moons and stars in their true places. Free look with no snap-back, Recenter button. The older `?look=`, `?clouds=`, `?comp=`, `?colors=` and `?zoom=` options and their code are removed.
 - Mars: `src/modes/view/mars/` builds Jezero and Gale in 3D: polar terrain, about 10,000 instanced rocks and slabs, two Sun shadow maps, hills. Jezero's skyline comes from NASA's photo. Mount Sharp moved from south-west to south-east, where it is.

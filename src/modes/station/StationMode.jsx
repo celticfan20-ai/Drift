@@ -82,7 +82,7 @@ export default function StationMode({ siteId = DEFAULT_SITE }) {
     if (q.has('dbg')) window.__station = s
     const iv = setInterval(() => {
       const k = s.sky
-      setInfo({ lst: k.lst, el: k.sun.el, az: k.sun.az, cover: k.sunCover, date: s.date })
+      setInfo({ failed: s.failed, lst: k.lst, el: k.sun.el, az: k.sun.az, cover: k.sunCover, date: s.date })
     }, 1000)
     return () => { clearInterval(iv); s.dispose(); sceneRef.current = null; window.__station = undefined }
   }, [site, debug, q])
@@ -129,7 +129,8 @@ export default function StationMode({ siteId = DEFAULT_SITE }) {
       <TopBar onBack={() => navigate('/')} right={<><IconButton label="Recenter the view" onClick={() => sceneRef.current?.recenter()}><IconRecenter /></IconButton><IconButton label="Station options" on={actions} onClick={() => setActions(true)}><IconMore /></IconButton></>}>
         <h1 className="tb-title t-display">Station · Jupiter</h1>
       </TopBar>
-      {info && info.el < -3 && <p className="st-cap">Exposure-adapted — real night here is near-dark.</p>}
+      {info?.failed && <p className="st-cap" role="status">The clouds could not be loaded. Check your connection, then open the Station again.</p>}
+      {info && !info.failed && info.el < -3 && <p className="st-cap">Exposure-adapted — real night here is near-dark.</p>}
       <Sheet open={actions} onClose={() => setActions(false)} title="Station">
         <div className="m-row"><span><b>Things to look for</b><small>Tap labels on the Sun, moons, towers and sky</small></span><button className="seg-btn" onClick={() => { setCurious(!curious); setCard(null); setActions(false) }}>{curious ? 'Hide' : 'Show'}</button></div>
         <div className="m-row"><span><b>Sound</b><small>Wind and thunder</small></span><IconButton label={snd.on ? 'Sound off' : 'Sound on'} on={snd.on} onClick={snd.toggle}><IconSound off={!snd.on} /></IconButton></div>
