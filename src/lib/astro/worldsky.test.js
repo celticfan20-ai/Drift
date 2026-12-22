@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
-import { worldSky } from './worldsky.js'
+import { worldSky, lockedMoon, ringLimitLat } from './worldsky.js'
 import { solarAt } from '../conditions/solar.js'
+import { sceneFrame } from '../../modes/globe/geo.js'
 import { siteFor, WORLD_SITES } from '../conditions/sites.js'
 
 const at = (w, iso) => worldSky(w, siteFor(w), new Date(iso), { stars: false })
@@ -39,6 +40,16 @@ describe('the sky at a named place', () => {
     expect(WORLD_SITES.titan[0].lon).toBeCloseTo(360 - 192.3, 1)
     expect(at('titan', '2005-01-14T11:38:00Z').sun.alt).toBeGreaterThan(50)
   })
+  it('Titan circles close to Saturn’s equator, Triton steeply and backwards round Neptune', () => {
+    const ang = (id, w) => { // tilt of the orbit against the planet's equator, and which way round
+      const d = new Date('2026-12-22T00:00:00Z'), f = sceneFrame(w, d), a = f(lockedMoon(id, d)), b = f(lockedMoon(id, new Date(d.getTime() + 86400e3)))
+      const n = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+      return (Math.acos(n[1] / Math.hypot(...n)) * 180) / Math.PI
+    }
+    expect(ang('titan', 'saturn')).toBeLessThan(1.5)
+    expect(ang('triton', 'neptune')).toBeGreaterThan(155); expect(ang('triton', 'neptune')).toBeLessThan(159)
+  })
+  it('Saturn’s main rings cannot be seen from the hexagon at 78 north', () => { expect(ringLimitLat(136775 / 60268)).toBeGreaterThan(63); expect(ringLimitLat(136775 / 60268)).toBeLessThan(65) })
   it('Jupiter covers the Sun once an orbit at Loki', () => {
     let n = 0
     for (let h = 0; h < 43; h += 0.5) n += at('io', new Date(Date.UTC(2026, 11, 22) + h * 3600e3).toISOString()).sunCover > 0.99 ? 1 : 0

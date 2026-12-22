@@ -8,6 +8,7 @@ const deg = (d) => (d >= 1 ? `${d.toFixed(1)}°` : `${(d * 60).toFixed(0)} arcmi
 const WHAT = {
   earth: 'Home.', jupiter: 'The giant of the Solar System, a ball of gas 11 times wider than Earth.', saturn: 'The ringed gas giant.', venus: 'A planet wrapped in bright cloud.',
   mercury: 'The smallest planet, and the closest to the Sun.', mars: 'The red planet.', io: 'The volcano moon.', europa: 'An icy moon with an ocean under its crust.', ganymede: 'The largest moon in the Solar System.', callisto: 'A dark, heavily cratered moon.',
+  triton: 'Neptune’s largest moon, which circles the wrong way round.',
   titan: 'Saturn’s largest moon, wrapped in orange haze.',
 }
 export function describeHere(o, date) {

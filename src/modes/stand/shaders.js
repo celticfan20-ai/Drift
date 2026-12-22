@@ -170,7 +170,7 @@ uniform vec3 uDiscS[4];      // the Sun's direction from that body
 uniform vec3 uDiscC[4];      // its colour, exposed
 uniform mat3 uDiscMap; uniform sampler2D uDiscTex; uniform float uDiscKind, uDiscShift, uDiscDark;   // the main one has a map: 1 Earth, 2 Jupiter
 uniform vec4 uPlume;         // azimuth, half width (radians), height, brightness
-uniform float uPx, uFierce;
+uniform float uPx, uFierce, uDiscVeil;
 float fbm2(vec2 p){ float a = 0.5, s = 0.0; for (int i = 0; i < 5; i++) { s += a * vnoise(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 5.3; a *= 0.5; } return s; }
 vec3 discSkin(vec3 m){
   float lon = atan(-m.z, m.x), lat = asin(clamp(m.y, -1.0, 1.0));
@@ -200,12 +200,12 @@ const body = /* glsl */ `
     vec3 m = uDiscP[i].xyz; float cd = dot(rd, m); if (cd < cos(R * 1.3 + 0.01)) continue;
     vec3 rx = normalize(cross(vec3(0.0, 1.0, 0.0), m)), ry = cross(m, rx);
     float sR = sin(R); vec2 o = vec2(dot(rd, rx), dot(rd, ry)) / sR; float rr = length(o), aa = uPx / R;
-    float a = smoothstep(1.0 + aa, 1.0 - aa, rr); if (a <= 0.0) { if (i == 0 && uDiscKind < 1.5) sky += vec3(0.25, 0.45, 1.0) * 0.10 * exp(-(rr - 1.0) * 22.0) * uDiscC[0]; continue; }
+    float a = smoothstep(1.0 + aa, 1.0 - aa, rr); if (a <= 0.0) { if (i == 0 && uDiscKind > 0.5 && uDiscKind < 1.5) sky += vec3(0.25, 0.45, 1.0) * 0.10 * exp(-(rr - 1.0) * 22.0) * uDiscC[0]; continue; }
     float nz = sqrt(max(0.0, 1.0 - rr * rr)); vec3 n = normalize(rx * o.x + ry * o.y - m * nz);
     float c0 = dot(n, uDiscS[i]), lit = smoothstep(-0.02, 0.10, c0) * pow(max(c0, 0.0), 0.75);
     vec3 skin = i == 0 && uDiscKind > 0.5 ? discSkin(uDiscMap * n) : vec3(0.5) * (0.85 + 0.3 * vnoise(o * 5.0 + float(i) * 7.0));
-    if (i == 0 && uDiscKind < 1.5) skin = mix(skin, vec3(0.30, 0.48, 0.90), 0.55 * pow(1.0 - nz, 2.5));   // Earth's air, seen edge on
-    sky = mix(sky, uDiscC[i] * skin * (lit + (i == 0 ? uDiscDark : 0.012)), a);
+    if (i == 0 && uDiscKind > 0.5 && uDiscKind < 1.5) skin = mix(skin, vec3(0.30, 0.48, 0.90), 0.55 * pow(1.0 - nz, 2.5));   // Earth's air, seen edge on
+    sky = mix(sky, uDiscC[i] * skin * (lit + (i == 0 ? uDiscDark : 0.012)) + sky * uDiscVeil, a);   // bright air in front of a moon still shines
   }`
 const sun = /* glsl */ `
   // no air to scatter it: a hard white disc on black. The glare is the eye's and the lens's own
@@ -215,3 +215,9 @@ const sun = /* glsl */ `
   float an = atan(sd.y, sd.x); sky += vec3(1.0, 0.98, 0.95) * uSunColor.x * 0.05 * uFierce * spk * spk * spk * (pow(abs(cos(an * 3.0 + 0.4)), 220.0) + 0.35 * pow(abs(cos(an * 7.0 + 1.3)), 90.0)) * on;
   sky = mix(sky, vec3(24.0), disc * uSunColor.x);`
 export const bgFrag = makeBgFrag(decl, body, sun)
+// inside a giant planet's air: the Sun is a small bright point in a wide glow
+export const gasBgFrag = makeBgFrag(decl, body, /* glsl */ `
+  float gl = max(ang - r, 0.0);
+  sky *= 1.0 - 0.30 * exp(-gl * 7.0) * on;                 // hold the haze back a little so the Sun stands out in it
+  sky += uSunColor * (9.0 * exp(-gl * 230.0) + 1.1 * exp(-gl * 50.0) + 0.16 * exp(-gl * 12.0)) * on;
+  sky = mix(sky, uSunColor * 20.0, disc);`)

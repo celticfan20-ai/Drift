@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-22 — Saturn, Uranus, Neptune (v0.7.0)
+- `/stand/saturn`, `/stand/uranus`, `/stand/neptune`: the same viewer with cloud tops in place of ground (`stand/clouds.js`): Jupiter's baked cloud shapes mirrored, reshaped, re-lit and re-coloured, plus generated high streaks. Neptune's move fastest.
+- Saturn's rings are not drawn: from 78° N they are below the horizon (the limit for the outer A ring is about 64°). The info panel says so.
+- Titan and Triton at positions worked out from their IAU rotation (tested). Uranus's moons are left out: no positions for them.
+- "Stand here" now on all eleven worlds, in Worlds and Weather.
+- Not checked: a real iPhone; `perf:ci`, `test:dock`, storm, heat (skipped on request).
+
 ## 2026-12-22 — Stand on six worlds (v0.6.0)
 - `/stand/:world` (`src/modes/stand/`): Tranquility Base, Caloris Basin, Venera 13, Huygens, Loki Patera, Conamara Chaos. The Mars sky and ground engine with each world's land, light, shaders. Loaded only when opened; the graphics context is released on leaving (checked).
 - `src/lib/astro/worldsky.js`: Sun, planets, stars, Earth from the Moon, Jupiter and sibling moons from Io and Europa, eclipses, for any site. Tested against Apollo 11's landing Sun, tidal locking and Earth's rotation.

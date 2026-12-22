@@ -92,3 +92,13 @@ neighbours and stars come from `src/lib/astro/worldsky.js`. Ground colours are l
 | Europa | Bright ice, reddish-brown stains; Jupiter's size, phase and place on the horizon | All shapes at this scale |
 
 Titan's Sun now uses the IAU 2015 rotation elements, and the Huygens site is at 192.3° W = 167.7° E (it was stored with the wrong sign).
+
+## Stand here: Saturn, Uranus, Neptune
+
+| World | Rests on data | Chosen by eye |
+| --- | --- | --- |
+| Saturn | Pale gold as Cassini saw it, Sun never more than a few degrees up this season at 78° N, rings below the horizon | Cloud shapes, haze depth, sky seen from inside, stars through haze |
+| Uranus | Pale cyan from methane, almost no detail, low Sun near solstice | Cloud shapes and places, haze depth |
+| Neptune | Blue, bright methane streaks high above the deck | A deeper blue than from space (true colour is nearly Uranus's), streak shapes, sped-up motion |
+
+Cloud shapes are the Station's baked ones, mirrored. Light and sky colour: `gasLight` in `src/modes/stand/light.js`, not a scattering model.

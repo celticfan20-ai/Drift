@@ -44,6 +44,24 @@ function lambertMag(v10, hp, obs) {
   return { v, d, magnitude: v10 + 5 * Math.log10(r * d) - 2.5 * Math.log10(Math.max(l, 1e-4)), phase: (1 + Math.cos(a)) / 2 }
 }
 
+// Locked moons keep the same face to their planet, so the prime meridian of the moon's IAU 2015 frame points at the planet:
+// that gives where the moon is, to a few degrees for Titan (its orbit is slightly oval) and better for Triton.
+const days = (date) => (date.getTime() - Date.UTC(2000, 0, 1, 12)) / 86400000
+const LOCKED = {
+  titan: { name: 'Titan', radiusKm: 2574.7, distKm: 1221870, color: [0.80, 0.58, 0.32], el: (d) => [39.4827, 83.4279, 186.5855 + 22.5769768 * d] },
+  triton: { name: 'Triton', radiusKm: 1353.4, distKm: 354759, color: [0.82, 0.76, 0.72], el: (d) => {
+    const N = (177.85 + (52.316 * d) / 36525) * D2R, s = (k) => Math.sin(k * N), c = (k) => Math.cos(k * N)
+    return [299.36 - 32.35 * s(1) - 6.28 * s(2) - 2.08 * s(3) - 0.74 * s(4), 41.17 + 22.55 * c(1) + 2.10 * c(2) + 0.55 * c(3) + 0.16 * c(4), 296.53 - 61.2572637 * d + 22.25 * s(1) + 6.73 * s(2) + 2.05 * s(3) + 0.74 * s(4)]
+  } },
+}
+/** Planet -> moon, in km, J2000 equatorial. */
+export function lockedMoon(id, date) {
+  const m = LOCKED[id], [ra, dec, w] = m.el(days(date)).map((x) => x * D2R)
+  const node = [-Math.sin(ra), Math.cos(ra), 0], pole = [Math.cos(dec) * Math.cos(ra), Math.cos(dec) * Math.sin(ra), Math.sin(dec)]
+  const q = [pole[1] * node[2] - pole[2] * node[1], pole[2] * node[0] - pole[0] * node[2], pole[0] * node[1] - pole[1] * node[0]]
+  return node.map((v, i) => -(v * Math.cos(w) + q[i] * Math.sin(w)) * m.distKm)
+}
+
 /** The names of everything worldSky can report as a point, in a fixed order. */
 export const pointIds = (world) => [...OTHERS, ...PLANETS].filter((p) => p.id !== world && !(world === 'moon' && p.id === 'earth') && !(PARENT[world] && p.name === PARENT[world]))
 
@@ -100,8 +118,12 @@ export function worldSky(world, site, date, { stars = true } = {}) {
       m.dark = along > 0 && len(add(rel, sd.map((x) => x * along))) < 69911
     }
   }
+  for (const [w, id] of [['saturn', 'titan'], ['neptune', 'triton']]) if (world === w) disc(id, LOCKED[id].name, lockedMoon(id, date).map((x) => x / AU), LOCKED[id].radiusKm, LOCKED[id].color)
   const st = stars ? STARS.map((s, i) => ({ dir: hz(STAR_V[i]), mag: s[2], bv: s[3], name: s[4], ra: s[0], dec: s[1] })).map((s) => ({ ...s, ...altAz(s.dir) })) : []
   return { date, sun, points, discs, stars: st, gal: [GAL_X, GAL_Y, GAL_Z].map((g) => hz(g)), sunCover: Math.max(0, ...discs.map((d) => d.sunCover)) }
 }
+
+/** Highest latitude (degrees) from which a ring of this radius (planet radii) clears the horizon: beyond it the planet's own curve hides it. */
+export const ringLimitLat = (ringRadii) => Math.acos(1 / ringRadii) * R2D
 
 export { sunDir, SOLAR_DAY_H, RADIUS_KM }

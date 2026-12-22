@@ -25,7 +25,7 @@ export class WorldViewer extends SkyViewer {
     // (the background material already holds this.bg, so new uniforms join it)
     Object.assign(b, {
       uDiscP: four(() => new THREE.Vector4(0, 1, 0, 0)), uDiscS: four(() => new THREE.Vector3(0, 1, 0)), uDiscC: four(() => new THREE.Vector3(1, 1, 1)),
-      uDiscMap: { value: new THREE.Matrix3() }, uDiscTex: { value: null }, uDiscKind: { value: L.kind ?? 0 }, uDiscShift: { value: 0 }, uDiscDark: { value: L.dark ?? 0 },
+      uDiscMap: { value: new THREE.Matrix3() }, uDiscTex: { value: null }, uDiscKind: { value: L.kind ?? 0 }, uDiscShift: { value: 0 }, uDiscDark: { value: L.dark ?? 0 }, uDiscVeil: { value: 0 },
       uPlume: { value: new THREE.Vector4(...(L.plume ?? [0, 1, 1, 0])) }, uPx: { value: 0.001 }, uFierce: { value: L.fierce ?? 1 },
     })
     if (L.tex) new THREE.TextureLoader().load(L.tex, (t) => {
@@ -75,6 +75,7 @@ export class WorldViewer extends SkyViewer {
     super.setTime(date)
     const b = this.bg, L = this.L, o = this.sky.objects, m = this.skyModel
     if (L.haze) { b.uSunColor.value.set(0, 0, 0); b.uSunAlt.value = -90; b.uMW.value = 0 } // the Sun's disc never shows through
+    else if (L.gas) { b.uSunColor.value.set(...m.sunColor); b.uMW.value = 0; b.uDiscVeil.value = 1 }
     else { b.uSunColor.value.setScalar(1); b.uMW.value *= 0.75 }
     // a bright neighbour is held back at night, when everything else is lifted
     const day = 1 - clamp01(m.night), k = (L.discK ?? 0) * (0.62 + 0.38 * day)
@@ -85,7 +86,7 @@ export class WorldViewer extends SkyViewer {
       const c = i === 0 && L.kind ? [k, k, k] : d.color.map((v) => v * 1.5 * k * (d.dark ? 0.03 : 1))
       b.uDiscC.value[i].set(...c)
       if (i === 0 && d.map) { const r = d.map; b.uDiscMap.value.set(...r[0], ...r[1], ...r[2]); b.uDiscShift.value = (d.lonShift ?? 0) / 360 }
-      if (show) o.push({ id: d.id, name: d.name, kind: 'disc', alt: d.alt, az: d.az, mag: -10, vis: d.alt + d.radius / DEG > 0 ? 1 : 0, data: d })
+      if (show) o.push({ id: d.id, name: d.name, kind: 'disc', alt: d.alt, az: d.az, mag: -10, vis: d.alt + d.radius / DEG > 0 && !(L.gas && m.night < 0.3) ? 1 : 0, data: d })
     })
     if (L.plume) b.uPlume.value.w = L.plume[3] * (0.18 + 0.82 * m.up)
   }

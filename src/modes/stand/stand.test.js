@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { LAND } from './land.js'
-import { airlessLight, hazeLight, HAZE } from './light.js'
+import { airlessLight, hazeLight, HAZE, gasLight, GAS } from './light.js'
 import { STAND } from './info.js'
 import { STAND_WORLDS, standPath, WEATHER_WORLDS, isImmersive } from '../../ui/layout/routes.js'
 import { isImmersive as noReload } from '../../lib/version.js'
@@ -40,10 +40,20 @@ describe('light', () => {
   })
 })
 
+describe('giant planets', () => {
+  it('Saturn is gold, Uranus pale cyan, Neptune the bluest; night is dim, not black', () => {
+    const sky = (w, alt) => { const l = gasLight(alt, GAS[w]).lut, i = (40 * 96 + 60) * 4; return [l[i], l[i + 1], l[i + 2]] }
+    const s = sky('saturn', 3), u = sky('uranus', 15), n = sky('neptune', 40)
+    expect(s[0]).toBeGreaterThan(s[2]); expect(u[1]).toBeGreaterThan(u[0]); expect(u[2]).toBeGreaterThan(u[0]); expect(n[2] / n[0]).toBeGreaterThan(u[2] / u[0])
+    for (const w of Object.keys(GAS)) { const m = gasLight(-30, GAS[w]); expect(m.night).toBe(1); expect(m.face[0]).toBe(0); expect(sky(w, -30)[2]).toBeGreaterThan(0.002) }
+  })
+  it('light is finite and never negative at any Sun height', () => { for (const c of Object.values(GAS)) for (let a = -90; a <= 90; a += 5) { const m = gasLight(a, c); expect([...m.lut, ...m.face, ...m.groundAmbient].every((v) => v >= 0 && v < 1e4)).toBe(true) } })
+})
+
 describe('stand here', () => {
   it('every scene says it is a reconstruction’s basis, and has a route', () => {
     for (const w of STAND_WORLDS) { expect(STAND[w].based).toMatch(/^Based on/); expect(standPath(w)).toBe(`/stand/${w}`); expect(isImmersive(`/stand/${w}`)).toBe(true); expect(noReload(`/stand/${w}`)).toBe(true) }
     expect(standPath('mars', 'gale')).toBe('/view/gale'); expect(standPath('jupiter')).toBe('/station/jupiter')
-    expect(WEATHER_WORLDS.length).toBe(11)
+    for (const w of WEATHER_WORLDS) expect(standPath(w), w).toBeTruthy() // every world has a scene
   })
 })

@@ -20,7 +20,7 @@ export function weatherRoute(p) {
 }
 
 /** Worlds with a scene at /stand/:world. Mars and Jupiter have their own (View and Station). */
-export const STAND_WORLDS = ['moon', 'mercury', 'venus', 'titan', 'io', 'europa']
+export const STAND_WORLDS = ['moon', 'mercury', 'venus', 'titan', 'io', 'europa', 'saturn', 'uranus', 'neptune']
 /** Where "Stand here" goes for a world (and, on Mars, one of its sites); null if it has no scene. */
 export const standPath = (world, site) => (world === 'mars' ? `/view/${site || 'jezero'}` : world === 'jupiter' ? '/station/jupiter' : STAND_WORLDS.includes(world) ? `/stand/${world}` : null)
 
