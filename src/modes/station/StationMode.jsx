@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { navigate } from '../../lib/router.js'
-import { IconInfo, IconMore, IconSound } from '../../ui/Icons.jsx'
+import { IconMore, IconRecenter, IconSound } from '../../ui/Icons.jsx'
 import TopBar from '../../ui/layout/TopBar.jsx'
 import { Sheet, PeekSheet } from '../../ui/layout/Sheet.jsx'
 import { IconButton, NightButton, useIdle, Section, Readout } from '../../ui/Chrome.jsx'
 import { MusicButton } from '../../ui/MusicButton.jsx'
 import { useSleepTimer, SleepVeil, SleepButton, SleepSheet } from '../../audio/sleep.jsx'
+import { listenerFromLook } from '../../audio/synth.js'
 import { useSound, SoundHint } from '../../audio/useSound.jsx'
 import { setMusicSleep, stopMusicQuiet } from '../../lib/audio/musicStore.js'
 import { StationScene } from './StationScene.js'
@@ -36,23 +37,11 @@ export default function StationMode({ siteId = DEFAULT_SITE }) {
   const site = STATION_SITES[siteId]?.ready ? STATION_SITES[siteId] : STATION_SITES[DEFAULT_SITE]
   const cdSite = useMemo(() => ({ lat: site.lat, lon: site.lonE, altKm: site.altKm, label: site.short }), [site])
   const q = useMemo(() => new URLSearchParams(window.location.search), [])
+  const num = (k) => (q.has(k) ? Number(q.get(k)) : undefined)
   const debug = useMemo(() => ({
-    lat: q.has('lat') ? Number(q.get('lat')) : undefined,
-    scale: q.has('scale') ? Number(q.get('scale')) : undefined,
-    fps: q.has('fps') ? Number(q.get('fps')) : undefined,
-    speed: q.has('speed') ? Number(q.get('speed')) : undefined,
-    keep: q.has('keep'),
-    freeze: q.has('freeze'),
-    flash: q.has('flash') ? Number(q.get('flash')) : undefined,
-    grain: q.has('grain') ? Number(q.get('grain')) : undefined, // painted look: fine cloud grain strength, 0 = off
-    clouds: q.get('clouds') || undefined, // 'raymarch' keeps the volumetric march; default is lit puffs
-    nopuffs: q.has('nopuffs'),
-    zoom: q.has('zoom') ? Number(q.get('zoom')) : undefined, // photo look: 0 whole picture .. 1 fill the screen
-    pan: q.has('pan') ? Number(q.get('pan')) : undefined, // photo look: fix the view centre (0..1 across the painting)
-    colors: q.get('colors') || undefined,   // painted look: 'accurate' (default) or 'painted' (remembered)
-    look: q.get('look') || undefined,       // 'photo' = the painted panorama look (remembered), 'puffs' = back to the lit-puff scene
-    comp: q.get('comp') || undefined,       // composition a / b / c (src/modes/station/composition.js)
-  }), [q])
+    lat: num('lat'), fps: num('fps'), speed: num('speed'), flash: num('flash'), yaw: num('yaw'), pitch: num('pitch'),
+    keep: q.has('keep'), freeze: q.has('freeze'),
+  }), [q]) // eslint-disable-line react-hooks/exhaustive-deps
   const canvasRef = useRef(null)
   const sceneRef = useRef(null)
   const spotRefs = useRef({})
@@ -62,17 +51,13 @@ export default function StationMode({ siteId = DEFAULT_SITE }) {
   const [actions, setActions] = useState(false)
   const [sleepOpen, setSleepOpen] = useState(false)
   const [curious, setCurious] = useState(false)
-  const [colors, setColors] = useState(() => {
-    try { return (q.get('colors') || localStorage.getItem('drift.station.colors')) === 'painted' ? 'painted' : 'accurate' } catch { return 'accurate' }
-  })
-  const pickColors = (mode) => { setColors(mode); sceneRef.current?.setColors(mode) }
   const [card, setCard] = useState(null)
   const [next, setNext] = useState(null)
   const idle = useIdle(5000, sheet !== 'peek' || sleepOpen || curious || !!card)
   const sleep = useSleepTimer()
 
   const soundState = useMemo(() => ({ depth: 0 }), [])
-  const getListener = useCallback(() => ({ fwd: [0, 0, -1], up: [0, 1, 0] }), [])
+  const getListener = useCallback(() => { const l = sceneRef.current?.getLook(); return l ? listenerFromLook(l.az, l.alt) : null }, [])
   const snd = useSound({ scape: 'jupiter', state: soundState, getListener, sleepGain: 1 - sleep.fade })
   const fireRef = useRef(snd.fire)
   fireRef.current = snd.fire
@@ -141,13 +126,12 @@ export default function StationMode({ siteId = DEFAULT_SITE }) {
     <div className={`v-root st-root ${idle ? 'idle' : ''}`} style={{ '--accent': 'var(--accent-jupiter)' }}>
       <canvas ref={canvasRef} className="v-canvas" onClick={() => setCard(null)} />
       <div className="v-scrim" />
-      <TopBar onBack={() => navigate('/')} right={<IconButton label="Station options" on={actions} onClick={() => setActions(true)}><IconMore /></IconButton>}>
+      <TopBar onBack={() => navigate('/')} right={<><IconButton label="Recenter the view" onClick={() => sceneRef.current?.recenter()}><IconRecenter /></IconButton><IconButton label="Station options" on={actions} onClick={() => setActions(true)}><IconMore /></IconButton></>}>
         <h1 className="tb-title t-display">Station · Jupiter</h1>
       </TopBar>
-      {colors === 'accurate' && info && info.el < -3 && <p className="st-cap">Exposure-adapted — real night here is near-dark.</p>}
+      {info && info.el < -3 && <p className="st-cap">Exposure-adapted — real night here is near-dark.</p>}
       <Sheet open={actions} onClose={() => setActions(false)} title="Station">
         <div className="m-row"><span><b>Things to look for</b><small>Tap labels on the Sun, moons, towers and sky</small></span><button className="seg-btn" onClick={() => { setCurious(!curious); setCard(null); setActions(false) }}>{curious ? 'Hide' : 'Show'}</button></div>
-        <div className="m-row"><span><b>Colors</b><small>Accurate is computed from physics and Cassini imagery</small></span><div className="st-seg">{[['accurate', 'Accurate'], ['painted', 'Painted']].map(([id, label]) => <button key={id} className="seg-btn" aria-pressed={colors === id} onClick={() => pickColors(id)}>{label}</button>)}</div></div>
         <div className="m-row"><span><b>Sound</b><small>Wind and thunder</small></span><IconButton label={snd.on ? 'Sound off' : 'Sound on'} on={snd.on} onClick={snd.toggle}><IconSound off={!snd.on} /></IconButton></div>
         <div className="m-row"><span><b>Music</b></span><MusicButton /></div>
         <div className="m-row"><span><b>Sleep timer</b></span><SleepButton on={sleep.active} onClick={() => { setActions(false); setSleepOpen(true) }} /></div>
@@ -211,16 +195,13 @@ export default function StationMode({ siteId = DEFAULT_SITE }) {
                 {eclTxt || 'working it out…'}{next?.ecl && !next.ecl.underway ? ` (${userTime(next.ecl.start)} your time)` : ''}
               </Readout>
               <button className="v-chip" onClick={faceSun}>Face the Sun</button>
-              {sceneRef.current?.photo && <button className="v-chip" onClick={() => { sceneRef.current?.cycleZoom(); setSheet('closed') }}>Zoom: whole picture / middle / fill (double-tap the picture too)</button>}
-              <button className="v-chip" onClick={() => { const u = new URL(window.location.href); u.searchParams.set('look', sceneRef.current?.photo ? 'puffs' : 'photo'); window.location.assign(u) }}>
-                Look: {sceneRef.current?.photo ? 'painted (tap for lit clouds)' : 'lit clouds (tap for painted)'}
-              </button>
             </Section>
             <Section title="Why does it look like this?">
               <p>The clouds you see are ammonia ice, white where the crystals are fresh. The tan, ochre and brown of the belts are chemicals that sunlight makes in the upper air.</p>
               <p>Above the clouds there is only hydrogen and helium, about half as much gas as over your head on Earth. It scatters blue light most, so the sky away from the Sun is blue, and near a low Sun it turns orange-red. A thin haze of ammonia ice whitens the horizon.</p>
               <p>The Sun looks small, a tenth of a degree, because Jupiter is 5.2 times farther away, and its light is only 1/27 as strong. Your eyes would adjust, so it would feel like a bright day. Night is very nearly black: what you see then is lifted so the shapes show.</p>
-              <p className="v-small"><b>What is real:</b> the Sun&rsquo;s position and colour, the time of day at this longitude, the moons&rsquo; heights and phases, the cloud colours and the sky&rsquo;s scattering. <b>What is not:</b> the cloud shapes, which come from an artist&rsquo;s painting and are sped up so you can see them move. The sky&rsquo;s brightness is raised so it is not near-navy. Moons are drawn 4.5 times their true size and squeezed left to right to fit the screen. The Painted colour setting shows the old art look.</p>
+              <p className="v-small"><b>What is real:</b> the Sun&rsquo;s position and color, the time of day at this longitude, the moons&rsquo; and stars&rsquo; places, the moons&rsquo; phases, the cloud colors and the sky&rsquo;s scattering.</p>
+              <p className="v-small"><b>What is generated:</b> the cloud shapes. They are computed, all the way round, from what Juno and Galileo tell us about towers and decks; nobody has photographed this view. They drift much faster than real so you can see them move. The sky&rsquo;s brightness is raised so it is not near-navy, and the moons are drawn 4.5 times their true size.</p>
               <p className="v-small">Sources and confidence notes: docs/station/RESEARCH.md. Cloud and sky values come from Galileo probe, Juno and Cassini results.</p>
             </Section>
           </div>

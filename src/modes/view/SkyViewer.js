@@ -4,7 +4,9 @@ import { createRenderer } from '../../lib/gl/index.js'
 import { sunAtSite, earthFromSite, starsAtSite } from '../../lib/astro/index.js'
 import { planetsFromSite, moonsFromSite, galacticRowsAtSite } from '../../lib/astro/skyobjects.js'
 import { buildSky, DUST } from './marsSky.js'
-import { bgVert, bgFrag, fgFrag } from './skyShaders.js'
+import { bgVert, bgFrag } from './skyShaders.js'
+import { MarsGround } from './mars/MarsGround.js'
+import { PhotoPano } from './mars/PhotoPano.js'
 import { startLoop, pixelCap } from '../../lib/perf/power.js'
 import { probe } from '../../lib/perf/probe.js'
 
@@ -13,10 +15,8 @@ const DEG = Math.PI / 180
 // The sky over a site, drawn from real ephemerides: a single-scattering Mars-dust sky (marsSky.js:
 // butterscotch day, the blue glow around the Sun, a long twilight), the Sun's disc (true angular
 // size), stars/planets/moons at their real positions for this world's spin axis, the Milky Way,
-// and a foreground of ground and layered ridgelines (a stand-in until real photo panoramas).
-// Azimuth is measured clockwise from north; yaw uses the same convention
-// (north = +z, east = +x). When a photo panorama is available it replaces the
-// plain ground; `headingDeg` is the compass bearing of the photo's centre.
+// and the site's 3D ground (mars/MarsGround.js). Azimuth is measured clockwise from north; yaw uses the
+// same convention (north = +z, east = +x). setMode('photo') shows NASA's panorama instead, same heading.
 
 // ---- stars, planets, Earth: point sprites with per-object twinkle -------------------------------
 const starVert = /* glsl */ `
@@ -97,29 +97,29 @@ function bvToRGB(bv) {
   return [Math.min(1, r), Math.min(1, g), Math.max(0.35, Math.min(1, b))]
 }
 
+const clampPitch = (p) => Math.min(80 * DEG, Math.max(-30 * DEG, p)) // how far up and down you can look
 const clamp01 = (x) => Math.min(1, Math.max(0, x))
 const smooth = (x) => x * x * (3 - 2 * x)
 // Faintest magnitude you can see when the Sun is at `alt` degrees (night 6.4 .. full day -3.2).
 export function limitingMagnitude(alt) { return 6.4 - 9.6 * smooth(clamp01((alt + 18) / 24)) }
 const visibility = (mag, lim) => clamp01((lim - mag) / 1.2)
-const starSize = (mag) => Math.max(2.2, 6.4 - 0.9 * mag)
-const starAlpha = (mag) => Math.min(1, 0.55 + 0.25 * (4.6 - mag))
+const starSize = (mag) => Math.max(3.4, 8.2 - 1.0 * mag)
+const starAlpha = (mag) => Math.min(1, 0.5 + 0.25 * (5.6 - mag))
 const BRIGHT_SPIKES = 15
 
 export class SkyViewer {
-  constructor(canvas, siteId, horizon = {}) {
+  constructor(canvas, siteId) {
     this.canvas = canvas
     this.siteId = siteId
-    this.horizon = horizon
-    this.renderer = createRenderer({ canvas, antialias: false, powerPreference: 'high-performance' })
-    this.pixelRatio = pixelCap(1.35)
+    this.renderer = createRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
+    this.pixelRatio = pixelCap(2)
     this.renderer.setPixelRatio(this.pixelRatio)
     const gl = this.renderer.getContext()
     this.maxPt = (gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE) || [1, 64])[1]
     this.fov = 75 * DEG
     this.targetFov = this.fov
     this.dragYaw = 270 * DEG // start looking west, where Mars's evenings glow
-    this.dragPitch = 12 * DEG
+    this.dragPitch = 0
     this.yaw = this.dragYaw
     this.pitch = this.dragPitch
     this.reveal = 0
@@ -149,27 +149,19 @@ export class SkyViewer {
     this.lutAlt = null
     this.tau = DUST.tau0 // dust optical depth in use; setClimate() moves it
     this.climate = null
-    const hz = this.horizon
-    const feats = [...(hz.features || [])].slice(0, 3)
-    const kinds = { bell: 0, mesa: 1, mound: 2 }
-    this.fg = {
-      ...Object.fromEntries(['uRes', 'uYaw', 'uPitch', 'uFov', 'uReveal', 'uTime', 'uSun', 'uSunAlt', 'uSkyLUT', 'uLutSize'].map((k) => [k, this.bg[k]])),
-      uGroundDirect: { value: new THREE.Vector3() }, uGroundAmbient: { value: new THREE.Vector3() },
-      uBeta: { value: DUST.tau0 / DUST.H }, uSeed: { value: hz.seed ?? 1 }, uRim: { value: new THREE.Vector2(...(hz.rim || [0.9, 0.5])) },
-      uFeat: { value: [0, 1, 2].map((i) => (feats[i] ? new THREE.Vector4(feats[i].az, feats[i].hw, feats[i].h, kinds[feats[i].kind] ?? 0) : new THREE.Vector4(0, 1, 0, 0))) },
-      uFeatLayer: { value: new THREE.Vector3(...[0, 1, 2].map((i) => (feats[i] ? feats[i].layer : -1))) },
-      uDust: { value: 1 },
-    }
     this.bgScene = new THREE.Scene()
     this.bgScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ vertexShader: bgVert, fragmentShader: bgFrag, uniforms: this.bg, depthTest: false })))
-    this.fgScene = new THREE.Scene()
-    this.fgScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ vertexShader: bgVert, fragmentShader: fgFrag, uniforms: this.fg, depthTest: false, transparent: true })))
     this.bgCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)
 
     this.cam = new THREE.PerspectiveCamera(75, 1, 0.1, 10)
     this.starScene = new THREE.Scene()
     this.starU = { uPx: { value: 1 }, uMaxPt: { value: this.maxPt }, uTw: { value: 1 }, uTwTime: { value: 0 } }
     this._buildPoints()
+    const share = Object.fromEntries(['uRes', 'uYaw', 'uPitch', 'uFov', 'uReveal', 'uTime', 'uSun', 'uSunAlt', 'uSkyLUT', 'uLutSize'].map((k) => [k, this.bg[k]]))
+    this.mode = '3d'
+    this.ground = new MarsGround(this.renderer, siteId, share)
+    this.photo = new PhotoPano(this.renderer, share)
+    this.ground.build()
 
     this._bind()
     this._resize = this._resize.bind(this)
@@ -183,7 +175,7 @@ export class SkyViewer {
 
   // Persistent buffers: built once, then only written into (setTime never rebuilds geometry).
   _buildPoints() {
-    const stars = starsAtSite(this.siteId, new Date(), { minAlt: -90, maxMag: 4.8 })
+    const stars = starsAtSite(this.siteId, new Date(), { minAlt: -90, maxMag: 5.6 })
     this.starInfo = stars.map((s) => ({ name: s.name, mag: s.mag, bv: s.bv, ra: s.ra, dec: s.dec }))
     const NS = stars.length
     const N = NS + 4 // + Venus, Jupiter, Saturn, Earth
@@ -253,7 +245,7 @@ export class SkyViewer {
     const sun = sunAtSite(this.siteId, date)
     const earth = earthFromSite(this.siteId, date)
     const planets = planetsFromSite(this.siteId, date)
-    const stars = starsAtSite(this.siteId, date, { minAlt: -90, maxMag: 4.8 })
+    const stars = starsAtSite(this.siteId, date, { minAlt: -90, maxMag: 5.6 })
     this._bakeSky(sun.alt)
     const lim = this.skyModel.limMag // faintest visible star against this very sky (from its luminance)
     this.limMag = lim
@@ -324,10 +316,10 @@ export class SkyViewer {
     const tau = Math.min(4, Math.max(0.15, c.tau))
     if (Math.abs(tau - this.tau) >= 0.02) {
       this.tau = tau
-      this.fg.uBeta.value = tau / DUST.H
+      this.ground.U.uBeta.value = tau / DUST.H
       if (this.sky) this._bakeSky(this.sky.sun.alt)
     }
-    this.fg.uDust.value = Math.min(2, 0.4 + 0.12 * c.windMs + 0.5 * (c.devil ?? 0))
+    this.ground.U.uDust.value = Math.min(2, 0.4 + 0.12 * c.windMs + 0.5 * (c.devil ?? 0))
   }
 
   // Rebuild the baked sky table when the Sun has moved enough to matter (0.02 degrees); in place.
@@ -340,8 +332,7 @@ export class SkyViewer {
     for (let i = 0; i < m.lut.length; i++) d[i] = THREE.DataUtils.toHalfFloat(Math.min(60000, m.lut[i]))
     this.lutTex.needsUpdate = true
     this.bg.uSunColor.value.set(...m.sunColor)
-    this.fg.uGroundDirect.value.set(...m.groundDirect)
-    this.fg.uGroundAmbient.value.set(...m.groundAmbient)
+    this.ground.setLight(m)
   }
 
   // Phobos crosses the sky in ~4 hours, so moons are recomputed every frame from the running clock.
@@ -409,7 +400,7 @@ export class SkyViewer {
    * Brighter things win ties, so tapping a crowded patch picks the star you most likely meant.
    */
   pick(x, y, radius = 30) {
-    if (!this.sky) return null
+    if (!this.sky || this.mode === 'photo') return null // the photo has no live sky to tap
     let best = null, bestScore = Infinity
     const consider = (o, alt, az, weight) => {
       const p = this.project(alt, az)
@@ -436,11 +427,21 @@ export class SkyViewer {
   /** 0..1: the sleep timer's calm. Slows twinkle and any drifting motion. */
   setCalm(c) { this.calm = clamp01(c) }
 
+  /** '3d' or 'photo' (Jezero only). The heading does not change. Resolves once that view can be drawn. */
+  async setMode(mode) {
+    if (mode === 'photo') await this.photo.load()
+    this.mode = mode
+  }
+
+  /** Where Recenter goes back to. */
+  setHome(az, alt) { this.home = [az, alt]; this.lookAt(az, alt) }
+  recenter() { if (this.home) { this.lookAt(...this.home); this.targetFov = 75 * DEG } }
+
   lookAt(az, alt) {
     let d = az * DEG - this.dragYaw
     d = ((d + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI
     this.dragYaw += d
-    this.dragPitch = Math.max(-60 * DEG, Math.min(80 * DEG, alt * DEG))
+    this.dragPitch = clampPitch(alt * DEG)
   }
 
   /** Where the viewer is looking: azimuth (deg clockwise from north) and elevation (deg). */
@@ -486,7 +487,7 @@ export class SkyViewer {
         if (this._tap && Math.hypot(e.clientX - this._tap.x, e.clientY - this._tap.y) > 9) this._tap.moved = true
         const k = this.fov / appHeight()
         this.dragYaw -= (e.clientX - last.x) * k
-        this.dragPitch = Math.max(-60 * DEG, Math.min(80 * DEG, this.dragPitch + (e.clientY - last.y) * k))
+        this.dragPitch = clampPitch(this.dragPitch + (e.clientY - last.y) * k)
         last = { x: e.clientX, y: e.clientY }
       }
     }
@@ -530,6 +531,7 @@ export class SkyViewer {
     removeEventListener('pointerup', this._up); removeEventListener('pointercancel', this._up)
     removeEventListener('deviceorientation', this._orient)
     this.points?.geometry.dispose(); this.spikes?.geometry.dispose(); this.moonPoints?.geometry.dispose()
+    this.ground.dispose(); this.photo.dispose(); this.lutTex.dispose()
     this.renderer.dispose()
     this.renderer.forceContextLoss()
   }
@@ -545,10 +547,10 @@ export class SkyViewer {
     this.starU.uTw.value = (this.reduced ? 0.18 : 1) * (1 - 0.7 * this.calm)
     this.starU.uTwTime.value = this.twTime
     if (this.sky) this._updateMoons(this.now())
-    if (this.sky && this.reveal < 1) this.reveal = Math.min(1, this.reveal + dt / 2)
+    if (this.sky && this.reveal < 1 && (this.ground.ready || this.photo.ready)) this.reveal = Math.min(1, this.reveal + dt / 1.2)
     const e = 1 - Math.exp(-dt * 7)
     this.yaw += (this.dragYaw + this.tiltYaw - this.yaw) * e
-    this.pitch += (Math.max(-62 * DEG, Math.min(82 * DEG, this.dragPitch + this.tiltPitch)) - this.pitch) * e
+    this.pitch += (clampPitch(this.dragPitch + this.tiltPitch) - this.pitch) * e
     this.fov += (this.targetFov - this.fov) * (1 - Math.exp(-dt * 6))
     const b = this.bg
     b.uYaw.value = this.yaw; b.uPitch.value = this.pitch; b.uFov.value = this.fov; b.uTime.value = this.time
@@ -560,10 +562,11 @@ export class SkyViewer {
     this.cam.position.set(0, 0, 0)
     this.cam.up.set(0, 1, 0)
     this.cam.lookAt(-fw.x, fw.y, fw.z)
+    if (this.mode === 'photo' && this.photo.ready) { this.photo.render(); return }
     this.renderer.autoClear = true
     this.renderer.render(this.bgScene, this.bgCam)
     this.renderer.autoClear = false
     this.renderer.render(this.starScene, this.cam)
-    this.renderer.render(this.fgScene, this.bgCam) // ground, ridgelines and dust cover anything below the horizon
+    this.ground.render(this.yaw, this.pitch, this.fov, innerWidth / appHeight()) // hills and ground cover anything below the horizon
   }
 }

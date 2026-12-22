@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { cloudLight, nightAmount, moonRadius, sunRadius, CLOUDS } from './accurate.js'
+import { cloudLight, nightAmount, sunAmount, CLOUDS } from './accurate.js'
 
 describe('Accurate Station colours', () => {
   it('lights clouds near-white at noon and orange at a low Sun', () => {
@@ -14,9 +14,9 @@ describe('Accurate Station colours', () => {
       expect(a[2]).toBeGreaterThan(0.02)
     }
   })
-  it('draws the Sun at true size, a fifth of its size from Earth', () => {
-    expect(sunRadius(0.0512) * 64).toBeCloseTo(0.533 / 2 / 5.2, 3)
-    expect(moonRadius(0.215)).toBeGreaterThan(moonRadius(0.125))
+  it('shows the Sun above the horizon only', () => {
+    expect(sunAmount(5)).toBe(1)
+    expect(sunAmount(-2)).toBe(0)
   })
   it('switches to the night view only after sunset', () => {
     expect(nightAmount(0.9)).toBe(0)

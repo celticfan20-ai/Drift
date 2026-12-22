@@ -1,5 +1,13 @@
 # Progress
 
+## 2026-12-22 — Mars and Jupiter graphics (v0.4.0)
+- Station: the painting is gone. Clouds are generated and baked into full-circle panoramas (`scripts/station-sky`), lit live by the real Sun; real moons and stars in their true places. Free look with no snap-back, Recenter button. The older `?look=`, `?clouds=`, `?comp=`, `?colors=` and `?zoom=` options and their code are removed.
+- Mars: `src/modes/view/mars/` builds Jezero and Gale in 3D: polar terrain, about 10,000 instanced rocks and slabs, two Sun shadow maps, hills. Jezero's skyline comes from NASA's photo. Mount Sharp moved from south-west to south-east, where it is.
+- Jezero has a 3D / Photo switch (PIA24264, same heading). Test-time slider only with `?debug`; the conditions strip wraps.
+- Pixel ratio on Mars went from 1.35 to 2.
+- What is real, generated or chosen by eye: `docs/COLOR_SCIENCE.md`. Tests: `mars.test.js`, `look.test.js`, `accurate.test.js`.
+- Not checked: a real iPhone (look, speed, heat, memory), `perf:ci` / `test:dock` / storm (skipped on request).
+
 ## 2026-12-22 — Physically based colours (v0.3.0)
 - Station default is now "Accurate": computed sky (`src/lib/astro/skycolor.js`, tested), Cassini cloud colours, blackbody Sun at true size, textured moons, captioned exposure-adapted night. "Painted" in Station options keeps the old look. Reasoning, sources and licence: `docs/COLOR_SCIENCE.md`.
 - New assets: `public/station/cloud.webp` (cloud / sky mask), `moon-{io,europa,ganymede}.webp`.

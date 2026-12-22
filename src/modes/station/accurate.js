@@ -1,4 +1,4 @@
-// "Accurate" colours for the painted Station: everything the shader needs for one Sun elevation.
+// The Station's colours: everything the shader needs for one Sun elevation.
 // The physics is in src/lib/astro/skycolor.js; reasoning and sources are in docs/COLOR_SCIENCE.md.
 import { sunLight, skyIrradiance, skyRadiance, exposureFor, luminance } from '../../lib/astro/skycolor.js'
 
@@ -34,8 +34,7 @@ export function cloudLight(el) {
   return { direct, ambient, disc: sun.map((v) => v / mx) }
 }
 
-/** Radius of a moon in painting heights (the view is about 64 degrees tall): real angular size, enlarged 4.5 times. */
+/** How much of the Sun shows as it crosses the horizon. */
+export const sunAmount = (el) => smooth(-1.6, 0.1, el)
+/** The moons keep their real places and phases but are drawn this many times wider, so a phone shows them as discs. */
 export const MOON_SCALE = 4.5
-export const moonRadius = (angRadiusDeg) => (angRadiusDeg / 64) * MOON_SCALE
-/** The Sun at its true size. */
-export const sunRadius = (angRadiusDeg) => angRadiusDeg / 64

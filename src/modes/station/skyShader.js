@@ -1,77 +1,164 @@
-// GLSL for the Station sky: Rayleigh sky for hydrogen-helium air above the ammonia clouds, the Sun's disc, the
-// four Galilean moons as lit discs, and the real stars (a baked equirectangular star map, rotated by the planet).
-// World axes here: x east, y up, z north. Radiance units: Sun irradiance at Jupiter = 1.
+// The Station's sky, all the way round. Sky, light and cloud colours are the Accurate ones (accurate.js, skycolor.js); the
+// clouds' shapes and how light reaches into them come from the baked panoramas (skyPanorama.js), relit here from the
+// real Sun. All mixing is in linear light. World axes: x east, y up, z north.
+import { LAYERS } from './skyPanorama.js'
+const f = (x) => Number(x).toFixed(3)
 
-export const skyGlsl = /* glsl */ `
+export const quadVert = /* glsl */ `out vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`
+
+// where a direction falls on a layer; the layers turn slowly, which is the clouds' drift
+const pano = /* glsl */ `
 const float PI = 3.14159265;
-uniform vec3 uSunDir;        // world
-uniform float uSunRad;       // angular radius, radians
-uniform vec4 uMoon[4];       // dir.xyz (world), angular radius
-uniform vec4 uMoonC[4];      // rgb albedo colour, illuminated fraction
-uniform float uSunEl;        // sun elevation, radians (geometric)
-uniform float uCover;
-uniform float uSunVis;       // visual angular radius of the Sun's disc (never less than ~1.5 px)        // fraction of the Sun covered by a moon (eclipse)
-const vec3 TAU = vec3(0.037, 0.072, 0.16);  // Rayleigh optical depth above the camera at 650/550/450 nm (H2/He, ~0.5 bar overhead)
-
-float airMass(float s) { return 1.0 / (max(s, 0.0) + 0.0156); }
-
-// Single-scattering sky radiance looking up through a slab of Rayleigh optical depth TAU
-vec3 skyRadiance(vec3 rd) {
-  float mu = max(rd.y, 0.0);
-  float mv = airMass(mu);
-  float ss = max(uSunDir.y, -0.05);
-  float ms = airMass(max(ss, 0.0));
-  vec3 e1 = exp(-TAU * mv), e2 = exp(-TAU * ms);
-  float dm = ms - mv;
-  vec3 slab = abs(dm) > 0.05 ? mv / dm * (e1 - e2) : TAU * mv * e1;
-  float cg = dot(rd, uSunDir);
-  float ph = 0.75 * (1.0 + cg * cg) / (4.0 * PI);
-  vec3 L = vec3(1.0) * ph * slab * 9.0;
-  // multiple scattering and light bounced up from the bright cloud deck: a soft, pale floor of colour
-  float up = smoothstep(-0.02, 0.35, uSunDir.y);
-  L += (1.0 - exp(-TAU * mv * 1.4)) * vec3(0.52, 0.62, 0.95) * 0.085 * up;
-  L += vec3(0.85, 0.66, 0.52) * exp(-mu * 4.5) * 0.007 * up; // warm horizon haze from the chromophore layer, a broad gradient
-  // twilight: the upper atmosphere is still lit after the Sun sets
-  float tw = smoothstep(-0.30, 0.02, uSunDir.y);
-  vec3 twc = vec3(0.30, 0.34, 0.62) * 0.030 + vec3(0.95, 0.45, 0.30) * 0.020 * exp(-mu * 5.0) * max(dot(normalize(vec3(rd.x, 0.0, rd.z) + 1e-5), normalize(vec3(uSunDir.x, 0.0, uSunDir.z) + 1e-5)), 0.0);
-  return L * tw * smoothstep(-0.30, 0.0, uSunDir.y) + twc * tw * (1.0 - up * 0.8);
-}
-
-// Sun and moons as bright discs
-vec3 sunTrans() { return exp(-TAU * airMass(max(uSunDir.y, 0.0)) * 1.0); }
-vec3 discs(vec3 rd, out float opaque) {
-  vec3 col = vec3(0.0);
-  opaque = 0.0;
-  float cs = dot(rd, uSunDir);
-  float sr = sin(uSunRad);
-  float ang = acos(clamp(cs, -1.0, 1.0));
-  float sRad = max(uSunRad, uSunVis);
-  float limb = 1.0 - smoothstep(sRad * 0.94, sRad * 1.02, ang);
-  if (limb > 0.0 && uSunDir.y > -0.03) {
-    float r = ang / sRad;
-    float ld = 1.0 - 0.55 * (1.0 - sqrt(max(1.0 - r * r, 0.0))); // limb darkening
-    col += limb * ld * sunTrans() * 28000.0;
-  }
-  for (int i = 0; i < 4; i++) {
-    vec3 md = uMoon[i].xyz; float mr = uMoon[i].w;
-    float c = dot(rd, md);
-    float a = acos(clamp(c, -1.0, 1.0));
-    if (a < mr * 1.06 && uMoon[i].w > 0.0) {
-      vec3 t = rd - md * c;
-      float rr = length(t) / sin(mr);
-      float nz = sqrt(max(1.0 - rr * rr, 0.0));
-      vec3 n = normalize(t / max(sin(mr), 1e-6) - md * nz);
-      float lit = max(dot(n, uSunDir), 0.0);
-      float edge = 1.0 - smoothstep(mr * 0.985, mr * 1.02, a);
-      vec3 albedo = uMoonC[i].rgb;
-      // soft terminator and a little earthshine-like fill from the cloud deck
-      float term = smoothstep(0.0, 0.12, dot(n, uSunDir));
-      vec3 L = albedo * (lit * term / PI + 0.012) * sunTrans();
-      col = mix(col, L, edge);
-      opaque = max(opaque, edge);
-    }
-  }
-  return col;
-}
-
+uniform vec2 uTurn;                      // how far each layer has drifted, radians: deck, towers
+vec2 deckUV(vec3 d) { return vec2(fract((atan(d.x, d.z) - uTurn.x) / (2.0 * PI)), (degrees(asin(clamp(d.y, -1.0, 1.0))) - (${f(LAYERS.deck.e0)})) / ${f(LAYERS.deck.e1 - LAYERS.deck.e0)}); }
+vec2 towerUV(vec3 d) { return vec2(fract((atan(d.x, d.z) - uTurn.y) / (2.0 * PI)), (degrees(asin(clamp(d.y, -1.0, 1.0))) - (${f(LAYERS.towers.e0)})) / ${f(LAYERS.towers.e1 - LAYERS.towers.e0)}); }
 `
+export const skyFrag = /* glsl */ `
+precision highp float;
+in vec2 vUv;
+out vec4 outCol;
+uniform sampler2D uSky, uM0, uM1, uM2, uDa, uDb, uTa, uTb, uDh, uTh;
+uniform vec3 uCamF, uCamR, uCamU; uniform vec2 uTan;
+uniform vec3 uSunDir; uniform float uSunR, uSunK, uPx, uT, uNight, uDim, uSeed, uReveal, uHd;
+uniform vec3 uDirect, uAmbient, uDisc;
+uniform vec3 uBrown, uOchre, uTan_, uCream, uWhite;
+uniform vec4 uMoonP[4];                  // direction, angular radius (0 = not shown)
+uniform vec3 uMoonS[4];                  // direction of the Sun as seen from that moon, world axes
+uniform vec4 uFlash;                     // direction, strength
+${pano}
+float h21(vec2 p) { p = fract(p * vec2(443.897, 441.423)); p += dot(p, p + 19.19); return fract(p.x * p.y); }
+float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
+float fbm(vec2 p) { float a = 0.5, s = 0.0; for (int i = 0; i < 4; i++) { s += a * vn(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 5.3; a *= 0.5; } return s; }
+float luma(vec3 c) { return dot(c, vec3(0.3, 0.55, 0.15)); }
+vec3 tone(vec3 c) { float m = max(c.r, max(c.g, c.b)); if (m <= 0.8) return c; return c * ((0.8 + 0.2 * (1.0 - exp(-(m - 0.8) / 0.2))) / m); }
+vec3 encode(vec3 c) { return mix(12.92 * c, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
+// table layout matches skycolor.js: rows = elevation, columns = azimuth from the Sun, both dense near 0
+vec3 skyAt(vec3 d) {
+  float el = degrees(asin(clamp(d.y, 0.0, 1.0)));
+  float az = degrees(abs(mod(atan(d.x, d.z) - atan(uSunDir.x, uSunDir.z) + PI, 2.0 * PI) - PI));
+  return texture(uSky, vec2((sqrt(az / 180.0) * 31.0 + 0.5) / 32.0, (sqrt(el / 90.0) * 47.0 + 0.5) / 48.0)).rgb;
+}
+// share of the Sun's light reaching a point, blended from the five baked directions (the layer has turned by a)
+float reach(vec4 A, float up, vec3 s, float a) {
+  float c = cos(a), n = sin(a); vec3 l = vec3(c * s.x - n * s.z, max(s.y, 0.0), n * s.x + c * s.z);
+  vec3 w = l * l; w /= max(w.x + w.y + w.z, 1e-3);
+  return w.x * (l.x > 0.0 ? A.x : A.z) + w.z * (l.z > 0.0 ? A.y : A.w) + w.y * up;
+}
+// colour and light of one cloud layer
+vec3 cloud(vec4 A, vec4 B, float hd, vec3 d, float turn, vec3 fog, float mu) {
+  float km = exp2(B.a * 10.0), h = km * d.y + km * km / 142000.0;           // height above the camera, km
+  float lit = reach(A, B.r, uSunDir, turn), open = B.g;
+  lit = clamp(lit * (1.0 + hd), 0.0, 1.0);
+  float az = atan(d.x, d.z) - turn;
+  vec2 g = vec2(cos(az), sin(az)) * km;                                     // where on the map this cloud stands
+  float band = (vn(vec2(g.x * 0.006, g.y * 0.022) + 9.0) * 0.65 + vn(vec2(g.x * 0.015, g.y * 0.05) + 31.0) * 0.35 - 0.5) * 0.95 + 0.50 + h * 0.022 + 0.10;     // belts run east-west; low cloud is browner
+  vec3 alb = mix(uBrown, uOchre, smoothstep(0.24, 0.38, band));
+  alb = mix(alb, uTan_, smoothstep(0.38, 0.50, band));
+  alb = mix(alb, uCream, smoothstep(0.50, 0.64, band));
+  alb = mix(alb, uWhite, smoothstep(0.0, 14.0, h));
+  float s = smoothstep(0.03, 0.80, lit);
+  // thin edges toward the Sun glow: light scattered forward through them
+  float rim = pow(max(mu, 0.0), 10.0) * (1.0 - B.b * B.b * 0.72) * 1.5 + pow(max(mu, 0.0), 40.0) * 0.4;
+  vec3 c = alb * (uDirect * (s * 1.12 + rim * (0.25 + 0.75 * lit)) + uAmbient * (0.30 + 1.05 * open));
+  // night, exposure-adapted: the same shapes from above, in cool blue-grey
+  float nl = 0.35 * B.r + 0.45 * A.w + 0.2 * open; nl *= 1.0 + hd;
+  vec3 n = vec3(0.62, 0.74, 0.95) * (0.013 + 0.235 * pow(nl, 1.5)) * (0.7 + 0.6 * luma(alb));
+  c = mix(c, n, uNight);
+  float haze = 1.0 - exp(-max(km - 25.0, 0.0) / 330.0);
+  // lightning, from inside the cloud
+  if (uFlash.w > 0.0) { float r2 = 2.0 - 2.0 * dot(d, uFlash.xyz); c += vec3(1.0, 0.93, 0.83) * uFlash.w * (0.30 * exp(-r2 / 0.03) * (0.2 + 1.1 * open) + 0.02 * exp(-r2 / 0.25)); }
+  return mix(c, fog, haze * 0.92);
+}
+void main() {
+  vec2 q = (vUv * 2.0 - 1.0) * uTan;
+  vec3 d = normalize(uCamF + q.x * uCamR + q.y * uCamU);
+  float ang = acos(clamp(dot(d, uSunDir), -1.0, 1.0)), mu = dot(d, uSunDir);
+  vec3 nSky = vec3(0.0075, 0.0105, 0.0175) * mix(1.35, 0.8, smoothstep(0.0, 0.6, d.y));
+  vec3 sky = mix(skyAt(d), nSky, uNight);
+  vec3 fog = mix(skyAt(normalize(vec3(d.x, 0.03, d.z))), nSky * 1.7, uNight);
+
+  // high, thin ice haze: long faint streaks, sheared east-west, that catch the light
+  if (d.y > 0.0) {
+    vec2 p = d.xz / (d.y + 0.10) * vec2(0.55, 2.0) + vec2(uT * 0.0022, 0.0);
+    float v = smoothstep(0.46, 0.82, fbm(p + 0.7 * fbm(p * 0.7 + 3.0))) * smoothstep(0.02, 0.16, d.y) * 0.34;
+    vec3 white = luma(uDirect) * vec3(0.88, 0.98, 1.10);
+    vec3 ice = mix(white, uDirect, clamp(1.0 - uDirect.b / max(uDirect.r, 1e-4), 0.0, 1.0) * 0.9) * (0.42 + 0.9 * pow(max(mu, 0.0), 6.0)) + uAmbient * 0.5;   // ice is white: it only takes the Sun's colour when the Sun is low
+    sky = mix(sky, mix(ice, nSky * 2.6, uNight), v);
+  }
+
+  // the Sun: true size, with the glare a bright point makes in an eye or a lens
+  float disc = smoothstep(uSunR + uPx, max(0.0, uSunR - uPx), ang);
+  float glare = 1.10 * exp(-ang * ang / 0.00005) + 0.30 * exp(-ang * ang / 0.0009) + 0.07 * exp(-ang * ang / 0.015);
+  vec3 sun = mix(uDisc, vec3(1.0), 0.35 * disc) * uSunK;
+  sky *= 1.0 - 0.22 * exp(-ang * ang / 0.25) * uSunK * (1.0 - uNight);          // hold the glow back a little so the Sun stands out in it
+  sky += sun * disc * 8.0;
+
+  // moons: textured spheres in their true places, near side toward us, lit by the real Sun
+  for (int i = 0; i < 4; i++) {
+    float R = uMoonP[i].w; if (R <= 0.0) continue;
+    vec3 m = uMoonP[i].xyz; if (dot(m, d) < cos(R * 1.2)) continue;
+    vec3 rx = normalize(cross(vec3(0.0, 1.0, 0.0), m)), ry = cross(m, rx);
+    vec2 o = vec2(dot(d, rx), dot(d, ry)) / sin(R); float r = length(o), aa = uPx / R;
+    vec3 n = vec3(o, sqrt(max(0.0, 1.0 - r * r)));
+    vec2 tuv = vec2(atan(n.x, n.z) / (2.0 * PI) + 0.5, 0.5 - asin(clamp(n.y, -1.0, 1.0)) / PI);
+    vec3 tx = i == 0 ? textureLod(uM0, tuv, 0.0).rgb : i == 1 ? textureLod(uM1, tuv, 0.0).rgb : i == 2 ? textureLod(uM2, tuv, 0.0).rgb : vec3(0.36, 0.33, 0.30) * (0.8 + 0.4 * fbm(tuv * vec2(24.0, 12.0)));
+    vec3 l = vec3(dot(uMoonS[i], rx), dot(uMoonS[i], ry), -dot(uMoonS[i], m));
+    float c0 = max(0.0, dot(n, l)), lit = smoothstep(0.0, 0.06, c0) * 2.0 * c0 / (c0 + max(n.z, 0.05));
+    vec3 face = pow(tx, vec3(2.2)) * (lit * mix(0.95, 1.25, uNight) + mix(0.012, 0.055, uNight)) + nSky * uNight;
+    float a = smoothstep(1.0 + aa, 1.0 - aa, r);
+    sky = mix(sky + face * a * 0.55, mix(sky, face, a), uNight);   // by day the sky is in front of a moon, so it can only add light
+  }
+
+  // ---- clouds ----
+  vec3 c = sky; float cover = 0.0;
+  // a slow swell in the billows, a fraction of a degree
+  vec3 b = d; b.xy += (vec2(vn(vec2(atan(d.x, d.z) * 40.0, d.y * 40.0) + uT * 0.05), vn(vec2(atan(d.x, d.z) * 40.0 + 9.0, d.y * 40.0) - uT * 0.04)) - 0.5) * 0.0012;
+  vec2 u = deckUV(b);
+  if (u.y < 0.998) {
+    u.y = max(u.y, 0.002);
+    vec4 A = textureLod(uDa, u, 0.0), B = textureLod(uDb, u, 0.0);
+    float hd = uHd > 0.5 ? textureLod(uDh, u, 0.0).r - 0.502 : 0.0;
+    if (d.y < -0.12) {                                                          // fine billows on the nearest cloud, straight below
+      vec2 m = d.xz / -d.y * 9.0;
+      hd += ((fbm(m + uT * 0.004) - 0.47) * 0.55 + (fbm(m * 3.1 + 17.0) - 0.47) * 0.35) * smoothstep(0.12, 0.45, -d.y);
+    }
+    float a = smoothstep(0.04, 0.96, B.b) * smoothstep(0.998, 0.97, u.y);
+    c = mix(c, cloud(A, B, hd, d, uTurn.x, fog, mu), a); cover = a;
+  }
+  u = towerUV(b);
+  if (u.y > 0.002 && u.y < 0.998) {
+    vec4 A = textureLod(uTa, u, 0.0), B = textureLod(uTb, u, 0.0);
+    vec2 H = uHd > 0.5 ? textureLod(uTh, u, 0.0).rg : vec2(0.502, B.b);
+    float a = smoothstep(0.06, 0.94, H.g) * smoothstep(0.002, 0.07, u.y);
+    if (a > 0.002) { c = mix(c, cloud(A, B, H.r - 0.502, d, uTurn.y, fog, mu), a); cover = max(cover, a); }
+  }
+  c += sun * (glare * (1.0 - cover) + 0.05 * exp(-ang * ang / 0.03) * cover);
+  c = tone(c);
+  c = mix(c, mix(uDisc, vec3(1.0), 0.72), min(1.0, disc + 0.95 * exp(-ang * ang / 0.00014) + 0.38 * exp(-ang * ang / 0.0022)) * uSunK * (1.0 - cover));
+  vec3 o = encode(c * (1.0 - uDim) * uReveal);
+  o += (h21(vUv * 913.0 + uSeed) + h21(vUv * 571.0 - uSeed) - 1.0) / 255.0;   // tiny dither against banding
+  outCol = vec4(o, 1.0);
+}`
+
+// stars: real positions; a cloud in front hides them
+export const starVert = /* glsl */ `
+in vec3 aDir; in float aMag; in vec3 aCol;
+uniform mat3 uEqj2World; uniform vec3 uCamF, uCamR, uCamU; uniform vec2 uTan; uniform float uDpr, uK;
+uniform sampler2D uDb, uTb; ${pano}
+out vec3 vCol;
+void main() {
+  vec3 d = normalize(uEqj2World * aDir);
+  float z = dot(d, uCamF);
+  gl_PointSize = 0.0; gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vCol = vec3(0.0);
+  if (z < 0.05 || d.y < 0.0) return;
+  float open = smoothstep(0.0, 0.12, d.y);
+  vec2 u = deckUV(d); if (u.y < 0.998) open *= 1.0 - textureLod(uDb, u, 0.0).b;
+  u = towerUV(d); if (u.y < 0.998) open *= 1.0 - textureLod(uTb, u, 0.0).b;
+  gl_Position = vec4(dot(d, uCamR) / (z * uTan.x), dot(d, uCamU) / (z * uTan.y), 0.0, 1.0);
+  float b = pow(10.0, -0.4 * (aMag - 1.0));
+  gl_PointSize = (1.7 + 2.0 * clamp(b, 0.0, 1.0)) * uDpr;
+  vCol = aCol * (0.25 + 0.75 * clamp(b * 3.0, 0.0, 1.0)) * uK * open;
+}`
+export const starFrag = /* glsl */ `
+precision highp float; in vec3 vCol; out vec4 outCol;
+void main() { vec2 q = gl_PointCoord * 2.0 - 1.0; outCol = vec4(vCol * exp(-dot(q, q) * 3.0), 1.0); }`

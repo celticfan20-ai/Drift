@@ -4,10 +4,9 @@ How each colour in Drift is chosen, what it rests on, and where it is artistic l
 "Checked" means the source was read while writing this. "Reference" means standard knowledge that was **not**
 re-checked.
 
-## Station, "Accurate" colours (default)
+## Station
 
-Code: `src/lib/astro/skycolor.js` (physics), `src/modes/station/accurate.js` and `accurateShader.js`.
-Settings: Station options > Colors. "Painted" is the older art palette (`grade.js`), kept for comparison.
+Code: `src/lib/astro/skycolor.js` (physics), `src/modes/station/accurate.js` and `skyShader.js`.
 
 | Choice | Reasoning | Source |
 | --- | --- | --- |
@@ -25,22 +24,25 @@ Settings: Station options > Colors. "Painted" is the older art palette (`grade.j
 | Lightning white with a slight warm tint, rare | Seen from inside water and ammonia-water clouds | Juno results in RESEARCH.md; timing is not measured data |
 | No aurora | Jupiter's aurorae are near the poles. From 7.5 degrees north they are far below the horizon, so none is drawn | Geometry |
 
-### Artistic licence in Accurate mode
-- **Cloud shapes** come from an artist's painting (licence unverified, see `docs/station/PAINTING_LICENSE.md`). Only its
-  shapes and light-and-shade are used; which patch is brown or white is a generated pattern.
+### Artistic licence at the Station
+- **Cloud shapes are generated.** `scripts/station-sky` marches rays through a computed cloud field (decks, towers up to
+  about 45 km above the 1-bar level) and stores how much light reaches each point from five directions; the app lights
+  that from the real Sun. Sizes and heights follow `docs/station/RESEARCH.md`; no real place is copied. The west is kept
+  low so the setting Sun has an open horizon. Which patch is brown or white is a generated pattern, whiter with height.
+- **Clouds drift much faster than real** (0.02 and 0.045 degrees a second) and by turning round you, not by sliding past.
+- **The high ice streaks** are a generated pattern.
 - **Sky brightness is raised** (square-root tone curve). On one exposure with the sunlit clouds, the upper sky would be a
   near-black navy. The colour is not changed.
 - **No violet:** in deep twilight a red remainder plus blue-grey glow averages to faint violet; green is clamped up.
-- **The Sun's glare** stands for what an eye or lens does with a very bright point, and clouds in front dim it only a little.
-- **Moons are 4.5 times their true size** and their left-right position is squeezed into the frame (a phone shows too
-  little sky to place them truly). Height is true. Stars are not drawn.
+- **The Sun's glare** stands for what an eye or lens does with a very bright point, and the glow just around it is held back a little so the disc stands out.
+- **Moons are 4.5 times their true size**. Their places and phases are true. Io, Europa and Ganymede use real maps; Callisto is a plain grey-brown disc.
 - The sky model is single scattering plus a fixed isotropic term, not a full radiative-transfer solution.
 
 ## Other worlds (audit, 2026-12-22)
 
 | Where | Finding | Change |
 | --- | --- | --- |
-| Mars 3D views (Jezero, Gale) | Butterscotch day, blue glow round a setting Sun, from a dust-scattering model (`marsSky.js`) | None |
+| Mars 3D views (Jezero, Gale) | See "Mars" below | Rebuilt in v0.4.0 |
 | Home Mars cards | The whole horizon turned blue at sunset | Tan / grey-brown sky; blue only in the glow by the Sun |
 | Home Station card | Near-black brown cloud undersides | Lifted to cool blue-grey |
 | Globe: Venus | Orange radar false colour | Pale yellow-white false colour and haze, as Venus looks from space (the surface is still radar) |
@@ -51,5 +53,23 @@ Settings: Station options > Colors. "Painted" is the older art palette (`grade.j
 Targets for Mars, Titan and Venus are reference knowledge (rover sky images, Cassini natural colour, spacecraft
 views of Venus), not pixel matches.
 
-**Not audited:** the `/view/jupiter` still (a Blender render with an indigo sky), the `/drift` scene and the lit-puff
-Station (`?look=puffs`). They keep their older art colours.
+**Not audited:** the `/view/jupiter` still (a Blender render with an indigo sky) and the `/drift` scene. They keep their
+older art colours.
+
+## Mars, Jezero and Gale (v0.4.0)
+
+Code: `src/modes/view/marsSky.js` (sky), `src/modes/view/mars/` (ground). Reference picture: `public/panoramas/jezero.jpg`,
+NASA PIA24264, taken by Mastcam-Z on 21 February 2021 (NASA/JPL-Caltech/MSSS/ASU).
+
+| Choice | Reasoning |
+| --- | --- |
+| Day sky butterscotch | Hue set from the photo's sky away from the Sun, sRGB 165 121 79; brightness from the dust-scattering model |
+| Blue glow round a low Sun | Fine dust scatters blue light forward. The glow's width and colour are set by eye |
+| Jezero ground | Set from the photo's sunlit ground, sRGB 107 72 45, with paler flat slabs and darker loose rocks |
+| Jezero hills | Their outline is read from the photo (`scripts/extract-jezero-skyline.py`), 7.156 px a degree. Relief on them is generated |
+| Photo heading | The middle of the photo faces about 310 degrees. NASA does not print this with the image; it comes from the Sun's glow in the photo, taken as an afternoon Sun near 255 degrees. Good to about 15 degrees |
+| Mount Sharp | Bears about 140 degrees from the landing site, 38 km to the summit, about 5 km up, so about 8 degrees high (it was drawn south-west before; that was wrong). Its shape is generated |
+| Gale ground | Darker sand, finely layered rock, flat-topped layered buttes, from NASA's descriptions of [Murray Buttes](https://www.jpl.nasa.gov/news/mars-rover-views-spectacular-layered-rock-formations/) and the dark dune band at the mountain's foot. The colours are set by eye, not sampled |
+| Night | Exposure-adapted and captioned; a made-up soft light so shapes read |
+
+The photo view is shown as taken: never relit. Above and below the strip is a plain fill in the photo's own edge colours.

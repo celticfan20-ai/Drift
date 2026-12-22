@@ -2,7 +2,9 @@
 .home .screen-col > * { animation-delay: calc(var(--i, 0) * 80ms); }
 .hh { position: relative; display: block; height: clamp(250px, 33dvh, 340px); border-radius: var(--r-3); overflow: hidden; background: var(--ink-raised); box-shadow: var(--shadow-2), inset 0 0 0 1px var(--hairline); margin-bottom: var(--sp-4); }
 .hh-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; display: block; }
-.hh-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(7,8,12,0.2) 0%, rgba(7,8,12,0) 28%, rgba(7,8,12,0.62) 62%, rgba(7,8,12,0.94) 100%); }
+.hh-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(7,8,12,0.2) 0%, rgba(7,8,12,0.3) 32%, rgba(7,8,12,0.64) 62%, rgba(7,8,12,0.94) 100%); }
+.hh-text .t-eyebrow { color: #fff; text-shadow: 0 1px 6px rgba(7,8,12,0.75); }
+.hh-title { text-shadow: 0 1px 14px rgba(7,8,12,0.55); }
 .hh-text { position: absolute; left: var(--sp-5); right: var(--sp-5); bottom: var(--sp-5); }
 .hh-title { margin: var(--sp-1) 0 0; font-size: var(--fs-40); line-height: var(--lh-40); letter-spacing: var(--ls-40); }
 .hh-sub { margin: var(--sp-2) 0 var(--sp-4); font-size: var(--fs-14); color: var(--text-1); opacity: 0.88; max-width: 34ch; }

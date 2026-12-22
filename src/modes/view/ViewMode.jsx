@@ -9,6 +9,7 @@ import { planetsFromSite, moonsFromSite } from '../../lib/astro/skyobjects.js'
 import { nextQuickEvents, nextSlowEvents } from '../../lib/astro/events.js'
 import { describeObject } from '../../lib/astro/objectinfo.js'
 import { SkyViewer } from './SkyViewer.js'
+import { PHOTO } from './mars/photo.js'
 import { IconInfo, IconMore, IconRecenter, IconSound } from '../../ui/Icons.jsx'
 import TopBar from '../../ui/layout/TopBar.jsx'
 import { Sheet, PeekSheet } from '../../ui/layout/Sheet.jsx'
@@ -55,11 +56,14 @@ export default function ViewMode({ placeId }) {
   const [, tick] = useState(0)
   const [sheet, setSheet] = useState('closed') // closed | open (peek | half)
   const [actions, setActions] = useState(false)
-    const [curious, setCurious] = useState(false)
+  const [curious, setCurious] = useState(false)
   const [tiltOn, setTiltOn] = useState(false)
   const [card, setCard] = useState(null)
   const [sleepOpen, setSleepOpen] = useState(false)
   const [slowEv, setSlowEv] = useState(null)
+  const [mode, setMode] = useState('3d') // Jezero only: '3d' | 'photo'
+  const photo = mode === 'photo'
+  const debug = useMemo(() => new URLSearchParams(window.location.search).has('debug'), [])
   const idle = useIdle(4000, sheet === 'open' || !!card || sleepOpen)
 
   const moment = astroNow()
@@ -90,7 +94,7 @@ export default function ViewMode({ placeId }) {
   // viewer lifecycle
   useEffect(() => {
     if (!place) return
-    const v = new SkyViewer(canvasRef.current, place.site, place.horizon)
+    const v = new SkyViewer(canvasRef.current, place.site)
     viewerRef.current = v
     const ms = MARS_SITES[place.site]
     v.setClimate(marsSkyClimate({ key: place.site, lat: ms.lat, lon: ms.lonEast }, astroNow(), roverRef.current))
@@ -101,14 +105,23 @@ export default function ViewMode({ placeId }) {
     }
     const s0 = v.sky.sun
     // open facing the Sun while it is low enough to see, otherwise west
-    if (s0.alt > -10 && s0.alt < 40) v.lookAt(s0.az, 8)
+    if (s0.alt > -10 && s0.alt < 40) v.setHome(s0.az, s0.alt > 18 ? 6 : 0)
+    else v.setHome(place.openAz ?? 270, 0)
     // debug / screenshot params: ?yaw=<deg az>&pitch=<deg>&fov=<deg>
     const q = new URLSearchParams(window.location.search)
     if (q.has('yaw')) v.lookAt(Number(q.get('yaw')), Number(q.get('pitch') || 10))
-    if (q.has('debug')) window.__sky = v
+    if (q.has('debug') || q.has('dbg')) window.__sky = v
     if (q.has('fov')) { v.fov = v.targetFov = Number(q.get('fov')) * Math.PI / 180 }
-    return () => v.dispose()
-  }, [place])
+    setMode('3d')
+    if (q.get('mode') === 'photo' && place.photo) pickMode('photo')
+    return () => { v.dispose(); viewerRef.current = null }
+  }, [place]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const pickMode = async (m) => {
+    const v = viewerRef.current
+    try { await v?.setMode(m) } catch { return } // the photo did not load: stay in 3D
+    if (viewerRef.current === v) { setMode(m); setCard(null) }
+  }
 
   // live re-render + sky refresh every few seconds (and immediately when scrubbing)
   useEffect(() => {
@@ -139,7 +152,7 @@ export default function ViewMode({ placeId }) {
         const el = pinRefs.current[id]
         const o = items[id]
         if (!el || !o) continue
-        const p = o.alt > -1 && o.vis > 0.12 ? v.project(o.alt, o.az) : null
+        const p = v.mode === '3d' && o.alt > -1 && o.vis > 0.12 ? v.project(o.alt, o.az) : null
         el.style.opacity = p ? 1 : 0
         el.style.pointerEvents = p ? 'auto' : 'none'
         if (p) el.style.transform = `translate(${p.x}px, ${p.y}px)`
@@ -208,7 +221,7 @@ export default function ViewMode({ placeId }) {
 
   const short = place.name.split(' ')[0]
   return (
-    <div className={`v-root ${idle ? 'idle' : ''}`} style={{ '--accent': 'var(--accent-mars)' }}>
+    <div className={`v-root mars-root ${idle ? 'idle' : ''}`} style={{ '--accent': 'var(--accent-mars)' }}>
       <canvas ref={canvasRef} className="v-canvas" />
       <div className="v-scrim" />
 
@@ -219,9 +232,12 @@ export default function ViewMode({ placeId }) {
         </button>
       ))}
 
-      <TopBar onBack={() => navigate('/')} right={<IconButton label="Options" on={actions} onClick={() => setActions(true)}><IconMore /></IconButton>}>
+      <TopBar onBack={() => navigate('/')} right={<><IconButton label="Recenter the view" onClick={() => viewerRef.current?.recenter()}><IconRecenter /></IconButton><IconButton label="Options" on={actions} onClick={() => setActions(true)}><IconMore /></IconButton></>}>
         <h1 className="tb-title t-display">{place.name}</h1>
         <div className="tb-sub t-mono">{lm.text12} <span className="v-dot">·</span> {sun.state}</div>
+        {place.photo && <div className="v-modes" role="group" aria-label="View">{[['3d', '3D'], ['photo', 'Photo']].map(([id, label]) => <button key={id} aria-pressed={mode === id} onClick={() => pickMode(id)}>{label}</button>)}</div>}
+        {photo && <div className="v-cap">{PHOTO.credit}</div>}
+        {!photo && sun.alt < -9 && <div className="v-cap">Exposure-adapted — real night here is near-dark.</div>}
         {transit && <div className="v-event glass">{transit.name} is crossing the Sun <span className="v-event-tag t-mono">MODELLED</span></div>}
       </TopBar>
       <Sheet open={actions} onClose={() => setActions(false)} title={place.name}>
@@ -260,13 +276,13 @@ export default function ViewMode({ placeId }) {
       <PeekSheet state={sheet === 'open' ? 'half' : 'peek'} setState={(st) => setSheet(st === 'peek' ? 'closed' : 'open')} label="Conditions"
         peek={<>
         <ConditionsStrip body="mars" site={{ key: place.site, lat: MARS_SITES[place.site].lat, lon: MARS_SITES[place.site].lonEast, label: place.name }} className="st-cd" />
-        <div className="v-scrub">
+        {debug && <div className="v-scrub">
           <input type="range" min={-100} max={100} step={1} value={sliderVal} onChange={(e) => setOff((Number(e.target.value) / 100) * DAY_MS)} aria-label="Scrub time within one local day" />
           <div className="v-scrub-row t-mono">
             <span>{live ? (isOverridden() ? 'Test time' : 'Live') : `${userTime(moment)} your time · ${lm.text12} Mars`}</span>
             {!live && <button className="v-chip" onClick={() => setOff(0)}>Back to live</button>}
           </div>
-        </div></>}>
+        </div>}</>}>
         {sheet === 'open' && (
           <div className="v-body">
             <ConditionsCard body="mars" site={{ key: place.site, lat: MARS_SITES[place.site].lat, lon: MARS_SITES[place.site].lonEast, label: place.name }} date={live ? undefined : moment} />
@@ -312,12 +328,11 @@ export default function ViewMode({ placeId }) {
             </Section>
 
             <Section title="Why it looks like this">
-              {!place.photo && (
-                <p className="v-note">Photo panorama coming. You’re seeing the real sky above {short} right now.</p>
-              )}
+              <p className="v-note">{photo ? `${PHOTO.credit}. A daytime picture: it does not follow the clock.` : '3D reconstruction based on NASA imagery, not a photograph.'}</p>
               <p>{L(place.about)}</p>
               <p className="v-small">Everything marked live is computed now from planetary ephemerides and each world’s IAU spin axis: Sun and Earth positions use astronomy-engine (MIT); Mars time follows NASA GISS Mars24 (Allison &amp; McEwen 2000); stars are from the Hipparcos catalogue via d3-celestial (BSD-3). Typical values are long-term averages, not measurements from this spot.</p>
-              <p className="v-small">Panorama credit: pending (NASA/JPL-Caltech imagery to be added).</p>
+              <p className="v-small"><b>What is real:</b> {place.real}</p>
+              <p className="v-small"><b>What is generated:</b> {place.generated}</p>
             </Section>
           </div>
         )}

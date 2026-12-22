@@ -162,7 +162,9 @@ export function buildSky(sunAltDeg, opts = {}) {
   // grey-brown sky. Brightness comes from the model (so it dims and glows physically); the hue is blended
   // from tan to pale blue by angular distance from the Sun. (Fitting the dust parameters alone either made
   // the glow huge and violet or the sky lime green.)
-  const TAN = [1.0, 0.62, 0.38], HALO = [0.62, 0.86, 1.0]
+  const TAN = [1.0, 0.53, 0.225] /* the daytime sky of PIA24264, sRGB 165 121 79 */, HALO = [0.42, 0.68, 1.0]
+  // the light's path through dust is longest at a low Sun, so the blue halo is widest then
+  const low = Math.min(1, Math.max(0, (16 - sunAltDeg) / 14)), halo = P.haloDeg * (1 + 1.1 * low)
   const nrm = (c) => { const l = lum(c); return [c[0] / l, c[1] / l, c[2] / l] }
   const tanN = nrm(TAN), haloN = nrm(HALO)
   for (let i = 0; i < LUT_H; i++) {
@@ -171,9 +173,9 @@ export function buildSky(sunAltDeg, opts = {}) {
       const o = (i * LUT_W + j) * 3
       const cosT = Math.cos(el) * Math.cos(lutPhi(j)) * s[0] + Math.sin(el) * s[1]
       const th = Math.acos(Math.min(1, Math.max(-1, cosT))) * (180 / PI)
-      const h = 1 / (1 + (th / P.haloDeg) ** 2.6)
+      const h = Math.exp(-((th / (halo * 1.25)) ** 1.25)) * (0.8 + 0.2 * (1 - low)) + 0.12 * low * Math.exp(-((th / 34) ** 2))
       // the model's red forward lobe is broad; real Mars skies fall off faster, so tighten the brightness a little
-      const l = lum([raw[o], raw[o + 1], raw[o + 2]]) * (0.3 + 0.7 * Math.exp(-((th / 16) ** 1.3)))
+      const l = lum([raw[o], raw[o + 1], raw[o + 2]]) * (0.5 + 0.5 * Math.exp(-((th / 16) ** 1.3)))
       for (let c = 0; c < 3; c++) raw[o + c] = l * (tanN[c] * (1 - h) + haloN[c] * h)
     }
   }
@@ -196,7 +198,8 @@ export function buildSky(sunAltDeg, opts = {}) {
 
   // Partial adaptation, like an eye: expo ~ L^-0.55, so dusk plays out as a real dimming rather than being adapted away.
   // (K picks the day look; the exponent keeps the night floor a dark navy rather than grey.)
-  const expo = 2.4 * Math.pow(lumMean, -0.55)
+  const dusk = Math.min(1, Math.max(0, (18 - sunAltDeg) / 16)) * Math.min(1, Math.max(0, (sunAltDeg + 14) / 10)) // a low Sun is not adapted away: the evening looks like evening
+  const expo = 3.1 * (1 - 0.74 * dusk) * Math.pow(lumMean, -0.55)
   const lut = new Float32Array(LUT_W * LUT_H * 4)
   for (let k = 0, n = LUT_W * LUT_H; k < n; k++) {
     lut[k * 4] = raw[k * 3] * expo + NIGHT_DISPLAY * 0.9; lut[k * 4 + 1] = raw[k * 3 + 1] * expo + NIGHT_DISPLAY; lut[k * 4 + 2] = raw[k * 3 + 2] * expo + NIGHT_DISPLAY * 1.25; lut[k * 4 + 3] = 1
@@ -210,7 +213,7 @@ export function buildSky(sunAltDeg, opts = {}) {
   const mx = Math.max(T0[0], T0[1], T0[2], 1e-9)
   const sunColor = T0.map((t) => 0.55 + 0.45 * (t / mx)) // mostly white, a little of the path's tint
   const limMag = Math.max(-4.2, Math.min(6.4, 6.4 - 1.875 * Math.log10(lumMean / NIGHT_FLOOR) * 0.92))
-  return { lut, w: LUT_W, h: LUT_H, expo, sunColor, groundDirect, groundAmbient, limMag, lumMean, sunTransmit: T0 }
+  return { alt: sunAltDeg, lut, w: LUT_W, h: LUT_H, expo, sunColor, groundDirect, groundAmbient, limMag, lumMean, sunTransmit: T0 }
 }
 
 /** Nearest-texel lookup of the sky (display linear RGB) for tests and previews. */
@@ -225,13 +228,13 @@ export function skyAt(sky, elDeg, phiRad) {
  *  scale down by the largest channel if still above 1, which keeps the hue (the blue glow stays blue). */
 export function toDisplay(c) {
   const L = 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]
-  let t = c.map((v) => v / (1 + 0.35 * L))
+  let t = c.map((v) => v / (1 + 0.75 * L))
   // glare: very bright light washes toward white (the glow's core is pale, not pure blue)
-  const M = Math.max(c[0], c[1], c[2]), sm = Math.min(1, Math.max(0, (M - 0.6) / 4.4))
-  const k = 0.8 * sm * sm * (3 - 2 * sm), mx = Math.max(t[0], t[1], t[2])
+  const M = Math.max(c[0], c[1], c[2]), sm = Math.min(1, Math.max(0, (M - 1.2) / 9))
+  const k = 0.6 * sm * sm * (3 - 2 * sm), mx = Math.max(t[0], t[1], t[2])
   t = t.map((v) => v + (mx - v) * k)
   const Lt = 0.3 * t[0] + 0.59 * t[1] + 0.11 * t[2]
-  t = t.map((v) => Lt + (v - Lt) * 0.8)
+  t = t.map((v) => Lt + (v - Lt) * 0.95)
   const m = Math.max(t[0], t[1], t[2])
   if (m > 1) t = t.map((v) => v / m)
   return t.map((v) => Math.pow(v, 1 / 2.2))
