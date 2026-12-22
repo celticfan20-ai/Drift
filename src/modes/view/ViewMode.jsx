@@ -25,6 +25,7 @@ import { useSleepTimer, SleepVeil, SleepButton, SleepSheet } from '../../audio/s
 import { listenerFromLook } from '../../audio/synth.js'
 import { IconButton, NightButton, useIdle, Section, Readout } from '../../ui/Chrome.jsx'
 import { formatDistance, formatGravity, formatTemp, L, useUnits } from '../../lib/units.js'
+import { createPinPlacer } from './pinPlace.js'
 import './view.css'
 import { startLoop } from '../../lib/perf/power.js'
 
@@ -153,11 +154,10 @@ export default function ViewMode({ placeId }) {
         const o = items[id]
         if (!el || !o) continue
         const p = v.mode === '3d' && o.alt > -1 && o.vis > 0.12 ? v.project(o.alt, o.az) : null
-        el.style.opacity = p ? 1 : 0
-        el.style.pointerEvents = p ? 'auto' : 'none'
-        if (p) el.style.transform = `translate(${p.x}px, ${p.y}px)`
+        placePin(el, p)
       }
     }
+    const placePin = createPinPlacer(canvasRef.current.parentElement)
     return startLoop(loop)
   }, [])
 

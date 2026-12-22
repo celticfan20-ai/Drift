@@ -17,6 +17,7 @@ import { lstLabel, lightWord, nextSunEclipse, atmosphereAt, zonalWind, lightVsEa
 import { MOONS } from '../../lib/astro/jovian.js'
 import './station.css'
 import { ConditionsCard, ConditionsStrip } from '../../ui/ConditionsCard.jsx'
+import { createPinPlacer } from '../view/pinPlace.js'
 import '../view/view.css'
 import '../view/jupiterView.css'
 
@@ -67,6 +68,7 @@ export default function StationMode({ siteId = DEFAULT_SITE }) {
 
   // the scene
   useEffect(() => {
+    const placePin = createPinPlacer(canvasRef.current.parentElement)
     const s = new StationScene(canvasRef.current, {
       site, debug,
       onThunder: (a) => fireRef.current('thunder', a),
@@ -74,7 +76,7 @@ export default function StationMode({ siteId = DEFAULT_SITE }) {
         for (const [id, el] of Object.entries(spotRefs.current)) {
           if (!el) continue
           const p = sc.spotScreen(id)
-          if (p && p.vis) { el.style.transform = `translate(${p.x}px, ${p.y}px)`; el.style.opacity = '1'; el.style.pointerEvents = 'auto' } else { el.style.opacity = '0'; el.style.pointerEvents = 'none' }
+          placePin(el, p?.vis ? p : null)
         }
       },
     })

@@ -34,12 +34,12 @@ export const SITES = {
   jezero: {
     seed: 11, eye: 2.0, // Mastcam-Z sits about 2 m up
     sand: [0.102, 0.044, 0.0175], dark: [0.050, 0.0255, 0.0125], rock: [0.062, 0.039, 0.024], slab: [0.150, 0.080, 0.040],
-    strata: 0.12, terrace: 0, dune: 0.35, slabs: 1, bigRocks: 1, ripple: 0.45, night: 0.95,
+    strata: 0.12, terrace: 0, dune: 0.35, slabs: 1, bigRocks: 1, ripple: 0.45, night: 1.3,
   },
   gale: {
     seed: 29, eye: 2.1,
     sand: [0.050, 0.031, 0.020], dark: [0.026, 0.020, 0.016], rock: [0.083, 0.058, 0.040], slab: [0.125, 0.084, 0.056],
-    strata: 1, terrace: 1, dune: 1, slabs: 1.25, bigRocks: 0.8, ripple: 0.9, night: 1.7,
+    strata: 1, terrace: 1, dune: 1, slabs: 1.25, bigRocks: 0.8, ripple: 0.9, night: 2.25,
   },
 }
 

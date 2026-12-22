@@ -1,5 +1,9 @@
 # Progress
 
+## 2026-12-22 — Labels, title, Mars night (v0.4.3)
+- Sky labels flip to the other side of their dot, or hide, instead of crossing the title, time, buttons or 3D / Photo switch (`pinPlace.js`, tested). Same for the Station's hotspots.
+- Stronger top gradient and text shadow behind the title and time; Mars night ground a little brighter.
+
 ## 2026-12-22 — Mars dusk (v0.4.2)
 - The ground no longer goes darker at dusk than at midnight, and the horizon keeps its glow after sunset (a stand-in for light scattered many times in dust).
 

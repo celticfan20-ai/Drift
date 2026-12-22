@@ -125,7 +125,7 @@ html, body { overflow-x: hidden; max-width: 100%; }
 .wx-more { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: var(--tap); padding: 0 var(--sp-2); color: var(--brand); font-size: var(--fs-14); }
 .wx-more svg { width: 18px; height: 18px; }
 
-.tb-title { margin: 0; font-size: var(--fs-20); font-weight: 400; line-height: 44px; text-align: center; text-shadow: 0 1px 12px rgba(0,0,0,.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tb-title { margin: 0; font-size: var(--fs-20); font-weight: 400; line-height: 44px; text-align: center; text-shadow: 0 0 3px rgba(0,0,0,.45), 0 1px 14px rgba(0,0,0,.7); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .psheet.peek { padding-bottom: var(--safe-bottom); max-height: calc(104px + var(--safe-bottom)); }
 .psheet-peek .cd-strip, .psheet-peek .st-cd { position: static; margin: 0; display: flex; flex-wrap: nowrap; overflow-x: auto; gap: var(--sp-2); padding: 0 0 var(--sp-2); scrollbar-width: none; }
 .psheet-peek .cd-strip::-webkit-scrollbar { display: none; }
@@ -134,7 +134,7 @@ html, body { overflow-x: hidden; max-width: 100%; }
 .psheet-body .v-body { padding-bottom: var(--sp-5); }
 .seg-btn { min-height: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid var(--hairline-strong); background: transparent; color: inherit; font-size: var(--fs-12); white-space: nowrap; }
 .psheet.peek { max-height: none; }
-.tb-sub { text-align: center; font-size: 11px; color: var(--text-2); text-shadow: 0 1px 8px rgba(0,0,0,.7); }
+.tb-sub { text-align: center; font-size: 11px; color: var(--text-1); text-shadow: 0 0 3px rgba(0,0,0,.6), 0 1px 8px rgba(0,0,0,.8); }
 .psheet-peek .v-scrub { position: static; padding: 0; margin: 0; }
 .psheet-peek .v-scrub input { width: 100%; }
 
