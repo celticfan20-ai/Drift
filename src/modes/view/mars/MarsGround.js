@@ -10,6 +10,9 @@ const LOD = [9, 4, 1] // subdivisions of the ball: 2000, 500, 80 triangles
 const NEAR_R = 9, FAR_R = 95 // metres covered by each shadow map
 const CONTACT_R = 13
 
+/** How far the ground is lifted for night eyes. It starts before sunset, or dusk would be darker than midnight. */
+export const nightLift = (alt) => { const t = Math.min(1, Math.max(0, (6 - alt) / 14)); return t * t * (3 - 2 * t) }
+
 export class MarsGround {
   constructor(renderer, siteId, sky) {
     this.renderer = renderer
@@ -235,9 +238,8 @@ export class MarsGround {
     this.U.uFace.value.set(...model.groundDirect).multiplyScalar(1 / Math.max(s, 0.05))
     // a low Sun leaves flat ground very dark next to the bright sky; the eye lifts it, so the scene does too
     const low = Math.min(1, Math.max(0, (14 - model.alt) / 14))
-    this.U.uGroundAmbient.value.set(...model.groundAmbient).multiplyScalar(1 + 3.2 * low)
-    const t = Math.min(1, Math.max(0, (-3 - model.alt) / 9))
-    this.U.uNight.value = t * t * (3 - 2 * t)
+    this.U.uGroundAmbient.value.set(...model.groundAmbient).multiplyScalar(1 + 6 * low)
+    this.U.uNight.value = nightLift(model.alt)
   }
 
   render(yaw, pitch, fov, aspect) {

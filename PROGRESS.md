@@ -1,5 +1,8 @@
 # Progress
 
+## 2026-12-22 — Mars dusk (v0.4.2)
+- The ground no longer goes darker at dusk than at midnight, and the horizon keeps its glow after sunset (a stand-in for light scattered many times in dust).
+
 ## 2026-12-22 — Station cloud loading (v0.4.1)
 - Cloud pictures retry up to three times, then the Station says so instead of staying black. They and the Mars panorama are no longer `no-store`, so repeat visits do not download them again.
 

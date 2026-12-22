@@ -179,6 +179,15 @@ export function buildSky(sunAltDeg, opts = {}) {
       for (let c = 0; c < 3; c++) raw[o + c] = l * (tanN[c] * (1 - h) + haloN[c] * h)
     }
   }
+  // With the Sun down, single scattering leaves a black band along the horizon: in real dust, light scattered many times
+  // fills it. Stand-in: below its brightest point, each column of sky keeps most of that light (no edge: the slope is 0 there).
+  const fill = 0.85 * Math.min(1, Math.max(0, (5 - sunAltDeg) / 6))
+  if (fill > 0) for (let j = 0; j < LUT_W; j++) {
+    const at = (i) => (i * LUT_W + j) * 3, L = (i) => lum([raw[at(i)], raw[at(i) + 1], raw[at(i) + 2]])
+    let top = 0
+    for (let i = 1; i < LUT_H && lutElev(i) < 30; i++) if (L(i) > L(top)) top = i
+    for (let i = 0; i < top; i++) for (let c = 0; c < 3; c++) raw[at(i) + c] += (raw[at(top) + c] - raw[at(i) + c]) * fill
+  }
   // ---- statistics: mean luminance away from the Sun (what the eye adapts to), cos-weighted irradiance ----
   let sumL = 0, wL = 0, eAmb = [0, 0, 0]
   for (let i = 0; i < LUT_H; i++) {

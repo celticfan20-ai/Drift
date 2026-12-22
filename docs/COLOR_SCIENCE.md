@@ -70,6 +70,7 @@ NASA PIA24264, taken by Mastcam-Z on 21 February 2021 (NASA/JPL-Caltech/MSSS/ASU
 | Photo heading | The middle of the photo faces about 310 degrees. NASA does not print this with the image; it comes from the Sun's glow in the photo, taken as an afternoon Sun near 255 degrees. Good to about 15 degrees |
 | Mount Sharp | Bears about 140 degrees from the landing site, 38 km to the summit, about 5 km up, so about 8 degrees high (it was drawn south-west before; that was wrong). Its shape is generated |
 | Gale ground | Darker sand, finely layered rock, flat-topped layered buttes, from NASA's descriptions of [Murray Buttes](https://www.jpl.nasa.gov/news/mars-rover-views-spectacular-layered-rock-formations/) and the dark dune band at the mountain's foot. The colours are set by eye, not sampled |
+| Dusk | The ground is lifted from just before sunset, and the horizon keeps a glow the single-scattering model misses. Both strengths are set by eye |
 | Night | Exposure-adapted and captioned; a made-up soft light so shapes read |
 
 The photo view is shown as taken: never relit. Above and below the strip is a plain fill in the photo's own edge colours.

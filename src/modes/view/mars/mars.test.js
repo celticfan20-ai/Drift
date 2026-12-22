@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { photoUV, photoAz, PHOTO, PX_PER_DEG } from './photo.js'
+import { buildSky, skyAt } from '../marsSky.js'
+import { nightLift } from './MarsGround.js'
 import { SITES, SHAPES, HILLS, heightAt, placeRocks, shapeRadius, groundWedge } from './terrain.js'
 
 describe('NASA photo mapping', () => {
@@ -41,5 +43,14 @@ describe('Mars terrain', () => {
   it('Mount Sharp stands south-east of the landing site', () => {
     const top = HILLS.gale[1].top
     expect(top(141)).toBeGreaterThan(6); expect(top(330)).toBeLessThan(0.5)
+  })
+})
+describe('Mars dusk', () => {
+  it('has no black band on the horizon after sunset', () => {
+    const lum = (c) => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]
+    for (const alt of [0, -3, -6]) { const k = buildSky(alt); expect(lum(skyAt(k, 0.5, 0.3))).toBeGreaterThan(0.6 * lum(skyAt(k, 7, 0.3))) }
+  })
+  it('lifts the ground before the light is gone', () => {
+    expect(nightLift(20)).toBe(0); expect(nightLift(-3)).toBeGreaterThan(0.6); expect(nightLift(-12)).toBe(1)
   })
 })
