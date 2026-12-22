@@ -44,6 +44,7 @@ export default function StationMode({ siteId = DEFAULT_SITE }) {
     keep: q.has('keep'),
     freeze: q.has('freeze'),
     flash: q.has('flash') ? Number(q.get('flash')) : undefined,
+    grain: q.has('grain') ? Number(q.get('grain')) : undefined, // painted look: fine cloud grain strength, 0 = off
     clouds: q.get('clouds') || undefined, // 'raymarch' keeps the volumetric march; default is lit puffs
     nopuffs: q.has('nopuffs'),
     zoom: q.has('zoom') ? Number(q.get('zoom')) : undefined, // photo look: 0 whole picture .. 1 fill the screen
@@ -212,7 +213,7 @@ export default function StationMode({ siteId = DEFAULT_SITE }) {
               <p>The clouds you see are ammonia ice, white where the crystals are fresh. Higher up, sunlight turns some of the chemistry into a reddish-tan haze, the same stuff that makes Jupiter&rsquo;s belts orange. It tints the sky near the horizon.</p>
               <p>The sky above is thin and blue because hydrogen and helium scatter blue light, as air does. The Sun looks small, a tenth of a degree, because Jupiter is 5.2 times farther away, and its light is only 1/27 as strong. Your eyes would adjust, so it would feel like a bright day.</p>
               <p>Shadows are long and sharp at sunset because the Sun is nearly a point of light. Far below you the deeper clouds, mostly hidden, show through gaps.</p>
-              <p className="v-small"><b>What is real:</b> the Sun&rsquo;s position, the time of day at this longitude, the four moons&rsquo; positions, sizes and phases, the size of the planet and its curved horizon, the wind profile and the air&rsquo;s pressure scale. <b>What is invented:</b> the exact arrangement of the clouds, their shapes, and the colours of the haze. This is a plausible simulation, not a photograph; nobody has seen Jupiter from here. The clouds are also sped up about 8× so you can see them move. In the painted look the picture is an artist&rsquo;s painting that slowly drifts, and only the Sun&rsquo;s brightness, the time-of-day tint and the lightning follow the real sky.</p>
+              <p className="v-small"><b>What is real:</b> the Sun&rsquo;s position, the time of day at this longitude, the four moons&rsquo; positions, sizes and phases, the size of the planet and its curved horizon, the wind profile and the air&rsquo;s pressure scale. <b>What is invented:</b> the exact arrangement of the clouds, their shapes, and the colours of the haze. This is a plausible simulation, not a photograph; nobody has seen Jupiter from here. The clouds are also sped up about 8× so you can see them move. In the painted look the picture is an artist&rsquo;s painting with moving clouds. Its colours and the Sun&rsquo;s height follow the real Sun. Io, Europa and Ganymede appear when they are really up and sunlit, at their real height and phase, but drawn much larger and squeezed left to right to fit the screen.</p>
               <p className="v-small">Sources and confidence notes: docs/station/RESEARCH.md. Cloud and sky values come from Galileo probe, Juno and Cassini results.</p>
             </Section>
           </div>

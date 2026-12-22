@@ -13,6 +13,7 @@ import { bakePuffAtlas } from './puffBake.js'
 import { buildPuffs, packPuffs } from './puffField.js'
 import { compositionFor } from './composition.js'
 import { photoFrag } from './photoShader.js'
+import { gradeFor, sunV, sunAmount, moonsInView } from './grade.js'
 import { makeNoiseTextures, makeBlueNoise } from '../drift/scene/noiseTex.js'
 import { zonalWind } from '../../lib/astro/station.js'
 
@@ -168,13 +169,17 @@ export class StationScene {
   _buildPhoto() {
     const ld = new THREE.TextureLoader()
     const tex = (url, srgb) => { const t = ld.load(url, () => { 0 }); t.colorSpace = THREE.NoColorSpace; t.flipY = false; void srgb; t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; return t }
-    this.photoTex = [tex('/station/photo.webp', true), tex('/station/aux.webp', false), tex('/station/bolts.webp', true)]
-    this.IMG = { w: 2576, h: 1032, sun: [0.681, 0.4525], moon: [0.5465, 0.0825], bolt: [0, 804 / 1032, 540 / 2576, 990 / 1032], flashAt: [0.07, 0.9] }
+    this.photoTex = [tex('/station/photo.webp', true), tex('/station/aux.webp', false)]
+    this.IMG = { w: 2576, h: 1032, sunX: 0.681, flashAt: [0.6, 0.8] }
+    const v3 = () => ({ value: new THREE.Vector3() })
     this.PH = {
-      uPhoto: { value: this.photoTex[0] }, uAux: { value: this.photoTex[1] }, uBolt: { value: this.photoTex[2] },
+      uPhoto: { value: this.photoTex[0] }, uAux: { value: this.photoTex[1] },
       uT: { value: 0 }, uAspect: { value: 0.46 }, uImgAspect: { value: this.IMG.w / this.IMG.h }, uCenter: { value: new THREE.Vector2(0.66, 0) }, uSway: { value: 0 },
-      uFlash: { value: 0 }, uFlashAt: { value: new THREE.Vector2(...this.IMG.flashAt) }, uNight: { value: 0 }, uDay: { value: 0 }, uVw: { value: 1 }, uImgH: { value: 0.2 }, uMoon: { value: 0 }, uDim: { value: 0 }, uGrain: { value: 0.012 }, uSeed: { value: 0 },
-      uSun: { value: new THREE.Vector2(...this.IMG.sun) }, uBoltBox: { value: new THREE.Vector4(0, 804 / 1032, 540 / 2576, 990 / 1032) }, uMotion: { value: 1 }, uSunK: { value: 1 },
+      uFlash: { value: 0 }, uFlashAt: { value: new THREE.Vector2(...this.IMG.flashAt) }, uNight: { value: 0 }, uVw: { value: 1 }, uImgH: { value: 0.2 }, uDim: { value: 0 }, uGrain: { value: 0.012 }, uSeed: { value: 0 },
+      uTexel: { value: new THREE.Vector2(1 / this.IMG.w, 1 / this.IMG.h) }, uSharp: { value: 0.7 }, uGrainD: { value: this.debug.grain ?? (isSaver() ? 0 : 0.11) },
+      uShadow: v3(), uTop: v3(), uHor: v3(), uLight: v3(), uRim: v3(), uSunCol: v3(), uRimK: { value: 1 },
+      uSun: { value: new THREE.Vector2(this.IMG.sunX, 0.5) }, uMotion: { value: 1 }, uSunK: { value: 1 },
+      uMoonP: { value: [0, 1, 2].map(() => new THREE.Vector4()) }, uMoonCol: { value: [0, 1, 2].map(() => new THREE.Vector4()) },
     }
     this.matP = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: quadVert, fragmentShader: photoFrag, uniforms: this.PH, depthTest: false, depthWrite: false })
     this.fov = 64
@@ -191,13 +196,8 @@ export class StationScene {
   cycleZoom() { this.zoomStep = (this.zoomStep ?? 2) === 2 ? 0 : 2; return this.zoomStep } // Fill <-> Fit (the whole picture); the middle step is still reachable with ?zoom=
   _photoFrame(t) {
     const PH = this.PH, L = this.look
-    const sinEl = Math.sin(this.sky.sun.el * D2R)
     PH.uT.value = this.cloudT / (this.timeScale || 1) // real seconds (the puff look runs the clouds faster)
     PH.uAspect.value = this.W / this.H
-    // the view drifts very slowly back and forth across the painting; a drag moves it too
-    // starts at the Sun and eases back and forth over about 45% of the painting (about 3 min each way)
-    this._t00 ??= t
-    const auto = 0.2 * Math.sin((t - this._t00) / 1000 * 0.035)
     // zoom: 0 = the whole painting fits the width, 1 = it fills the screen's height; eased towards the chosen step
     const asp = this.W / this.H, imgA = this.IMG.w / this.IMG.h
     const vwFill = Math.min(1, asp / imgA)
@@ -205,21 +205,33 @@ export class StationScene {
     this._z = (this._z ?? tz) + (tz - (this._z ?? tz)) * 0.08
     PH.uVw.value = Math.exp(this._z * Math.log(vwFill))
     PH.uImgH.value = Math.min(1, asp / (imgA * PH.uVw.value)) * (1 + 0.03 * this._z) // a hair of overscan hides the painting's border rows
-    PH.uCenter.value.x = (this.debug.pan ?? this.IMG.sun[0] - 0.012 + auto * this._z) + L.yaw * 0.006 * (0.3 + this._z)
+    // fixed camera: only a drag moves the view
+    PH.uCenter.value.x = (this.debug.pan ?? this.IMG.sunX - 0.012) + L.yaw * 0.006 * (0.3 + this._z)
     PH.uSway.value = Math.sin(t / 1000 * 0.19) * 0.8 + Math.sin(t / 1000 * 0.07 + 1) * 0.6 + L.pitch * 0.05
-    PH.uNight.value = 1 - smooth(-0.22, 0.10, sinEl)
-    PH.uDay.value = smooth(0.05, 0.7, sinEl)
-    PH.uMoon.value = clamp(this.U.uMoonLC.value.length() / 0.02, 0, 1)
-    PH.uSunK.value = 1 - this.sky.sunCover
+    const el = this.sky.sun.el, g = gradeFor(el)
+    for (const [u, k] of [['uShadow', 'shadow'], ['uTop', 'top'], ['uHor', 'hor'], ['uLight', 'light'], ['uRim', 'rim'], ['uSunCol', 'sun']]) PH[u].value.set(...g[k])
+    PH.uRimK.value = g.rimK
+    PH.uNight.value = g.night
+    PH.uSun.value.set(this.IMG.sunX, sunV(el))
+    PH.uSunK.value = sunAmount(el) * (1 - this.sky.sunCover)
+    const moons = this._moons = moonsInView(this.sky.moons).map((m) => ({ ...m, u: this.IMG.sunX - 0.012 + (m.x - 0.5) * vwFill, v: m.y }))
+    for (let i = 0; i < 3; i++) {
+      const m = moons[i]
+      if (m) { PH.uMoonP.value[i].set(m.u, m.v, m.r, m.phase); PH.uMoonCol.value[i].set(...m.color, 0.6 + 0.4 * g.night) } else PH.uMoonCol.value[i].w = 0
+    }
     PH.uDim.value = this.dimAmt
     PH.uSeed.value = (this.frames % 17) * 3.1
     let fl = 0
     for (const v of this.U.uFlashI.value) fl += Math.max(v.x, v.y, v.z)
-    PH.uFlash.value = Math.min(1.5, fl / 0.05)
-    // a flash happens somewhere in the current view (deck level); the painted bolts show too when the left end is in view
+    // soften the pulses: quick to brighten, slow to fade
+    const want = Math.min(1, fl / 0.07), dt = Math.min(0.1, (t - (this._flT ?? t)) / 1000)
+    this._flT = t
+    this._fl = (this._fl ?? 0) + (want - (this._fl ?? 0)) * (1 - Math.exp(-dt / (want > (this._fl ?? 0) ? 0.07 : 0.3)))
+    PH.uFlash.value = this._fl < 0.005 ? 0 : this._fl * (0.55 + 0.35 * g.night)
+    // a flash happens somewhere in the current view, inside the deck, a tower or the cloud bank above the horizon
     const vw = PH.uVw.value, cxv = clamp(PH.uCenter.value.x, vw * 0.5, 1 - vw * 0.5)
     const lf = this.flashes[this.flashes.length - 1]
-    if (lf) { if (!lf.u) lf.u = [cxv + (Math.random() - 0.5) * vw * 0.9, 0.62 + Math.random() * 0.2]; PH.uFlashAt.value.set(lf.u[0], lf.u[1]) }
+    if (lf) { if (!lf.u) lf.u = [cxv + (Math.random() - 0.5) * vw * 0.9, 0.55 + Math.random() * 0.32]; PH.uFlashAt.value.set(lf.u[0], lf.u[1]) }
     this.renderer.setRenderTarget(null)
     this.quad.material = this.matP
     this.renderer.render(this.scene, this.cam)
@@ -410,8 +422,8 @@ export class StationScene {
     if (!sky) return null
     if (this.photo && this.IMG) {
       const I = this.IMG
-      if (id === 'sun') return this._photoScreen(...I.sun)
-      if (id === 'moon') return this._photoScreen(...I.moon)
+      if (id === 'sun') return this.PH.uSunK.value > 0 ? this._photoScreen(I.sunX, this.PH.uSun.value.y) : null
+      if (id === 'moon') return this._moons?.[0] ? this._photoScreen(this._moons[0].u, this._moons[0].v) : null
       if (id === 'towers') return this._photoScreen(0.43, 0.78)
       if (id === 'deck') return this._photoScreen(0.56, 0.86)
       if (id === 'sky') return this._photoScreen(0.45, 0.2)

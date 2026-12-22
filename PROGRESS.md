@@ -1,5 +1,14 @@
 # Progress
 
+## 2026-12-22 — Station polish, painted look (v0.2.3)
+- Time of day from the real Sun elevation (`src/modes/station/grade.js`, tested): day gold, golden-hour orange and rose, sunset magenta and purple, blue-violet night. Edge light on clouds, smooth cross-fades.
+- The painted dark disc, point Sun and two painted moons are repainted out of the asset (`scripts/prep-station-photo.py`). The shader draws a soft Sun whose height follows the real elevation, and Io / Europa / Ganymede when up and sunlit (real height and phase; enlarged, left-right squeezed into the frame).
+- Night: cloud tops lifted, soft lightning from inside the clouds. The painted bolt sprites are no longer drawn (`bolts.webp` unused).
+- Sharper: light sharpen, fine cloud grain (`?grain=0` off; off in battery saver), shorter flow cross-fade. About 0.08 ms a frame for the grain on an M1 Mac; not measured on a phone.
+- Camera no longer sweeps; drag and Fill/Fit unchanged. Conditions strip wraps. Lighter top scrim.
+- Screens: `docs/screens/station/polish-{day,golden,sunset,night}.png`. Painting licence: `docs/station/PAINTING_LICENSE.md`.
+- Not checked: a real iPhone, the Fit view, `perf:ci` / `test:dock` / storm (skipped on request).
+
 ## 2026-12-18 — A Weather page for every world (v0.2.2)
 - `/weather/:world` (moon, mercury, venus, mars, jupiter, saturn, titan, io, europa, uranus, neptune): back to Weather, dock stays. Unknown worlds redirect to `/weather`. Mars has a Jezero / Gale switch (`?site=gale`).
 - `src/lib/conditions/sites.js`: one named place per world (east longitude, -180..180, like the Globe). `solar.js`: Sun direction, local solar time and next sunrise/sunset on every world (Uranus/Neptune via IAU axes, Io/Europa from their real orbits, Titan approximate). `guesses.js`: the ESTIMATED "More educated guesses", each with how we guess.

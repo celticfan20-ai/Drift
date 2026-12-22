@@ -10,6 +10,27 @@ from scipy import ndimage as ndi
 src = Image.open('art/station-photo-src.jpg').convert('RGB')
 W, H = src.size
 a = np.asarray(src).astype(np.float32) / 255
+
+# ---- the painted Sun sits in a dark disc that reads as a hole, and two moons are painted in. Repaint all three:
+# the app draws the Sun and the real moons itself. Each patch = the smooth colour around it + the cloud texture of a donor area.
+def repaint(a, cx, cy, rx, ry, dx, dy, feather):
+    hh, ww = a.shape[:2]
+    gy, gx = np.mgrid[0:hh, 0:ww].astype(np.float32)
+    d = np.hypot((gx - cx) / rx, (gy - cy) / ry)
+    alpha = np.clip((1 + feather - d) / (2 * feather), 0, 1)
+    alpha = alpha * alpha * (3 - 2 * alpha)
+    keep = (d > 1 + feather).astype(np.float32)
+    s = max(rx, ry) * 0.45
+    num = np.stack([ndi.gaussian_filter(a[..., c] * keep, s) for c in range(3)], -1)
+    low = num / (ndi.gaussian_filter(keep, s)[..., None] + 1e-5)
+    donor = np.roll(a, (-dy, -dx), (0, 1))  # donor pixel = (x + dx, y + dy)
+    detail = donor - np.stack([ndi.gaussian_filter(donor[..., c], s * 0.6) for c in range(3)], -1)
+    fill = np.clip(low + detail, 0, 1)
+    return a * (1 - alpha[..., None]) + fill * alpha[..., None]
+
+a = repaint(a, 1750, 512, 182, 150, -430, -15, 0.28)  # the dark disc and the point Sun
+a = repaint(a, 1409, 86, 24, 24, -70, 6, 0.3)         # large painted moon
+a = repaint(a, 1468, 175, 10, 10, -30, 4, 0.4)        # small painted moon
 lum = a @ np.array([0.3, 0.55, 0.15], np.float32)
 yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
 y, x = yy / H, xx / W
