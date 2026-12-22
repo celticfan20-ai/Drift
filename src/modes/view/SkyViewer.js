@@ -97,7 +97,7 @@ function bvToRGB(bv) {
   return [Math.min(1, r), Math.min(1, g), Math.max(0.35, Math.min(1, b))]
 }
 
-const clampPitch = (p) => Math.min(80 * DEG, Math.max(-30 * DEG, p)) // how far up and down you can look
+const clampPitch = (p) => Math.min(89.5 * DEG, Math.max(-30 * DEG, p)) // how far up and down you can look
 const clamp01 = (x) => Math.min(1, Math.max(0, x))
 const smooth = (x) => x * x * (3 - 2 * x)
 // Faintest magnitude you can see when the Sun is at `alt` degrees (night 6.4 .. full day -3.2).

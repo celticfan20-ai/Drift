@@ -64,7 +64,13 @@ vec3 cloud(vec4 A, vec4 B, float hd, vec3 d, float turn, vec3 fog, float mu) {
   float nl = 0.35 * B.r + 0.45 * A.w + 0.2 * open; nl *= 1.0 + hd;
   vec3 n = vec3(0.62, 0.74, 0.95) * (0.013 + 0.235 * pow(nl, 1.5)) * (0.7 + 0.6 * luma(alb));
   c = mix(c, n, uNight);
-  float haze = 1.0 - exp(-max(km - 25.0, 0.0) / 330.0);
+  // air and ice haze between you and the cloud. It hangs lowest, so a tower's foot melts into it while its top stays clear,
+  // and it takes the contrast out of shadows before it hides the bright sides
+  float low = exp(-max(h + 4.0, 0.0) / 14.0);
+  float haze = 1.0 - exp(-max(km - 38.0, 0.0) / mix(280.0, 135.0, low));
+  float far = 1.0 - exp(-max(km - 45.0, 0.0) / 110.0);
+  c *= 1.0 - vec3(0.19, 0.245, 0.24) * (1.0 - s) * (1.0 - far);
+  c = mix(c, fog * 0.55 + c * 0.5, far * (1.0 - s) * 0.5 * (1.0 - uNight * 0.5));
   // lightning, from inside the cloud
   if (uFlash.w > 0.0) { float r2 = 2.0 - 2.0 * dot(d, uFlash.xyz); c += vec3(1.0, 0.93, 0.83) * uFlash.w * (0.30 * exp(-r2 / 0.03) * (0.2 + 1.1 * open) + 0.02 * exp(-r2 / 0.25)); }
   return mix(c, fog, haze * 0.92);
@@ -111,8 +117,13 @@ void main() {
 
   // ---- clouds ----
   vec3 c = sky; float cover = 0.0;
-  // a slow swell in the billows, a fraction of a degree
-  vec3 b = d; b.xy += (vec2(vn(vec2(atan(d.x, d.z) * 40.0, d.y * 40.0) + uT * 0.05), vn(vec2(atan(d.x, d.z) * 40.0 + 9.0, d.y * 40.0) - uT * 0.04)) - 0.5) * 0.0012;
+  // the clouds are alive: a broad slow swell, and small billows that climb the towers as warm air rises through them
+  float ba = atan(d.x, d.z);
+  vec2 sw = vec2(vn(vec2(ba * 9.0, d.y * 9.0 - uT * 0.05)), vn(vec2(ba * 9.0 + 7.0, d.y * 9.0 - uT * 0.06))) - 0.5;
+  vec2 bl = vec2(vn(vec2(ba * 38.0, d.y * 38.0 - uT * 0.16)), vn(vec2(ba * 38.0 + 9.0, d.y * 38.0 - uT * 0.19))) - 0.5;
+  float ea = cos(asin(clamp(d.y, -1.0, 1.0)));
+  vec3 rt = vec3(cos(ba), 0.0, -sin(ba));
+  vec3 b = normalize(d + (rt * (sw.x * 0.011 + bl.x * 0.0042) + vec3(0.0, sw.y * 0.008 + bl.y * 0.0042, 0.0)) * ea);
   vec2 u = deckUV(b);
   if (u.y < 0.998) {
     u.y = max(u.y, 0.002);
@@ -129,7 +140,12 @@ void main() {
   if (u.y > 0.002 && u.y < 0.998) {
     vec4 A = textureLod(uTa, u, 0.0), B = textureLod(uTb, u, 0.0);
     vec2 H = uHd > 0.5 ? textureLod(uTh, u, 0.0).rg : vec2(0.502, B.b);
-    float a = smoothstep(0.06, 0.94, H.g) * smoothstep(0.002, 0.07, u.y);
+    // soft edges: the outline is blurred a little, more for far clouds, and wisps fray it
+    float km = exp2(B.a * 10.0), w = mix(0.0011, 0.0026, smoothstep(30.0, 160.0, km));
+    vec2 wx = vec2(w, 0.0), wy = vec2(0.0, w * 4.2);
+    float am = (H.g * 2.0 + textureLod(uTb, u + wx, 0.0).b + textureLod(uTb, u - wx, 0.0).b + textureLod(uTb, u + wy, 0.0).b + textureLod(uTb, u - wy, 0.0).b) / 6.0;
+    float fray = (fbm(vec2(ba * 60.0, d.y * 60.0 - uT * 0.12)) - 0.47) * 0.55;
+    float a = smoothstep(0.12, 0.92, am + fray * 4.0 * am * (1.0 - am)) * smoothstep(0.002, 0.07, u.y);
     if (a > 0.002) { c = mix(c, cloud(A, B, H.r - 0.502, d, uTurn.y, fog, mu), a); cover = max(cover, a); }
   }
   c += sun * (glare * (1.0 - cover) + 0.05 * exp(-ang * ang / 0.03) * cover);

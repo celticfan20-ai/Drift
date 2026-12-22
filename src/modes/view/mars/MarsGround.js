@@ -28,7 +28,7 @@ export class MarsGround {
       ...sky, // uRes uYaw uPitch uFov uReveal uTime uSun uSunAlt uSkyLUT uLutSize
       uFace: { value: new THREE.Vector3() }, uGroundAmbient: { value: new THREE.Vector3() }, uBeta: { value: 0.04 }, uNight: { value: 0 }, uNightK: { value: S.night }, uDust: { value: 1 },
       uSh0: { value: null }, uSh1: { value: null }, uL0: { value: new THREE.Matrix4() }, uL1: { value: new THREE.Matrix4() }, uShOn: { value: 0 },
-      uSoil: { value: null }, uRipple: { value: null }, uRockT: { value: null }, uContact: { value: null }, uContactR: { value: CONTACT_R },
+      uSoil: { value: null }, uGrit: { value: null }, uHue: { value: S.hue ?? 1 }, uLow: { value: S.low ?? 2.4 }, uRipple: { value: null }, uRockT: { value: null }, uContact: { value: null }, uContactR: { value: CONTACT_R },
       uSand: v3(S.sand), uDark: v3(S.dark), uRockC: v3(S.rock), uSlab: v3(S.slab), uEye: { value: S.eye }, uRippleK: { value: S.ripple }, uStrata: { value: S.strata },
       uLight: { value: new THREE.Matrix4() }, uDepthPass: { value: 0 },
     }
@@ -82,7 +82,7 @@ export class MarsGround {
     const mat = new THREE.ShaderMaterial({ vertexShader: quadVert, fragmentShader: tileFrag, uniforms: { uKind: { value: 0 } }, depthTest: false })
     const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat)
     scene.add(quad)
-    for (const [i, u] of ['uSoil', 'uRipple', 'uRockT'].entries()) {
+    for (const [i, u] of ['uSoil', 'uRipple', 'uRockT', 'uGrit'].entries()) {
       const t = this._target(1024)
       mat.uniforms.uKind.value = i
       r.setRenderTarget(t); r.render(scene, cam)
@@ -161,20 +161,20 @@ export class MarsGround {
       if (!groups.has(id)) groups.set(id, [])
       groups.get(id).push(k)
     }
-    const kinds = { rock: 0, layered: 1, slab: 2 }, mats = [0, 1, 2].map((k) => this._mat(rockVert, rockFrag, { uKind: { value: k } }, THREE.BackSide))
+    const kinds = { rock: 0, round: 0, shard: 0, layered: 1, slab: 2 }, mats = [0, 1, 2].map((k) => this._mat(rockVert, rockFrag, { uKind: { value: k } }, THREE.BackSide))
     const shapes = new Map(), q = new THREE.Quaternion(), e = new THREE.Euler()
     for (const [id, list] of groups) {
       const [s, l, w] = id.split('|').map(Number), sk = `${s}|${l}`
       if (!shapes.has(sk)) { const { pos, nor } = this._shape(SHAPES[s], LOD[l]); shapes.set(sk, { position: new THREE.BufferAttribute(pos, 3), nor: new THREE.BufferAttribute(nor, 3) }) }
       const g = new THREE.InstancedBufferGeometry(), sg = shapes.get(sk), n = list.length
-      const P = new Float32Array(n * 4), R = new Float32Array(n * 4), V = new Float32Array(n * 4)
+      const P = new Float32Array(n * 4), R = new Float32Array(n * 4), V = new Float32Array(n * 4), V2 = new Float32Array(n * 4)
       list.forEach((k, i) => {
         P.set([k.x, k.y, k.z, k.s], i * 4)
         q.setFromEuler(e.set(k.tilt, k.yaw, k.tilt * 0.6)); R.set([q.x, q.y, q.z, q.w], i * 4)
-        V.set([k.sy, k.base, k.tone, k.dust], i * 4)
+        V.set([k.sy, k.base, k.tone, k.dust], i * 4); V2.set([k.sx, k.sz, k.hue, k.pits], i * 4)
       })
       g.setAttribute('position', sg.position); g.setAttribute('nor', sg.nor)
-      for (const [name, a] of [['iPos', P], ['iRot', R], ['iVar', V]]) g.setAttribute(name, new THREE.InstancedBufferAttribute(a, 4))
+      for (const [name, a] of [['iPos', P], ['iRot', R], ['iVar', V], ['iVar2', V2]]) g.setAttribute(name, new THREE.InstancedBufferAttribute(a, 4))
       g.instanceCount = n
       this.disposables.push(g)
       this._mesh(this.scene, g, mats[kinds[SHAPES[s].kind]], w).userData.lod = l

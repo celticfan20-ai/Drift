@@ -14,7 +14,7 @@ import { clampPitch, turnDrag } from './look.js'
 
 const D2R = Math.PI / 180
 const FOV = 64 // degrees, top to bottom
-const DRIFT = [0.022, 0.045] // degrees a second each cloud layer moves: the far deck, the nearer towers (much faster than real)
+const DRIFT = [0.045, 0.11] // degrees a second each cloud layer moves: the far deck, the nearer towers (much faster than real)
 
 /**
  * The Station: ONE fixed point inside Jupiter's atmosphere. The camera never moves and never turns by itself; only a

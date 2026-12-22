@@ -1,5 +1,10 @@
 # Progress
 
+## 2026-12-22 — Mars and Jupiter polish (v0.5.0)
+- Mars: two finer ground layers close to the camera, more makes and colors of rock (cobbles, shards, pitted stones), and dust that hangs low so far hills fade from the foot up.
+- Jupiter: far cloud towers pale and melt into haze at their base while near ones keep dark shadows; softer, frayed cloud edges; clouds drift about twice as fast and their billows slowly climb.
+- Both: you can look all the way up to straight overhead.
+
 ## 2026-12-22 — Labels, title, Mars night (v0.4.3)
 - Sky labels flip to the other side of their dot, or hide, instead of crossing the title, time, buttons or 3D / Photo switch (`pinPlace.js`, tested). Same for the Station's hotspots.
 - Stronger top gradient and text shadow behind the title and time; Mars night ground a little brighter.

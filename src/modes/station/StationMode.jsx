@@ -200,6 +200,7 @@ export default function StationMode({ siteId = DEFAULT_SITE }) {
               <button className="v-chip" onClick={faceSun}>Face the Sun</button>
             </Section>
             <Section title="Why does it look like this?">
+              <p className="v-note">3D reconstruction, not a photograph. Based on Juno, Galileo and Cassini results.</p>
               <p>The clouds you see are ammonia ice, white where the crystals are fresh. The tan, ochre and brown of the belts are chemicals that sunlight makes in the upper air.</p>
               <p>Above the clouds there is only hydrogen and helium, about half as much gas as over your head on Earth. It scatters blue light most, so the sky away from the Sun is blue, and near a low Sun it turns orange-red. A thin haze of ammonia ice whitens the horizon.</p>
               <p>The Sun looks small, a tenth of a degree, because Jupiter is 5.2 times farther away, and its light is only 1/27 as strong. Your eyes would adjust, so it would feel like a bright day. Night is very nearly black: what you see then is lifted so the shapes show.</p>

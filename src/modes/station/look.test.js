@@ -8,9 +8,9 @@ describe('Station free look', () => {
     expect(v.yaw).toBeCloseTo(350 + 750)
     expect(v.pitch).toBe(0)
   })
-  it('stops at 30 down and 80 up', () => {
+  it('stops at 30 down and straight up', () => {
     expect(turnDrag({ yaw: 0, pitch: 0 }, 0, -5000, 0.075).pitch).toBe(-30)
-    expect(turnDrag({ yaw: 0, pitch: 0 }, 0, 5000, 0.075).pitch).toBe(80)
+    expect(turnDrag({ yaw: 0, pitch: 0 }, 0, 5000, 0.075).pitch).toBe(89.5)
     expect(clampPitch(12)).toBe(12)
   })
 })

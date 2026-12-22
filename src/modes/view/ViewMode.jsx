@@ -328,7 +328,7 @@ export default function ViewMode({ placeId }) {
             </Section>
 
             <Section title="Why it looks like this">
-              <p className="v-note">{photo ? `${PHOTO.credit}. A daytime picture: it does not follow the clock.` : '3D reconstruction based on NASA imagery, not a photograph.'}</p>
+              <p className="v-note">{photo ? `${PHOTO.credit}. A daytime picture: it does not follow the clock.` : '3D reconstruction, not a photograph. Based on NASA rover images of this place.'}</p>
               <p>{L(place.about)}</p>
               <p className="v-small">Everything marked live is computed now from planetary ephemerides and each world’s IAU spin axis: Sun and Earth positions use astronomy-engine (MIT); Mars time follows NASA GISS Mars24 (Allison &amp; McEwen 2000); stars are from the Hipparcos catalogue via d3-celestial (BSD-3). Typical values are long-term averages, not measurements from this spot.</p>
               <p className="v-small"><b>What is real:</b> {place.real}</p>

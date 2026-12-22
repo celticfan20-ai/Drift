@@ -101,6 +101,8 @@ export const SHAPES = [
   ...[1, 2, 3, 4, 5].map((s) => ({ kind: 'rock', seed: s * 13, cuts: 11, strata: 0 })),
   ...[6, 7].map((s) => ({ kind: 'layered', seed: s * 17, cuts: 9, strata: 1 })),
   ...[8, 9, 10, 11].map((s) => ({ kind: 'slab', seed: s * 19, cuts: 6, strata: 0 })),
+  ...[12, 13].map((s) => ({ kind: 'round', seed: s * 23, cuts: 5, strata: 0 })), // worn smooth
+  ...[14, 15].map((s) => ({ kind: 'shard', seed: s * 29, cuts: 7, strata: 0 })), // freshly split: few, large, sharp faces
 ]
 /** Radius of a shape in direction d (unit vector), about 1. */
 export function shapeRadius(sh, d) {
@@ -112,7 +114,7 @@ export function shapeRadius(sh, d) {
     } else {
       for (let i = 0; i < sh.cuts; i++) {
         const y = 1 - (2 * (i + 0.5)) / sh.cuts, a = i * 2.4 + r() * 1.3, s = Math.sqrt(1 - y * y)
-        out.push([Math.cos(a) * s, y, Math.sin(a) * s, 0.58 + r() * 0.34])
+        out.push([Math.cos(a) * s, y, Math.sin(a) * s, sh.kind === 'round' ? 0.86 + r() * 0.16 : sh.kind === 'shard' ? 0.42 + r() * 0.36 : 0.58 + r() * 0.34])
       }
     }
     return out
@@ -121,8 +123,9 @@ export function shapeRadius(sh, d) {
   for (const p of P) { const c = d[0] * p[0] + d[1] * p[1] + d[2] * p[2]; if (c > 0.05) { const q = p[3] / c; const h = clamp(0.5 + (0.5 * (R - q)) / 0.05, 0, 1); R = lerp(R, q, h) - 0.05 * h * (1 - h) } } // smooth minimum: slightly worn edges
   const s = sh.seed
   R += (noise3(d[0] * 2.3 + s, d[1] * 2.3, d[2] * 2.3) - 0.5) * (sh.kind === 'slab' ? 0.10 : 0.20)
-  R += (noise3(d[0] * 6 + s, d[1] * 6 + 4, d[2] * 6) - 0.5) * 0.085
-  R += (noise3(d[0] * 15 + s, d[1] * 15 + 4, d[2] * 15) - 0.5) * 0.035
+  const rough = sh.kind === 'round' ? 0.35 : sh.kind === 'shard' ? 0.6 : 1
+  R += (noise3(d[0] * 6 + s, d[1] * 6 + 4, d[2] * 6) - 0.5) * 0.085 * rough
+  R += (noise3(d[0] * 15 + s, d[1] * 15 + 4, d[2] * 15) - 0.5) * 0.035 * rough
   if (sh.strata) {
     const k = d[1] * R * 6.5 + noise3(d[0] * 1.5, d[1] * 1.5, d[2] * 1.5 + s) * 1.1, f = k - Math.floor(k)
     R *= 0.90 + 0.13 * smooth(0, 0.28, f) * (1 - smooth(0.78, 1, f)) + 0.05 * VAL[(Math.floor(k) + s) & 255]
@@ -130,7 +133,7 @@ export function shapeRadius(sh, d) {
   return R
 }
 
-/** Every rock of a site: { shape, x, y, z, s (radius, m), sy (height squash), yaw, tilt, tone, dust, lod }. */
+/** Every rock of a site: { shape, x, y, z, s (radius, m), sx sy sz (stretch), yaw, tilt, tone, dust, hue, pits (0..1), lod }. */
 export function placeRocks(S, quality = 1) {
   const r = rng(S.seed * 101), out = []
   const layered = S.strata
@@ -138,10 +141,13 @@ export function placeRocks(S, quality = 1) {
   const add = (kind, x, z, s, sy, sink, tone, dust) => {
     const d = Math.hypot(x, z)
     if (d - s < 1.0) return // nothing at the viewer's own feet
-    const px = s / d // apparent size, radians
+    const px = s / d, lod = px > 0.045 ? 0 : px > 0.014 ? 1 : 2 // px: apparent size, radians
+    // loose stones come in several makes: broken blocks, worn cobbles, split shards; specks far off need only one
+    if (kind === 'rock' && lod < 2) { const m = r(); kind = m < 0.24 ? 'round' : m < 0.44 ? 'shard' : 'rock' }
     out.push({
+      sx: kind === 'slab' ? 1 : 0.78 + r() * 0.5, sz: kind === 'slab' ? 1 : 0.78 + r() * 0.5, hue: r(), pits: kind === 'rock' && r() < 0.4 ? 0.5 + 0.5 * r() : 0,
       shape: pick(kind), x, z, s, sy, y: heightAt(S, x, z) - s * sy * sink, base: heightAt(S, x, z), yaw: r() * 6.283,
-      tilt: kind === 'slab' ? (r() - 0.5) * 0.12 : (r() - 0.5) * 0.7, tone, dust, lod: px > 0.045 ? 0 : px > 0.014 ? 1 : 2,
+      tilt: kind === 'slab' ? (r() - 0.5) * 0.12 : (r() - 0.5) * 0.7, tone, dust, lod,
     })
   }
   // rings of rock sizes: small ones only near you, where they can be seen

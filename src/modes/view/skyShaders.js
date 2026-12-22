@@ -90,7 +90,7 @@ vec3 milkyWay(vec3 rd){
   I *= 1.0 - clamp(lane, 0.0, 1.0) * 0.82;
   // unresolved stars: fine grain that follows the band
   float grain = pow(h31(floor(g * 330.0)), 14.0) * 5.0;
-  I += grain * disc * 0.25 * (0.4 + lon);
+  I += grain * disc * 0.09 * (0.4 + lon);
   // colour: warm old stars toward the centre, bluer young stars in the arms
   vec3 warm = vec3(1.0, 0.82, 0.58), cool = vec3(0.7, 0.8, 1.0);
   vec3 c = mix(cool, warm, clamp(exp(-pow(ld / 40.0, 2.0)) * 0.9 + bulge * 0.4, 0.0, 1.0));

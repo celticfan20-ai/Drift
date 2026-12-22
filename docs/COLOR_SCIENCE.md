@@ -29,7 +29,7 @@ Code: `src/lib/astro/skycolor.js` (physics), `src/modes/station/accurate.js` and
   about 45 km above the 1-bar level) and stores how much light reaches each point from five directions; the app lights
   that from the real Sun. Sizes and heights follow `docs/station/RESEARCH.md`; no real place is copied. The west is kept
   low so the setting Sun has an open horizon. Which patch is brown or white is a generated pattern, whiter with height.
-- **Clouds drift much faster than real** (0.02 and 0.045 degrees a second) and by turning round you, not by sliding past.
+- **Clouds drift much faster than real** (0.045 and 0.11 degrees a second) and by turning round you, not by sliding past.
 - **The high ice streaks** are a generated pattern.
 - **Sky brightness is raised** (square-root tone curve). On one exposure with the sunlit clouds, the upper sky would be a
   near-black navy. The colour is not changed.
@@ -71,6 +71,8 @@ NASA PIA24264, taken by Mastcam-Z on 21 February 2021 (NASA/JPL-Caltech/MSSS/ASU
 | Mount Sharp | Bears about 140 degrees from the landing site, 38 km to the summit, about 5 km up, so about 8 degrees high (it was drawn south-west before; that was wrong). Its shape is generated |
 | Gale ground | Darker sand, finely layered rock, flat-topped layered buttes, from NASA's descriptions of [Murray Buttes](https://www.jpl.nasa.gov/news/mars-rover-views-spectacular-layered-rock-formations/) and the dark dune band at the mountain's foot. The colours are set by eye, not sampled |
 | Dusk | The ground is lifted from just before sunset, and the horizon keeps a glow the single-scattering model misses. Both strengths are set by eye |
+| Ground haze | Extra dust in the lowest 160 m, so the foot of a far hill fades before its crest. **Its strength (2.4 times the dust above) is set by eye** |
+| Rock mix | Broken blocks, worn cobbles and split shards, some pitted, in iron-red, neutral and cooler grey. The proportions are set by eye |
 | Night | Exposure-adapted and captioned; a made-up soft light so shapes read |
 
 The photo view is shown as taken: never relit. Above and below the strip is a plain fill in the photo's own edge colours.
