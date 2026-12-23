@@ -366,7 +366,7 @@ export class PanoramaViewer {
   // ---- frame --------------------------------------------------------------
   _loop(now) {
     if (!this._reported) { this._reported = true; probe.tier({ why: 'start', pixelRatio: +this.pixelRatio.toFixed(2), canvas: `${this.canvas.width}x${this.canvas.height}` }); probe.info({ pixelRatio: +this.pixelRatio.toFixed(2), canvas: `${this.canvas.width}x${this.canvas.height}` }) }
-    const dt = Math.min(0.1, (now - this._last) / 1000)
+    const dt = Math.max(0, Math.min(0.1, (now - this._last) / 1000))
     this._last = now
     this.time += dt
     const u = this.uniforms

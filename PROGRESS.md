@@ -1,5 +1,13 @@
 # Progress
 
+## 2026-12-23 — Movement, lightning, Preview time (v0.9.0)
+- Clouds on Jupiter, Saturn, Uranus and Neptune move: layers drift at different speeds, towers rise, churn and fray, wisps stream past (`station/flow.js`). Each part follows two overlapping paths that change every cycle, so it does not loop or jump (checked frame by frame). Venus and Titan haze, Mars dust and Io's plume drift too.
+- "Motion: Real / Lively" in every scene that moves and in More (`lib/motion.js`). Lively is the default; a device set to reduced motion starts on Real. The info panels say it is sped up. The true speed is an estimate.
+- Lightning on Jupiter and Saturn lights the cloud from inside, every 10 to 20 s at night, about 9 in 10 inside your view, weaker by day (`station/lightning.js`). None on Uranus or Neptune: only radio signals were ever detected. The panels say what is a guess.
+- "Preview time" slider for every world, with Sunrise, Day, Sunset, Night and Back to live (`ui/PreviewTime.jsx`, `lib/astro/dayplan.js`, tested).
+- Fixed: after a stall while loading, a scene could swing to a wild angle for a moment.
+- Not checked: a real iPhone. The moving clouds cost more to draw (in a software renderer: Jupiter +17%, Saturn +70%).
+
 ## 2026-12-23 — Scene fixes (v0.8.0)
 - Every "Stand here" scene, Mars and the Station open with the horizon near mid-screen (Io a little lower, so Jupiter fits above it).
 - Winds are never negative: "447 mph westward". Venus and Titan pressures also say "x times Earth's".

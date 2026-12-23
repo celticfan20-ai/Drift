@@ -57,6 +57,7 @@ vec3 finish(vec3 c){
 export const makeBgFrag = (decl = '', body = '', sun = MARS_SUN) => /* glsl */ `${skyCommon}
 ${decl}
 uniform float uSunSize;     // angular diameter, radians
+uniform float uVeil;
 uniform vec3 uSunColor;     // tint of the Sun's disc from its path through the dust
 uniform mat3 uGal;          // horizon frame -> galactic frame (x to the centre, z to the pole)
 uniform float uMW;          // Milky Way visibility 0..1 (from the sky's darkness)
@@ -105,6 +106,12 @@ void main(){
   vec3 rd = viewDir();
   float ang = acos(clamp(dot(rd, uSun), -1.0, 1.0));
   vec3 sky = skyAtDir(rd);
+  // haze is never quite even: broad banks of it drift by, thickest low down
+  if (uVeil > 0.0 && rd.y > -0.05) {
+    vec2 vp = rd.xz / (max(rd.y, 0.0) + 0.22); vp.x -= uTime * 0.035;
+    float vb = vnoise(vp * 1.1 + 5.0) * 0.55 + vnoise(vec2(vp.x * 2.6 - uTime * 0.03, vp.y * 3.4)) * 0.30 + vnoise(vec2(vp.x * 5.5 - uTime * 0.07, vp.y * 7.0)) * 0.15;
+    sky *= 1.0 + uVeil * 2.0 * (vb - 0.5) * smoothstep(1.0, 0.1, rd.y);
+  }
   // the Milky Way, fading toward the horizon (haze) and with the brightening sky
   if (uMW > 0.004 && rd.y > -0.02) sky += milkyWay(rd) * 0.13 * uMW * smoothstep(-0.02, 0.22, rd.y);
   // the Sun: a true-size disc (tinted by its path) and a tight glare; the broad glow is in the baked sky

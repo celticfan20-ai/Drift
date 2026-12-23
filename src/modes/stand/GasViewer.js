@@ -8,6 +8,7 @@ const L = { gas: true, discK: 0.9 }
 export class GasViewer extends WorldViewer {
   get L() { return L }
   _bgFrag() { return gasBgFrag }
-  _makeGround(share) { return new CloudDeck(this.renderer, this.world, share) }
+  _makeGround(share) { const g = new CloudDeck(this.renderer, this.world, share); g.onStrike = (p) => this.onStrike?.(p); return g }
+  setCalm(c) { super.setCalm(c); this.ground.calm = c }
   _model(alt) { return gasLight(alt, GAS[this.world]) }
 }

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { navigate } from '../../lib/router.js'
 import { MARS_PLACES, MARS_FACTS } from '../../data/places/mars.js'
 import {
-  now as astroNow, setOffset, getOffset, isOverridden, sunAtSite, sunEvents, earthFromSite, starsAtSite, marsLocalTime,
+  now as astroNow, sunAtSite, sunEvents, earthFromSite, starsAtSite, marsLocalTime,
   distanceFromEarth, lightTime, formatDuration, formatSolar12, sunWords, compassWord,
 } from '../../lib/astro/index.js'
 import { planetsFromSite, moonsFromSite } from '../../lib/astro/skyobjects.js'
@@ -28,11 +28,12 @@ import { formatDistance, formatGravity, formatTemp, L, useUnits } from '../../li
 import { createPinPlacer } from './pinPlace.js'
 import './view.css'
 import { SceneLoading, useSceneLoaded } from '../../ui/SceneLoading.jsx'
+import { usePreview, PreviewBar, PreviewRow } from '../../ui/PreviewTime.jsx'
+import { MotionRow, MotionNote } from '../../ui/MotionRow.jsx'
 import { startLoop } from '../../lib/perf/power.js'
 
 const PIN_IDS = ['sun', 'earth', 'venus', 'jupiter', 'saturn', 'phobos', 'deimos']
 const PIN_NAMES = { sun: 'Sun', earth: 'Earth', venus: 'Venus', jupiter: 'Jupiter', saturn: 'Saturn', phobos: 'Phobos', deimos: 'Deimos' }
-const DAY_MS = 88775244 // one Mars sol in ms
 const nf0 = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
 function clockText(ms) {
   const t = Math.max(0, Math.floor(ms / 1000))
@@ -54,7 +55,6 @@ export default function ViewMode({ placeId }) {
   const canvasRef = useRef(null)
   const viewerRef = useRef(null)
   const pinRefs = useRef({})
-  const [offset, setOff] = useState(0)
   const [, tick] = useState(0)
   const [sheet, setSheet] = useState('closed') // closed | open (peek | half)
   const [actions, setActions] = useState(false)
@@ -65,8 +65,15 @@ export default function ViewMode({ placeId }) {
   const [slowEv, setSlowEv] = useState(null)
   const [mode, setMode] = useState('3d') // Jezero only: '3d' | 'photo'
   const photo = mode === 'photo'
-  const debug = useMemo(() => new URLSearchParams(window.location.search).has('debug'), [])
-  const idle = useIdle(4000, sheet === 'open' || !!card || sleepOpen)
+  const pv = usePreview('mars', MARS_SITES[place?.site ?? 'jezero'].lat, MARS_SITES[place?.site ?? 'jezero'].lonEast, (mark) => {
+    const ms = place && MARS_SITES[place.site]
+    if (ms) viewerRef.current?.setClimate(marsSkyClimate({ key: place.site, lat: ms.lat, lon: ms.lonEast }, astroNow(), roverRef.current))
+    const v = viewerRef.current
+    v?.setTime(astroNow())
+    if (v && (mark === 'sunrise' || mark === 'sunset')) v.lookAt(v.sky.sun.az, 3)
+    tick((n) => n + 1)
+  })
+  const idle = useIdle(4000, pv.open || sheet === 'open' || !!card || sleepOpen)
 
   const moment = astroNow()
   const loaded = useSceneLoaded(() => !!viewerRef.current?.loaded, placeId)
@@ -123,7 +130,7 @@ export default function ViewMode({ placeId }) {
   const pickMode = async (m) => {
     const v = viewerRef.current
     try { await v?.setMode(m) } catch { return } // the photo did not load: stay in 3D
-    if (viewerRef.current === v) { setMode(m); setCard(null) }
+    if (viewerRef.current === v) { setMode(m); setCard(null); if (m === 'photo') { pv.live(); pv.close() } } // the photo has one fixed time
   }
 
   // live re-render + sky refresh every few seconds (and immediately when scrubbing)
@@ -136,12 +143,6 @@ export default function ViewMode({ placeId }) {
     }, 4000)
     return () => clearInterval(id)
   }, [])
-  useEffect(() => {
-    setOffset(offset)
-    viewerRef.current?.setTime(astroNow())
-    tick((n) => n + 1)
-  }, [offset])
-  useEffect(() => () => setOffset(0), [])
 
   // pins follow the view
   useEffect(() => {
@@ -201,7 +202,7 @@ export default function ViewMode({ placeId }) {
   const quickEv = useMemo(() => nextQuickEvents(place.site, moment), [quickKey, place.site]) // eslint-disable-line react-hooks/exhaustive-deps
   const dist = distanceFromEarth('mars', moment)
   const delay = lightTime('mars', moment)
-  const live = offset === 0
+  const live = !pv.on
   const bright = starsAtSite(place.site, moment, { minAlt: 0, maxMag: 1.6 }).slice(0, 4)
   const planets = planetsFromSite(place.site, moment)
   const moons = moonsFromSite(place.site, moment)
@@ -219,7 +220,6 @@ export default function ViewMode({ placeId }) {
   ]
 
   const goLook = (l) => { viewerRef.current.lookAt(l.az, Math.max(l.alt, 3)); setCard(l); setSheet('closed') }
-  const sliderVal = Math.round((offset / DAY_MS) * 100)
 
   const short = place.name.split(' ')[0]
   return (
@@ -244,6 +244,8 @@ export default function ViewMode({ placeId }) {
         {transit && <div className="v-event glass">{transit.name} is crossing the Sun <span className="v-event-tag t-mono">MODELLED</span></div>}
       </TopBar>
       <Sheet open={actions} onClose={() => setActions(false)} title={place.name}>
+        {!photo && <PreviewRow p={pv} onOpen={() => { setActions(false); setSheet('closed') }} />}
+        {!photo && <MotionRow />}
         <div className="m-row"><span><b>What to look for</b><small>Labels on the Sun, Earth and landmarks</small></span><button className="seg-btn" onClick={() => { setCurious(!curious); setActions(false) }}>{curious ? 'Hide' : 'Show'}</button></div>
         <div className="m-row"><span><b>Tilt to look</b><small>Move the phone to look around</small></span><button className="seg-btn" onClick={() => { toggleTilt(); setActions(false) }}>{tiltOn ? 'Turn off' : 'Turn on'}</button></div>
         {snd.supported && <div className="m-row"><span><b>Sound</b></span><IconButton label={snd.on ? 'Sound off' : 'Sound on'} on={snd.on} onClick={snd.toggle}><IconSound off={!snd.on} /></IconButton></div>}
@@ -277,15 +279,8 @@ export default function ViewMode({ placeId }) {
       )}
 
       <PeekSheet state={sheet === 'open' ? 'half' : 'peek'} setState={(st) => setSheet(st === 'peek' ? 'closed' : 'open')} label="Conditions"
-        peek={<>
-        <ConditionsStrip body="mars" site={{ key: place.site, lat: MARS_SITES[place.site].lat, lon: MARS_SITES[place.site].lonEast, label: place.name }} className="st-cd" />
-        {debug && <div className="v-scrub">
-          <input type="range" min={-100} max={100} step={1} value={sliderVal} onChange={(e) => setOff((Number(e.target.value) / 100) * DAY_MS)} aria-label="Scrub time within one local day" />
-          <div className="v-scrub-row t-mono">
-            <span>{live ? (isOverridden() ? 'Test time' : 'Live') : `${userTime(moment)} your time · ${lm.text12} Mars`}</span>
-            {!live && <button className="v-chip" onClick={() => setOff(0)}>Back to live</button>}
-          </div>
-        </div>}</>}>
+        peek={<><PreviewBar p={pv} time={lm.text12} />
+        <ConditionsStrip body="mars" site={{ key: place.site, lat: MARS_SITES[place.site].lat, lon: MARS_SITES[place.site].lonEast, label: place.name }} date={live ? undefined : moment} className="st-cd" /></>}>
         {sheet === 'open' && (
           <div className="v-body">
             <ConditionsCard body="mars" site={{ key: place.site, lat: MARS_SITES[place.site].lat, lon: MARS_SITES[place.site].lonEast, label: place.name }} date={live ? undefined : moment} />
@@ -333,6 +328,7 @@ export default function ViewMode({ placeId }) {
             <Section title="Why it looks like this">
               <p className="v-note">{photo ? `${PHOTO.credit}. A daytime picture: it does not follow the clock.` : '3D reconstruction, not a photograph. Based on NASA rover images of this place.'}</p>
               <p>{L(place.about)}</p>
+              {!photo && <MotionNote what="The dust" />}
               <p className="v-small">Everything marked live is computed now from planetary ephemerides and each world’s IAU spin axis: Sun and Earth positions use astronomy-engine (MIT); Mars time follows NASA GISS Mars24 (Allison &amp; McEwen 2000); stars are from the Hipparcos catalogue via d3-celestial (BSD-3). Typical values are long-term averages, not measurements from this spot.</p>
               <p className="v-small"><b>What is real:</b> {place.real}</p>
               <p className="v-small"><b>What is generated:</b> {place.generated}</p>

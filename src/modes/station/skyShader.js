@@ -2,6 +2,7 @@
 // clouds' shapes and how light reaches into them come from the baked panoramas (skyPanorama.js), relit here from the
 // real Sun. All mixing is in linear light. World axes: x east, y up, z north.
 import { LAYERS } from './skyPanorama.js'
+import { flowGLSL } from './flow.js'
 const f = (x) => Number(x).toFixed(3)
 
 export const quadVert = /* glsl */ `out vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`
@@ -11,6 +12,8 @@ const pano = /* glsl */ `
 const float PI = 3.14159265;
 uniform vec2 uTurn;                      // how far each layer has drifted, radians: deck, towers
 vec2 deckUV(vec3 d) { return vec2(fract((atan(d.x, d.z) - uTurn.x) / (2.0 * PI)), (degrees(asin(clamp(d.y, -1.0, 1.0))) - (${f(LAYERS.deck.e0)})) / ${f(LAYERS.deck.e1 - LAYERS.deck.e0)}); }
+vec2 deckUV2(vec2 p) { return vec2(fract((p.x - uTurn.x) / (2.0 * PI)), clamp((degrees(p.y) - (${f(LAYERS.deck.e0)})) / ${f(LAYERS.deck.e1 - LAYERS.deck.e0)}, 0.002, 0.999)); }
+vec2 towerUV2(vec2 p) { return vec2(fract((p.x - uTurn.y) / (2.0 * PI)), clamp((degrees(p.y) - (${f(LAYERS.towers.e0)})) / ${f(LAYERS.towers.e1 - LAYERS.towers.e0)}, 0.001, 0.999)); }
 vec2 towerUV(vec3 d) { return vec2(fract((atan(d.x, d.z) - uTurn.y) / (2.0 * PI)), (degrees(asin(clamp(d.y, -1.0, 1.0))) - (${f(LAYERS.towers.e0)})) / ${f(LAYERS.towers.e1 - LAYERS.towers.e0)}); }
 `
 export const skyFrag = /* glsl */ `
@@ -24,11 +27,9 @@ uniform vec3 uDirect, uAmbient, uDisc;
 uniform vec3 uBrown, uOchre, uTan_, uCream, uWhite;
 uniform vec4 uMoonP[4];                  // direction, angular radius (0 = not shown)
 uniform vec3 uMoonS[4];                  // direction of the Sun as seen from that moon, world axes
-uniform vec4 uFlash;                     // direction, strength
 ${pano}
+${flowGLSL}
 float h21(vec2 p) { p = fract(p * vec2(443.897, 441.423)); p += dot(p, p + 19.19); return fract(p.x * p.y); }
-float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
-float fbm(vec2 p) { float a = 0.5, s = 0.0; for (int i = 0; i < 4; i++) { s += a * vn(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 5.3; a *= 0.5; } return s; }
 float luma(vec3 c) { return dot(c, vec3(0.3, 0.55, 0.15)); }
 vec3 tone(vec3 c) { float m = max(c.r, max(c.g, c.b)); if (m <= 0.8) return c; return c * ((0.8 + 0.2 * (1.0 - exp(-(m - 0.8) / 0.2))) / m); }
 vec3 encode(vec3 c) { return mix(12.92 * c, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
@@ -71,9 +72,7 @@ vec3 cloud(vec4 A, vec4 B, float hd, vec3 d, float turn, vec3 fog, float mu) {
   float far = 1.0 - exp(-max(km - 45.0, 0.0) / 110.0);
   c *= 1.0 - vec3(0.19, 0.245, 0.24) * (1.0 - s) * (1.0 - far);
   c = mix(c, fog * 0.55 + c * 0.5, far * (1.0 - s) * 0.5 * (1.0 - uNight * 0.5));
-  // lightning, from inside the cloud
-  if (uFlash.w > 0.0) { float r2 = 2.0 - 2.0 * dot(d, uFlash.xyz); c += vec3(1.0, 0.93, 0.83) * uFlash.w * (0.30 * exp(-r2 / 0.03) * (0.2 + 1.1 * open) + 0.02 * exp(-r2 / 0.25)); }
-  return mix(c, fog, haze * 0.92);
+  return mix(c, fog, haze * 0.92) + flashGlow(d, open, hd) * (0.35 + 0.65 * alb) * (1.0 - 0.5 * haze);
 }
 void main() {
   vec2 q = (vUv * 2.0 - 1.0) * uTan;
@@ -85,8 +84,8 @@ void main() {
 
   // high, thin ice haze: long faint streaks, sheared east-west, that catch the light
   if (d.y > 0.0) {
-    vec2 p = d.xz / (d.y + 0.10) * vec2(0.55, 2.0) + vec2(uT * 0.0022, 0.0);
-    float v = smoothstep(0.46, 0.82, fbm(p + 0.7 * fbm(p * 0.7 + 3.0))) * smoothstep(0.02, 0.16, d.y) * 0.34;
+    vec2 p = d.xz / (d.y + 0.10) * vec2(0.55, 2.0) + vec2(uT * 0.034, 0.0);
+    float v = smoothstep(0.46, 0.82, fbm(p + 0.7 * fbm(p * 0.7 + vec2(3.0 - uT * 0.009, 3.0 + uT * 0.006)))) * smoothstep(0.02, 0.16, d.y) * 0.34;
     vec3 white = luma(uDirect) * vec3(0.88, 0.98, 1.10);
     vec3 ice = mix(white, uDirect, clamp(1.0 - uDirect.b / max(uDirect.r, 1e-4), 0.0, 1.0) * 0.9) * (0.42 + 0.9 * pow(max(mu, 0.0), 6.0)) + uAmbient * 0.5;   // ice is white: it only takes the Sun's colour when the Sun is low
     sky = mix(sky, mix(ice, nSky * 2.6, uNight), v);
@@ -117,37 +116,40 @@ void main() {
 
   // ---- clouds ----
   vec3 c = sky; float cover = 0.0;
-  // the clouds are alive: a broad slow swell, and small billows that climb the towers as warm air rises through them
-  float ba = atan(d.x, d.z);
-  vec2 sw = vec2(vn(vec2(ba * 9.0, d.y * 9.0 - uT * 0.05)), vn(vec2(ba * 9.0 + 7.0, d.y * 9.0 - uT * 0.06))) - 0.5;
-  vec2 bl = vec2(vn(vec2(ba * 38.0, d.y * 38.0 - uT * 0.16)), vn(vec2(ba * 38.0 + 9.0, d.y * 38.0 - uT * 0.19))) - 0.5;
-  float ea = cos(asin(clamp(d.y, -1.0, 1.0)));
-  vec3 rt = vec3(cos(ba), 0.0, -sin(ba));
-  vec3 b = normalize(d + (rt * (sw.x * 0.011 + bl.x * 0.0042) + vec3(0.0, sw.y * 0.008 + bl.y * 0.0042, 0.0)) * ea);
-  vec2 u = deckUV(b);
-  if (u.y < 0.998) {
-    u.y = max(u.y, 0.002);
-    vec4 A = textureLod(uDa, u, 0.0), B = textureLod(uDb, u, 0.0);
-    float hd = uHd > 0.5 ? textureLod(uDh, u, 0.0).r - 0.502 : 0.0;
+  // the clouds are alive: the layers drift at different speeds, and within each the air climbs and turns over (flow.js)
+  float ba = atan(d.x, d.z), be = asin(clamp(d.y, -1.0, 1.0));
+  vec3 tc = vec3(0.0); float tk = 0.0;                                          // the towers come first: where they hide the deck, the deck is not worked out at all
+  if (degrees(be) > ${f(LAYERS.towers.e0)} && degrees(be) < ${f(LAYERS.towers.e1)}) {
+    Flow F = flowAt(vec2(ba - uTurn.y, be), uT * 1.15, 0.034, 0.060, 0.008);
+    F.a.x += uTurn.y; F.b.x += uTurn.y;
+    vec2 u = towerUV2(F.a), v = towerUV2(F.b);
+    vec4 Bu = textureLod(uTb, u, 0.0), Bv = textureLod(uTb, v, 0.0), B = mix(Bu, Bv, F.w);
+    vec2 H = uHd > 0.5 ? mix(textureLod(uTh, u, 0.0).rg, textureLod(uTh, v, 0.0).rg, F.w) : vec2(0.502, B.b);
+    // soft edges: the outline is blurred a little, more for far clouds, and rising wisps fray and reshape it
+    float km = exp2(B.a * 10.0), w = mix(0.0011, 0.0026, smoothstep(30.0, 160.0, km));
+    vec2 wx = vec2(w, w * 3.0), wy = vec2(w, -w * 3.0);
+    float am = (H.g * 2.0 + mix(textureLod(uTb, u + wx, 0.0).b + textureLod(uTb, u - wx, 0.0).b, textureLod(uTb, v + wy, 0.0).b + textureLod(uTb, v - wy, 0.0).b, F.w)) / 4.0;
+    float ta = ba - uTurn.y, fray = (n4(vec2(ta * FK * 2.0, be * 20.0 - uT * 0.16)).x - 0.5) * 0.50 + (n4(vec2(ta * FK * 5.0, be * 52.0 - uT * 0.42) + 3.0).y - 0.5) * 0.34 + (n4(vec2(ta * FK * 11.0, be * 112.0 - uT * 0.8)).z - 0.5) * 0.18;
+    float a = smoothstep(0.12, 0.92, am + fray * 4.0 * am * (1.0 - am)) * smoothstep(${f(LAYERS.towers.e0)}, ${f(LAYERS.towers.e0 + 4)}, degrees(be));
+    if (a > 0.002) { vec4 A = mix(textureLod(uTa, u, 0.0), textureLod(uTa, v, 0.0), F.w); tc = cloud(A, B, H.r - 0.502, d, uTurn.y, fog, mu); tk = a; }
+  }
+  if (tk < 0.997 && degrees(be) < ${f(LAYERS.deck.e1)}) {
+    float near = smoothstep(-0.12, -0.75, be);                                  // cloud close below slides past faster than cloud on the horizon
+    Flow F = flowAt(vec2(ba - uTurn.x, be), uT, 0.012, 0.040 + 0.03 * near, 0.014 + 0.05 * near);
+    F.a.x += uTurn.x; F.b.x += uTurn.x;
+    vec2 u = deckUV2(F.a), v = deckUV2(F.b);
+    vec4 A = mix(textureLod(uDa, u, 0.0), textureLod(uDa, v, 0.0), F.w), B = mix(textureLod(uDb, u, 0.0), textureLod(uDb, v, 0.0), F.w);
+    float hd = uHd > 0.5 ? mix(textureLod(uDh, u, 0.0).r, textureLod(uDh, v, 0.0).r, F.w) - 0.502 : 0.0;
     if (d.y < -0.12) {                                                          // fine billows on the nearest cloud, straight below
-      vec2 m = d.xz / -d.y * 9.0;
-      hd += ((fbm(m + uT * 0.004) - 0.47) * 0.55 + (fbm(m * 3.1 + 17.0) - 0.47) * 0.35) * smoothstep(0.12, 0.45, -d.y);
+      vec2 m = d.xz / -d.y * 9.0 - vec2(uT * 0.09, 0.0);
+      hd += ((fbm(m + uT * 0.012) - 0.47) * 0.55 + (fbm(m * 3.1 + 17.0 - uT * 0.02) - 0.47) * 0.35) * smoothstep(0.12, 0.45, -d.y);
     }
-    float a = smoothstep(0.04, 0.96, B.b) * smoothstep(0.998, 0.97, u.y);
+    float a = smoothstep(0.04, 0.96, B.b) * smoothstep(${f(LAYERS.deck.e1)}, ${f(LAYERS.deck.e1 - 2.2)}, degrees(be));
     c = mix(c, cloud(A, B, hd, d, uTurn.x, fog, mu), a); cover = a;
   }
-  u = towerUV(b);
-  if (u.y > 0.002 && u.y < 0.998) {
-    vec4 A = textureLod(uTa, u, 0.0), B = textureLod(uTb, u, 0.0);
-    vec2 H = uHd > 0.5 ? textureLod(uTh, u, 0.0).rg : vec2(0.502, B.b);
-    // soft edges: the outline is blurred a little, more for far clouds, and wisps fray it
-    float km = exp2(B.a * 10.0), w = mix(0.0011, 0.0026, smoothstep(30.0, 160.0, km));
-    vec2 wx = vec2(w, 0.0), wy = vec2(0.0, w * 4.2);
-    float am = (H.g * 2.0 + textureLod(uTb, u + wx, 0.0).b + textureLod(uTb, u - wx, 0.0).b + textureLod(uTb, u + wy, 0.0).b + textureLod(uTb, u - wy, 0.0).b) / 6.0;
-    float fray = (fbm(vec2(ba * 60.0, d.y * 60.0 - uT * 0.12)) - 0.47) * 0.55;
-    float a = smoothstep(0.12, 0.92, am + fray * 4.0 * am * (1.0 - am)) * smoothstep(0.002, 0.07, u.y);
-    if (a > 0.002) { c = mix(c, cloud(A, B, H.r - 0.502, d, uTurn.y, fog, mu), a); cover = max(cover, a); }
-  }
+  c = mix(c, tc, tk); cover = max(cover, tk);
+  float ws = wisps(ba, be, uT) * 0.40;                                          // torn mist streaming by, nearest of all
+  if (ws > 0.002) { c = mix(c, mix(fog, uCream * (uDirect * (0.40 + 0.20 * pow(max(mu, 0.0), 6.0)) + uAmbient), 0.80 * (1.0 - uNight)) * mix(1.0, 1.9, uNight) + flashGlow(d, 0.8, 0.0) * 0.5, ws); cover = max(cover, ws); }
   c += sun * (glare * (1.0 - cover) + 0.05 * exp(-ang * ang / 0.03) * cover);
   c = tone(c);
   c = mix(c, mix(uDisc, vec3(1.0), 0.72), min(1.0, disc + 0.95 * exp(-ang * ang / 0.00014) + 0.38 * exp(-ang * ang / 0.0022)) * uSunK * (1.0 - cover));

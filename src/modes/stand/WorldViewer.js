@@ -28,6 +28,7 @@ export class WorldViewer extends SkyViewer {
       uDiscMap: { value: new THREE.Matrix3() }, uDiscTex: { value: null }, uDiscKind: { value: L.kind ?? 0 }, uDiscShift: { value: 0 }, uDiscDark: { value: L.dark ?? 0 }, uDiscVeil: { value: 0 },
       uPlume: { value: new THREE.Vector4(...(L.plume ?? [0, 1, 1, 0])) }, uPx: { value: 0.001 }, uFierce: { value: L.fierce ?? 1 },
     })
+    if (L.haze) { b.uVeil.value = this.world === 'venus' ? 0.18 : 0.24; this.ground.U.uDust.value = this.world === 'venus' ? 0.75 : 0.65 }
     if (L.tex) new THREE.TextureLoader().load(L.tex, (t) => {
       if (this.disposed) { t.dispose(); return }
       t.colorSpace = THREE.NoColorSpace; t.flipY = false; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.wrapS = THREE.RepeatWrapping

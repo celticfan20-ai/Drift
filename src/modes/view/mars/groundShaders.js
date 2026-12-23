@@ -111,8 +111,10 @@ vec3 haze(vec3 col, vec3 dir, float km, float y){
   // airless ground throws light back the way it came, so it brightens round your own shadow
   if (uOpp > 0.0) col *= 1.0 + uOpp * exp(-acos(clamp(-dot(dir, uSun), -1.0, 1.0)) * 5.0);
   vec3 f = skyAtDir(normalize(vec3(dir.x, max(dir.y, 0.006), dir.z)));
-  float a = atan(dir.x, dir.z);
-  float drift = 1.0 + 0.35 * uDust * (vnoise(vec2(a * 3.1 + uTime * 0.018, 2.0)) - 0.4);
+  // banks of dust or haze wander past: broad ones slowly, thin ones inside them a little faster
+  vec2 w = normalize(dir.xz + 1e-5);
+  float bank = vnoise(w * 2.6 + vec2(-uTime * 0.10, uTime * 0.03)) * 0.65 + vnoise(w * 8.0 + vec2(-uTime * 0.30, dir.y * 26.0 + uTime * 0.05)) * 0.35;
+  float drift = 1.0 + 1.15 * min(uDust, 1.4) * (bank - 0.44);
   float q = max(y, 0.0) / 160.0, low = q > 0.01 ? (1.0 - exp(-q)) / q : 1.0;
   return mix(col, f, 1.0 - exp(-uBeta * km * drift * (1.0 + uLow * low)));
 }
@@ -180,6 +182,13 @@ void main(){
   if (max(abs(cu.x), abs(cu.y)) < 0.98) ao = texture2D(uContact, cu * 0.5 + 0.5).r;
   ao *= 0.72 + 0.28 * smoothstep(0.05, 0.4, mix(hgt, 0.4, sand));
   vec3 c = lightOn(alb, n, shadow(vP, vN), ao);
+  // thin veils of dust sliding low over the ground when the wind is up
+  float wind = clamp((uDust - 0.45) * 0.9, 0.0, 0.6);
+  if (wind > 0.0) {
+    vec2 s = vec2(p.x + 0.35 * p.y, p.y - 0.35 * p.x);
+    float v = vnoise(vec2(s.x * 0.10 - uTime * 0.40, s.y * 1.3 + vnoise(s * 0.2 - uTime * 0.05) * 2.0)) * 0.6 + vnoise(vec2(s.x * 0.5 - uTime * 1.3, s.y * 2.2)) * 0.4;
+    c = mix(c, skyAtDir(normalize(vec3(rd.x, 0.02, rd.z))) * 0.85, smoothstep(0.50, 0.80, v) * wind * smoothstep(3.0, 14.0, d) * 0.48 * (1.0 - 0.5 * uNight));
+  }
   gl_FragColor = vec4(finish(haze(c, rd, d * 0.001, 0.0)), 1.0);
 }`
 

@@ -125,3 +125,14 @@
 .v-root .psheet.peek { max-height: none; }
 .v-root .psheet-peek .st-cd { flex-wrap: wrap; overflow: visible; gap: 2px var(--sp-3); }
 .v-root .psheet-peek .cd-chip { flex: 0 1 auto; white-space: normal; }
+
+/* Preview time: sits at the top of the bottom sheet's peek, so the scene stays in view */
+.pv { display: flex; flex-direction: column; gap: 2px; }
+.pv-row { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-2); min-height: 40px; font-size: var(--fs-12); color: var(--text-2); }
+.pv-btns { display: flex; gap: var(--sp-2); }
+.pv-row .v-chip { min-height: 40px; white-space: nowrap; }
+.pv-row .pv-x { border-color: var(--hairline-strong); color: var(--text-2); }
+.pv-marks { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--sp-1); padding-bottom: var(--sp-2); }
+.pv-mark { min-height: 44px; border-radius: var(--r-pill); border: 1px solid var(--hairline-strong); font-size: var(--fs-12); color: var(--text-1); }
+.pv-mark:disabled { opacity: 0.35; }
+.pv-note { font-size: var(--fs-12); color: var(--text-2); padding-bottom: var(--sp-2); }

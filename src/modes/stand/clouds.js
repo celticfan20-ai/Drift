@@ -4,6 +4,9 @@
 import * as THREE from 'three'
 import { skyCommon } from '../view/skyShaders.js'
 import { loadSkyPanoramas, LAYERS } from '../station/skyPanorama.js'
+import { flowGLSL, flowNoise } from '../station/flow.js'
+import { Lightning } from '../station/lightning.js'
+import { getMotion } from '../../lib/motion.js'
 import { isLow, isSaver } from '../../lib/perf/power.js'
 
 const lin = (c) => new THREE.Vector3(...c.map((v) => (v / 255) ** 2.2))
@@ -11,15 +14,14 @@ const f = (x) => Number(x).toFixed(3)
 // deep..top: cloud colours, sRGB. shape: deck height scale, tower height scale, tower cover, blur (texture level)
 // haze: starts at km, fades over km, how much shadow it fills near you, contrast. streak: cover, east-west stretch, speed, brightness. drift: degrees a second, deck and towers
 export const DECK = {
-  saturn: { deep: [180, 158, 118], mid: [214, 196, 154], pale: [236, 224, 190], top: [246, 238, 214], shape: [1.0, 1.9, 0.92, 0], haze: [12, 100, 0.42, 0.85], streak: [0.34, 0.30, 0.010, 0.60], drift: [0.05, 0.10], night: 1.75, hd: true },
-  uranus: { deep: [146, 190, 197], mid: [172, 211, 215], pale: [202, 230, 231], top: [240, 250, 248], shape: [1.1, 2.3, 0.80, 2.6], haze: [16, 90, 0.40, 0.74], streak: [0.40, 0.42, 0.006, 0.75], drift: [0.03, 0.06], hd: false },
-  neptune: { deep: [54, 98, 150], mid: [84, 136, 184], pale: [128, 178, 216], top: [230, 240, 246], shape: [1.0, 2.0, 0.85, 0], haze: [10, 90, 0.38, 0.95], streak: [0.62, 0.20, 0.050, 1.2], drift: [0.16, 0.34], night: 1.6, hd: true },
+  saturn: { deep: [180, 158, 118], mid: [214, 196, 154], pale: [236, 224, 190], top: [246, 238, 214], shape: [1.0, 1.9, 0.92, 0], haze: [12, 100, 0.42, 0.85], streak: [0.34, 0.30, 0.016, 0.60], drift: [0.15, 0.38], wisp: [0.9, 0.34], bolts: true, night: 1.75, hd: true },
+  uranus: { deep: [146, 190, 197], mid: [172, 211, 215], pale: [202, 230, 231], top: [240, 250, 248], shape: [1.1, 2.3, 0.80, 2.6], haze: [16, 90, 0.40, 0.74], streak: [0.40, 0.42, 0.012, 0.75], drift: [0.08, 0.20], wisp: [0.7, 0.26], hd: false },
+  neptune: { deep: [54, 98, 150], mid: [84, 136, 184], pale: [128, 178, 216], top: [230, 240, 246], shape: [1.0, 2.0, 0.85, 0], haze: [10, 90, 0.38, 0.95], streak: [0.62, 0.20, 0.050, 1.2], drift: [0.34, 0.80], wisp: [2.4, 0.50], night: 1.6, hd: true },
 }
 
-const frag = /* glsl */ `${skyCommon}
+const frag = /* glsl */ `${skyCommon}${flowGLSL}
 uniform sampler2D uDa, uDb, uTa, uTb, uDh, uTh; uniform float uHd, uNight, uNightK;
-uniform vec2 uTurn; uniform vec3 uDeep, uMid, uPale, uTop, uDirect, uAmb; uniform vec4 uShape, uHaze, uStreak;
-float fbm(vec2 p){ float a = 0.5, s = 0.0; for (int i = 0; i < 4; i++) { s += a * vnoise(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 5.3; a *= 0.5; } return s; }
+uniform vec2 uTurn, uWisp; uniform vec3 uDeep, uMid, uPale, uTop, uDirect, uAmb; uniform vec4 uShape, uHaze, uStreak;
 float luma(vec3 c){ return dot(c, vec3(0.3, 0.59, 0.11)); }
 vec2 uvOf(float az, float el, float turn, float e0, float e1){ return vec2(fract((az - turn) / (2.0 * PI)), (el - e0) / (e1 - e0)); }
 float reach(vec4 A, float up, vec3 s, float a){          // the Sun's light reaching a point, from the five baked directions
@@ -31,7 +33,7 @@ vec3 cloud(vec4 A, vec4 B, float hd, vec3 m, vec3 sm, float turn, vec3 fog, floa
   float km = exp2(B.a * 10.0), h = km * m.y / scale + km * km / 120000.0;
   float lit = clamp(reach(A, B.r, sm, turn) * (1.0 + hd), 0.0, 1.0), open = B.g;
   float az = atan(m.x, m.z) - turn; vec2 g = vec2(cos(az), sin(az)) * km;
-  float band = (vnoise(vec2(g.x * 0.006, g.y * 0.022) + 9.0) * 0.65 + vnoise(vec2(g.x * 0.015, g.y * 0.05) + 31.0) * 0.35 - 0.5) * 0.9 + 0.55 + h * 0.022;
+  float band = (vn(vec2(g.x * 0.006, g.y * 0.022) + 9.0) * 0.65 + vn(vec2(g.x * 0.015, g.y * 0.05) + 31.0) * 0.35 - 0.5) * 0.9 + 0.55 + h * 0.022;
   vec3 alb = mix(uDeep, uMid, smoothstep(0.22, 0.42, band)); alb = mix(alb, uPale, smoothstep(0.42, 0.62, band)); alb = mix(alb, uTop, smoothstep(-2.0, 12.0, h) * 0.8);
   lit = mix(0.42, lit, uHaze.w);
   float s = smoothstep(0.02, 0.85, lit), rim = pow(max(mu, 0.0), 9.0) * (1.0 - B.b * B.b * 0.72) * 1.3;
@@ -41,7 +43,7 @@ vec3 cloud(vec4 A, vec4 B, float hd, vec3 m, vec3 sm, float turn, vec3 fog, floa
   float low = exp(-max(h + 4.0, 0.0) / 12.0), x = max(km - uHaze.x, 0.0);
   float hz = 1.0 - exp(-x / mix(uHaze.y * 2.0, uHaze.y, low));
   c = mix(c, fog * 0.6 + c * 0.45, uHaze.z * (1.0 - s) * (1.0 - exp(-x / (uHaze.y * 0.5))));      // haze fills the shadows first
-  return mix(c, fog, hz * 0.96);
+  return mix(c, fog, hz * 0.96) + flashGlow(vec3(-m.x, m.y, m.z), open, hd) * (0.35 + 0.65 * alb) * (1.0 - 0.5 * hz);
 }
 void over(inout vec3 c, inout float a, vec3 lc, float la){ c = mix(c, lc, la); a = la + a * (1.0 - la); }
 void main(){
@@ -51,9 +53,9 @@ void main(){
   vec3 c = fog; float a = 0.0;                                                               // c is always mixed over, a says how much of the sky it hides
   // high streaks: thin white cloud far above, drawn out along the winds
   if (d.y > 0.004 && uStreak.x > 0.0) {
-    vec2 p = d.xz / (d.y + 0.07); p.x += t * uStreak.z * 6.0;
-    vec2 q = vec2(p.x * uStreak.y, p.y * 1.15) + 0.45 * vec2(0.0, fbm(vec2(p.x * 0.16, p.y * 0.5) + 3.0));
-    float n = fbm(q + 11.0), fil = fbm(vec2(q.x * 2.6 + 0.4 * n, q.y * 8.5) + 40.0), th = 0.66 - 0.24 * uStreak.x;
+    vec2 p = d.xz / (d.y + 0.07); p.x += t * uStreak.z * 6.0; p.y += t * 0.004;
+    vec2 q = vec2(p.x * uStreak.y, p.y * 1.15) + 0.45 * vec2(0.0, fbm(vec2(p.x * 0.16, p.y * 0.5) + 3.0 + t * 0.008));
+    float n = fbm(q + 11.0), fil = fbm(vec2(q.x * 2.6 + 0.4 * n, q.y * 8.5) + 40.0 - t * 0.012), th = 0.66 - 0.24 * uStreak.x;
     float den = smoothstep(th, th + 0.20, n + (fil - 0.47) * 0.34) * (0.45 + 0.75 * fil) * smoothstep(0.004, 0.10, d.y);
     float tow = fbm(q + 11.0 + vec2(uSun.x * uStreak.y, uSun.z) * 0.10);                     // brighter on the side facing the Sun
     vec3 lc = uTop * (uDirect * (0.62 + 1.6 * clamp(n - tow + 0.10, 0.0, 0.5) + 0.9 * pow(max(mu, 0.0), 8.0)) + uAmb * 0.8) * uStreak.w;
@@ -61,33 +63,39 @@ void main(){
     lc = mix(lc, fog, exp(-d.y * 7.0) * 0.6);
     over(c, a, lc, clamp(den, 0.0, 0.94));
   }
-  // slow swell and rising billows keep the deck alive
-  float ba = atan(m.x, m.z);
-  vec2 sw = vec2(vnoise(vec2(ba * 9.0, d.y * 9.0 - t * 0.05)), vnoise(vec2(ba * 9.0 + 7.0, d.y * 9.0 - t * 0.06))) - 0.5;
-  vec2 bl = vec2(vnoise(vec2(ba * 38.0, d.y * 38.0 - t * 0.16)), vnoise(vec2(ba * 38.0 + 9.0, d.y * 38.0 - t * 0.19))) - 0.5;
-  float baz = ba + sw.x * 0.011 + bl.x * 0.0042, bel = el + (sw.y * 0.5 + bl.y * 0.26);
-  vec2 u = uvOf(baz, bel * uShape.x, uTurn.x, ${f(LAYERS.deck.e0)}, ${f(LAYERS.deck.e1)});
-  if (u.y < 0.998) {
-    float L = uShape.w; u.y = max(u.y, 0.004);
-    vec4 A = textureLod(uDa, u, L), B = textureLod(uDb, u, L);
-    float hd = uHd > 0.5 ? textureLod(uDh, u, 0.0).r - 0.502 : 0.0;
+  // the layers drift at different speeds, and within each the air climbs and turns over (station/flow.js)
+  float ba = atan(m.x, m.z), be = asin(clamp(d.y, -1.0, 1.0)), L = uShape.w;
+  vec3 tc = vec3(0.0); float tk = 0.0;                                                       // towers first: where they hide the deck, the deck is not worked out at all
+  float te = el * uShape.y;
+  if (te > ${f(LAYERS.towers.e0)} && te < ${f(LAYERS.towers.e1)} && uShape.z > 0.0) {
+    Flow F = flowAt(vec2(ba - uTurn.y, be), t * 1.15, 0.026 / uShape.y * 1.6, 0.075 / uShape.y, 0.008);
+    vec2 u = uvOf(F.a.x, degrees(F.a.y) * uShape.y, 0.0, ${f(LAYERS.towers.e0)}, ${f(LAYERS.towers.e1)}), v = uvOf(F.b.x, degrees(F.b.y) * uShape.y, 0.0, ${f(LAYERS.towers.e0)}, ${f(LAYERS.towers.e1)});
+    u.y = clamp(u.y, 0.001, 0.999); v.y = clamp(v.y, 0.001, 0.999);
+    vec4 B = mix(textureLod(uTb, u, L), textureLod(uTb, v, L), F.w);
+    vec2 H = uHd > 0.5 ? mix(textureLod(uTh, u, 0.0).rg, textureLod(uTh, v, 0.0).rg, F.w) : vec2(0.502, B.b);
+    float w = 0.0022 * (1.0 + L); vec2 wx = vec2(w, w * 3.0), wy = vec2(w, -w * 3.0);
+    float am = (H.g * 2.0 + mix(textureLod(uTb, u + wx, L).b + textureLod(uTb, u - wx, L).b, textureLod(uTb, v + wy, L).b + textureLod(uTb, v - wy, L).b, F.w)) / 4.0;
+    float ta = ba - uTurn.y, fray = (n4(vec2(ta * FK * 2.0, be * 24.0 - t * 0.16)).x - 0.5) * 0.50 + (n4(vec2(ta * FK * 5.0, be * 60.0 - t * 0.42) + 3.0).y - 0.5) * 0.34;
+    float al = smoothstep(0.10, 0.96, am + fray * 4.0 * am * (1.0 - am)) * smoothstep(${f(LAYERS.towers.e0)}, ${f(LAYERS.towers.e0 + 9)}, te) * uShape.z;
+    if (al > 0.002) { vec4 A = mix(textureLod(uTa, u, L), textureLod(uTa, v, L), F.w); tc = cloud(A, B, H.r - 0.502, m, sm, uTurn.y, fog, mu, uShape.y); tk = al; }
+  }
+  if (tk < 0.997 && el * uShape.x < ${f(LAYERS.deck.e1)}) {
+    float near = smoothstep(-0.12, -0.75, be);
+    Flow F = flowAt(vec2(ba - uTurn.x, be), t, 0.012, 0.040 + 0.03 * near, 0.014 + 0.05 * near);
+    vec2 u = uvOf(F.a.x, degrees(F.a.y) * uShape.x, 0.0, ${f(LAYERS.deck.e0)}, ${f(LAYERS.deck.e1)}), v = uvOf(F.b.x, degrees(F.b.y) * uShape.x, 0.0, ${f(LAYERS.deck.e0)}, ${f(LAYERS.deck.e1)});
+    u.y = clamp(u.y, 0.004, 0.999); v.y = clamp(v.y, 0.004, 0.999);
+    vec4 A = mix(textureLod(uDa, u, L), textureLod(uDa, v, L), F.w), B = mix(textureLod(uDb, u, L), textureLod(uDb, v, L), F.w);
+    float hd = uHd > 0.5 ? mix(textureLod(uDh, u, 0.0).r, textureLod(uDh, v, 0.0).r, F.w) - 0.502 : 0.0;
     float down = smoothstep(0.55, 0.80, -d.y);                                               // straight down the picture runs out: billows on a flat map take over
-    if (d.y < -0.12) { vec2 g = d.xz / -d.y * 7.0 + vec2(t * uStreak.z * 2.0, 0.0); float n1 = fbm(g + 0.8 * fbm(g * 0.6)), n2 = fbm(g * 3.1 + 17.0);
+    if (d.y < -0.12) { vec2 g = d.xz / -d.y * 7.0 + vec2(t * (0.07 + uStreak.z * 2.0), 0.0); float n1 = fbm(g + 0.8 * fbm(g * 0.6 + t * 0.015)), n2 = fbm(g * 3.1 + 17.0 - t * 0.02);
       hd += ((n1 - 0.47) * 0.6 + (n2 - 0.47) * 0.35) * smoothstep(0.12, 0.45, -d.y) * uHaze.w;
       A = mix(A, vec4(0.30 + 0.75 * (n1 - 0.2)), down); B = mix(B, vec4(0.45 + 0.6 * (n1 - 0.3), 0.55, 1.0, B.a), down); }
-    float al = smoothstep(0.04, 0.96, B.b) * smoothstep(0.998, 0.95, u.y);
+    float al = smoothstep(0.04, 0.96, B.b) * smoothstep(${f(LAYERS.deck.e1)}, ${f(LAYERS.deck.e1 - 3)}, el * uShape.x);
     over(c, a, cloud(A, B, hd, m, sm, uTurn.x, fog, mu, uShape.x), al);
   }
-  u = uvOf(baz, bel * uShape.y, uTurn.y, ${f(LAYERS.towers.e0)}, ${f(LAYERS.towers.e1)});
-  if (u.y > 0.002 && u.y < 0.998 && uShape.z > 0.0) {
-    float L = uShape.w; vec4 A = textureLod(uTa, u, L), B = textureLod(uTb, u, L);
-    vec2 H = uHd > 0.5 ? textureLod(uTh, u, 0.0).rg : vec2(0.502, B.b);
-    float w = 0.0022 * (1.0 + L); vec2 wx = vec2(w, 0.0), wy = vec2(0.0, w * 4.2);
-    float am = (H.g * 2.0 + textureLod(uTb, u + wx, L).b + textureLod(uTb, u - wx, L).b + textureLod(uTb, u + wy, L).b + textureLod(uTb, u - wy, L).b) / 6.0;
-    float fray = (fbm(vec2(ba * 46.0, d.y * 70.0 - t * 0.10)) - 0.47) * 0.6;
-    float al = smoothstep(0.10, 0.96, am + fray * 4.0 * am * (1.0 - am)) * smoothstep(0.002, 0.16, u.y) * uShape.z;
-    if (al > 0.002) over(c, a, cloud(A, B, H.r - 0.502, m, sm, uTurn.y, fog, mu, uShape.y), al);
-  }
+  over(c, a, tc, tk);
+  float ws = wisps(ba, be, t * uWisp.x) * uWisp.y;                                           // torn mist streaming by, nearest of all
+  if (ws > 0.002) over(c, a, mix(fog, uTop * (uDirect * (0.46 + 0.22 * pow(max(mu, 0.0), 6.0)) + uAmb), 0.75 * (1.0 - uNight)) * mix(1.0, 1.9, uNight) + flashGlow(d, 0.8, 0.0) * 0.5, ws);
   gl_FragColor = vec4(finish(c), a);
 }`
 
@@ -102,10 +110,11 @@ export class CloudDeck {
     this.U = {
       ...share, uDa: { value: null }, uDb: { value: null }, uTa: { value: null }, uTb: { value: null }, uDh: { value: null }, uTh: { value: null }, uHd: { value: 0 }, uNight: { value: 0 }, uNightK: { value: D.night ?? 1 },
       uTurn: { value: new THREE.Vector2() }, uDeep: { value: lin(D.deep) }, uMid: { value: lin(D.mid) }, uPale: { value: lin(D.pale) }, uTop: { value: lin(D.top) },
-      uDirect: { value: new THREE.Vector3() }, uAmb: { value: new THREE.Vector3() }, uShape: v(D.shape), uHaze: v(D.haze), uStreak: v(D.streak),
+      uDirect: { value: new THREE.Vector3() }, uAmb: { value: new THREE.Vector3() }, uShape: v(D.shape), uHaze: v(D.haze), uStreak: v(D.streak), uWisp: { value: new THREE.Vector2(...D.wisp) }, uNoise: { value: (this.noiseTex = flowNoise()) }, uFlash: { value: new THREE.Vector4() },
     }
     this.mat = new THREE.ShaderMaterial({ vertexShader: vert, fragmentShader: frag, uniforms: this.U, transparent: true, depthTest: false, depthWrite: false })
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.mat); this.quad.frustumCulled = false
+    if (D.bolts) this.bolt = new Lightning({ onStrike: (p) => this.onStrike?.(p), gentle: !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches })
     this.scene = new THREE.Scene(); this.scene.add(this.quad)
     this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)
   }
@@ -133,12 +142,17 @@ export class CloudDeck {
     r.setRenderTarget(was); this.quad.material = this.mat; m.dispose(); P.dispose(); this.pano = null
   }
   setLight(m) { this.U.uDirect.value.set(...m.face); this.U.uAmb.value.set(...m.groundAmbient); this.U.uNight.value = m.night }
-  render() {
+  render(yaw, pitch, fov, aspect) {
     if (!this.ready) return
+    if (this.bolt) {
+      const now = performance.now() / 1000, dt = Math.min(0.1, now - (this._t ?? now)); this._t = now
+      const w = this.bolt.update(now, dt, { night: this.U.uNight.value, real: getMotion() === 'real', look: { az: yaw * 180 / Math.PI, alt: pitch * 180 / Math.PI }, half: { x: Math.atan(Math.tan(fov / 2) * aspect) * 180 / Math.PI, y: fov * 90 / Math.PI }, calm: this.calm ?? 0 })
+      this.U.uFlash.value.set(...this.bolt.dir, w)
+    }
     const t = this.U.uTime.value * Math.PI / 180, D = this.D.drift
     this.U.uTurn.value.set((t * D[0]) % (2 * Math.PI), (t * D[1]) % (2 * Math.PI))
     this.renderer.autoClear = false
     this.renderer.render(this.scene, this.cam)
   }
-  dispose() { this.dead = true; this.pano?.dispose(); this.soft?.forEach((t) => t.dispose()); this.mat.dispose(); this.quad.geometry.dispose() }
+  dispose() { this.dead = true; this.noiseTex.dispose(); this.pano?.dispose(); this.soft?.forEach((t) => t.dispose()); this.mat.dispose(); this.quad.geometry.dispose() }
 }

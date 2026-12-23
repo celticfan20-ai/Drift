@@ -16,6 +16,8 @@ import { setMusicSleep, stopMusicQuiet, startMusic, getMusicState } from '../../
 import { IconButton, NightButton, useIdle, Section, Readout } from '../../ui/Chrome.jsx'
 import { L, useUnits } from '../../lib/units.js'
 import { SceneLoading, useSceneLoaded } from '../../ui/SceneLoading.jsx'
+import { usePreview, PreviewBar, PreviewRow } from '../../ui/PreviewTime.jsx'
+import { MotionRow, MotionNote } from '../../ui/MotionRow.jsx'
 import { startLoop } from '../../lib/perf/power.js'
 import { createPinPlacer } from '../view/pinPlace.js'
 import { WorldViewer } from './WorldViewer.js'
@@ -26,6 +28,7 @@ import '../view/view.css'
 import './stand.css'
 
 const HAZY = { venus: 1, titan: 1 }
+const MOVES = { venus: 'The haze', titan: 'The haze', io: 'The plume', saturn: 'The cloud', uranus: 'The cloud', neptune: 'The cloud' } // what drifts; nothing does on the others
 const NAMES = { jupiter: 'Jupiter', earth: 'Earth', io: 'Io', europa: 'Europa', ganymede: 'Ganymede', callisto: 'Callisto', titan: 'Titan', triton: 'Triton' }
 const span = (ms) => { const h = ms / 3.6e6; return h < 1 ? `${Math.round(h * 60)} minutes` : h < 48 ? `${Math.round(h)} hours` : `${Math.round(h / 24)} days` }
 
@@ -47,7 +50,12 @@ function Stand({ world, info, site }) {
   const [tiltOn, setTiltOn] = useState(false)
   const [card, setCard] = useState(null)
   const [sleepOpen, setSleepOpen] = useState(false)
-  const idle = useIdle(4000, sheet === 'open' || !!card || sleepOpen || actions)
+  const pv = usePreview(world, site.lat, site.lon, (mark) => {
+    const t = clockNow(), v = viewerRef.current
+    setNow(t); v?.setTime(t)
+    if (v && !HAZY[world] && (mark === 'sunrise' || mark === 'sunset')) v.lookAt(v.sky.sun.az, 3)
+  })
+  const idle = useIdle(4000, pv.open || sheet === 'open' || !!card || sleepOpen || actions)
   const csite = useMemo(() => conditionsSite(site), [site])
   const hazy = !!HAZY[world]
   const pins = useMemo(() => (hazy ? [] : [['sun', 'Sun'], ...['earth', 'jupiter', 'io', 'europa', 'ganymede', 'callisto', 'titan', 'triton'].filter((id) => info.look.includes(id) && !pointIds(world).some((p) => p.id === id)).map((id) => [id, NAMES[id]]), ...pointIds(world).filter((p) => ['venus', 'earth', 'jupiter', 'saturn'].includes(p.id)).map((p) => [p.id, p.name])]), [world, info, hazy])
@@ -103,6 +111,7 @@ function Stand({ world, info, site }) {
     setActions(false); setSheet('closed')
   }
 
+  const shown = pv.on ? now : undefined // the cards follow the clock by themselves; in a preview they show its moment
   const sol = solarAt(world, site.lat, site.lon, now)
   const minute = Math.floor(now.getTime() / 600000)
   const ev = useMemo(() => sunEventsAt(world, site.lat, site.lon, new Date(minute * 600000)), [world, site, minute])
@@ -130,6 +139,8 @@ function Stand({ world, info, site }) {
       </TopBar>
 
       <Sheet open={actions} onClose={() => setActions(false)} title={site.name}>
+        <PreviewRow p={pv} onOpen={() => { setActions(false); setSheet('closed') }} />
+        {MOVES[world] && <MotionRow />}
         {targets.filter((t) => t.up).slice(0, 4).map((t) => <div className="m-row" key={t.id}><span><b>Look at {t.name.replace('The', 'the')}</b><small>{where(t)}</small></span><button className="seg-btn" onClick={() => goLook(t)}>Look</button></div>)}
         {!hazy && <div className="m-row"><span><b>What to look for</b><small>Labels on the Sun, planets and moons</small></span><button className="seg-btn" onClick={() => { setLabels(!labels); setActions(false) }}>{labels ? 'Hide' : 'Show'}</button></div>}
         <div className="m-row"><span><b>Tilt to look</b><small>Move the phone to look around</small></span><button className="seg-btn" onClick={async () => { const v = viewerRef.current; setActions(false); if (tiltOn) { v.disableTilt(); setTiltOn(false) } else setTiltOn(await v.enableTilt()) }}>{tiltOn ? 'Turn off' : 'Turn on'}</button></div>
@@ -148,19 +159,21 @@ function Stand({ world, info, site }) {
         </div>
       )}
 
-      <PeekSheet state={sheet === 'open' ? 'half' : 'peek'} setState={(s) => setSheet(s === 'peek' ? 'closed' : 'open')} label="Conditions" peek={<ConditionsStrip body={world} site={csite} className="st-cd" />}>
+      <PeekSheet state={sheet === 'open' ? 'half' : 'peek'} setState={(s) => setSheet(s === 'peek' ? 'closed' : 'open')} label="Conditions" peek={<><PreviewBar p={pv} /><ConditionsStrip body={world} site={csite} date={shown} className="st-cd" /></>}>
         {sheet === 'open' && (
           <div className="v-body">
             <Section title="Why it looks like this">
               <p className="v-note">3D reconstruction, not a photograph. {info.based}</p>
               <p>{L(info.about)}</p>
               {info.extra && <p>{L(info.extra)}</p>}
+              {info.lightning && <p><b>Lightning:</b> {L(info.lightning)}</p>}
+              {MOVES[world] && <MotionNote what={MOVES[world]} lightning={world === 'saturn'} />}
               <p className="v-small"><b>What is real:</b> {L(info.real)}</p>
               <p className="v-small"><b>What is invented:</b> {L(info.made)}</p>
             </Section>
-            <ConditionsCard body={world} site={csite} />
-            <Section title="Sky now">
-              <Readout label="Sun" tag="LIVE" sub={next.map(([n, d]) => `${n} in ${span(d - now)}`).join('  ·  ') || (ev.polar === 'day' ? 'It does not set here at this season.' : 'It does not rise here at this season.')}>
+            <ConditionsCard body={world} site={csite} date={shown} />
+            <Section title={pv.on ? 'Sky at the previewed time' : 'Sky now'}>
+              <Readout label="Sun" tag={pv.on ? 'COMPUTED' : 'LIVE'} sub={next.map(([n, d]) => `${n} in ${span(d - now)}`).join('  ·  ') || (ev.polar === 'day' ? 'It does not set here at this season.' : 'It does not rise here at this season.')}>
                 {sol.el > 0 ? `${Math.round(sol.el)}° above the horizon` : `${Math.round(-sol.el)}° below the horizon`}
               </Readout>
               <div className="v-list">{targets.map((t) => <button key={t.id} className="v-look" onClick={() => goLook(t)}><span className="v-look-title">{t.name}</span><span className="v-look-where t-mono">{where(t)}</span></button>)}</div>

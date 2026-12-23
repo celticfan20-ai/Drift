@@ -8,6 +8,7 @@ import { bgVert, bgFrag } from './skyShaders.js'
 import { MarsGround } from './mars/MarsGround.js'
 import { PhotoPano } from './mars/PhotoPano.js'
 import { startLoop, pixelCap } from '../../lib/perf/power.js'
+import { motionRate } from '../../lib/motion.js'
 import { probe } from '../../lib/perf/probe.js'
 
 const DEG = Math.PI / 180
@@ -139,7 +140,7 @@ export class SkyViewer {
       uReveal: { value: 0 }, uTime: { value: 0 }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uSunAlt: { value: 0 }, uSunSize: { value: 0.006 },
       uGal: { value: new THREE.Matrix3() }, uMW: { value: 0 },
       uOcc: { value: [new THREE.Vector4(0, 1, 0, 0), new THREE.Vector4(0, 1, 0, 0)] },
-      uSkyLUT: { value: null }, uLutSize: { value: new THREE.Vector2(96, 64) }, uSunColor: { value: new THREE.Vector3(1, 0.95, 0.88) },
+      uSkyLUT: { value: null }, uLutSize: { value: new THREE.Vector2(96, 64) }, uSunColor: { value: new THREE.Vector3(1, 0.95, 0.88) }, uVeil: { value: world ? 0 : 0.10 }, // how strongly drifting dust or haze mottles the sky
     }
     // baked sky table (half float so it can be filtered on any WebGL2 device); rebuilt when the Sun moves
     this.lutTex = new THREE.DataTexture(new Uint16Array(96 * 64 * 4), 96, 64, THREE.RGBAFormat, THREE.HalfFloatType)
@@ -549,11 +550,11 @@ export class SkyViewer {
 
   _loop(now) {
     if (!this._reported) { this._reported = true; const i = { pixelRatio: +this.pixelRatio.toFixed(2), canvas: `${this.canvas.width}x${this.canvas.height}` }; probe.tier({ why: 'start', ...i }); probe.info(i) }
-    const dt = Math.min(0.1, (now - this._last) / 1000)
+    const dt = Math.max(0, Math.min(0.1, (now - this._last) / 1000)) // after a stall a frame's own time can lie before the last one: never run backwards, it would throw the view far off
     this._last = now
     // motion (twinkle, drifting dust) runs slower as the sleep timer calms the scene
     const speed = 1 - 0.8 * this.calm
-    this.time += dt * speed
+    this.time += dt * speed * motionRate(dt)
     this.twTime += dt * speed
     this.starU.uTw.value = (this.reduced ? 0.18 : 1) * (1 - 0.7 * this.calm)
     this.starU.uTwTime.value = this.twTime

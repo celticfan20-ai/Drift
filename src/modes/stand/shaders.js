@@ -118,7 +118,7 @@ void main(){
     alb = mix(alb, crust * 0.85, lake);
     g = mix(g, tn(L1) * 1.2 + tn(L2).yx * 0.5, lake);
     // fresh cracks show red-hot rock beneath, in patches, slowly breathing
-    float hot = smoothstep(0.52, 0.80, vnoise(p * 0.055 + 11.0 + uTime * 0.004)) * lake;
+    float hot = smoothstep(0.52, 0.80, vnoise(p * 0.055 + 11.0 + uTime * 0.012)) * lake;
     float cr = (1.0 - smoothstep(0.0, 0.20, L1.a)) * (0.55 + 0.45 * vnoise(p * 1.7 + uTime * 0.05));
     glow = vec3(1.0, 0.20, 0.022) * hot * cr * (0.9 + 3.2 * uNight) + vec3(0.5, 0.07, 0.006) * hot * 0.10 * uNight;
   }
@@ -187,8 +187,8 @@ const body = /* glsl */ `
   if (uPlume.w > 0.0) {
     float pa = mod(atan(rd.x, rd.z) - uPlume.x + PI, 2.0 * PI) - PI, px = pa / uPlume.y, py = asin(clamp(rd.y, -1.0, 1.0)) / uPlume.z;
     if (abs(px) < 1.3 && py > -0.05 && py < 1.3) {
-      float th = atan(px, max(py, 0.0) + 0.02), rr = length(vec2(px, py)) * (1.0 + 0.10 * (fbm2(vec2(th * 3.0, uTime * 0.01)) - 0.45));
-      float jet = fbm2(vec2(th * 11.0 + 4.0, rr * 2.2 - uTime * 0.03)), tex = 0.35 + 1.3 * jet * jet * 1.6;   // streams of grains thrown up and falling back
+      float th = atan(px, max(py, 0.0) + 0.02), rr = length(vec2(px, py)) * (1.0 + 0.10 * (fbm2(vec2(th * 3.0, uTime * 0.05)) - 0.45));
+      float jet = fbm2(vec2(th * 11.0 + 4.0, rr * 2.2 - uTime * 0.16)), tex = 0.35 + 1.3 * jet * jet * 1.6;   // streams of grains thrown up and falling back
       float shell = exp(-pow((rr - 0.86) / 0.13, 2.0)), fill = 0.22 * smoothstep(1.0, 0.75, rr);
       float vent = exp(-rr * 4.5) * 1.1;
       sky += vec3(0.80, 0.88, 1.0) * uPlume.w * ((shell * (0.35 + 0.65 * smoothstep(0.0, 0.7, py)) + fill) * tex + vent) * smoothstep(1.28, 1.0, rr);

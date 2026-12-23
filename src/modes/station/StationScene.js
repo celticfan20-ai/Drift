@@ -11,10 +11,13 @@ import { CLOUDS, toLinear, cloudLight, nightAmount, sunAmount, MOON_SCALE } from
 import { quadVert, skyFrag, starVert, starFrag } from './skyShader.js'
 import { loadSkyPanoramas } from './skyPanorama.js'
 import { clampPitch, turnDrag } from './look.js'
+import { flowNoise } from './flow.js'
+import { Lightning } from './lightning.js'
+import { motionRate, getMotion } from '../../lib/motion.js'
 
 const D2R = Math.PI / 180
 const FOV = 64 // degrees, top to bottom
-const DRIFT = [0.045, 0.11] // degrees a second each cloud layer moves: the far deck, the nearer towers (much faster than real)
+const DRIFT = [0.13, 0.34] // degrees a second each cloud layer moves on Lively: the far deck, the nearer towers
 
 /**
  * The Station: ONE fixed point inside Jupiter's atmosphere. The camera never moves and never turns by itself; only a
@@ -41,7 +44,7 @@ export class StationScene {
       uDa: { value: null }, uDb: { value: null }, uTa: { value: null }, uTb: { value: null }, uDh: { value: null }, uTh: { value: null }, uHd: { value: 0 },
       uTurn: { value: new THREE.Vector2() }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunR: { value: 0.001 }, uSunK: { value: 1 }, uPx: { value: 0.001 }, uT: { value: 0 }, uNight: { value: 0 }, uDim: { value: 0 }, uSeed: { value: 0 }, uReveal: { value: 0 },
       uDirect: v3(), uAmbient: v3(), uDisc: v3(), uBrown: col('brown'), uOchre: col('ochre'), uTan_: col('tan'), uCream: col('cream'), uWhite: col('white'),
-      uMoonP: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, uMoonS: { value: [0, 1, 2, 3].map(() => new THREE.Vector3(0, 1, 0)) }, uFlash: { value: new THREE.Vector4() },
+      uMoonP: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, uMoonS: { value: [0, 1, 2, 3].map(() => new THREE.Vector3(0, 1, 0)) }, uFlash: { value: new THREE.Vector4() }, uNoise: { value: (this.noiseTex = flowNoise()) },
       uEqj2World: { value: new THREE.Matrix3() }, uDpr: { value: 1 }, uK: { value: 0 },
     }
     this.mat = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: quadVert, fragmentShader: skyFrag, uniforms: this.U, depthTest: false, depthWrite: false })
@@ -52,8 +55,8 @@ export class StationScene {
 
     this.fov = FOV
     this.frames = 0; this.t = 0; this.dimAmt = 0
-    this.flashes = []
-    this.nextFlash = performance.now() + (debug.flash === 0 ? 1e12 : 6000)
+    this.bolt = new Lightning({ onStrike: (p) => this.onThunder?.(p), gentle: !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches })
+    if (debug.flash === 0) this.bolt.next = 1e12
     this._updateSky(true)
     const h = this._home()
     this.look = { yaw: debug.yaw ?? h.yaw, pitch: clampPitch(debug.pitch ?? h.pitch) } // where the drag has put the view
@@ -73,7 +76,7 @@ export class StationScene {
   }
 
   // the clouds move slowly, so half rate is enough once nothing else is happening
-  _fps() { return Math.min(getFpsCap(), this.debug.fps ?? (this._calm ? 15 : 60)) }
+  _fps() { return Math.min(getFpsCap(), this.debug.fps ?? (this._calm ? 24 : 60)) }
 
   _buildStars() {
     const n = STARS.length, dir = new Float32Array(n * 3), mag = new Float32Array(n), col = new Float32Array(n * 3)
@@ -132,6 +135,9 @@ export class StationScene {
   }
   recenter() { const h = this._home(); this._turnTo(h.yaw, h.pitch) }
   faceSun() { const s = this.sky.sun; this._turnTo(s.az, s.el) }
+
+  /** The clock was moved (Preview time): show the new moment at once. */
+  showNow() { this._updateSky(true); this._activeAt = performance.now() }
 
   _updateSky(force) {
     const t = performance.now()
@@ -204,29 +210,12 @@ export class StationScene {
     return d ? this.project(d) : null
   }
 
-  // ---- lightning: a storm lights a cloud from inside, somewhere near or below the horizon, all round the sky ----
-  spawnFlash(az = this.view.yaw + (Math.random() - 0.5) * 220, el = -14 + Math.random() * 18, hold = false) {
-    const pulses = [], n = 2 + Math.floor(Math.random() * 3)
-    let t = 0
-    for (let i = 0; i < n; i++) { pulses.push([t, 0.06 + Math.random() * 0.12, i ? 0.4 + Math.random() * 0.6 : 1]); t += 0.08 + Math.random() * 0.16 }
-    this.flashes = [{ t0: performance.now(), pulses, hold, dir: new THREE.Vector3(Math.sin(az * D2R) * Math.cos(el * D2R), Math.sin(el * D2R), Math.cos(az * D2R) * Math.cos(el * D2R)) }]
-    this.onThunder?.({ strength: 0.9, dist: 60 + Math.random() * 240 })
-  }
+  // ---- lightning (lightning.js): a storm lights a cloud from inside ----
+  spawnFlash(az = this.view.yaw, el = -4, hold = false) { this.bolt.strike(performance.now() / 1000, { az, el, km: 20 }, hold) }
   _lightning(now, dt) {
-    const night = this.sky.sun.el < -3
-    if (now > this.nextFlash) { this.spawnFlash(); this.nextFlash = now + (night ? 1 : 2) * (8000 + Math.random() * 28000) }
-    let want = 0
-    const f = this.flashes[0]
-    if (f) {
-      const t = (now - f.t0) / 1000
-      if (f.hold) want = 1
-      else for (const [off, len, amp] of f.pulses) { const x = (t - off) / len; if (x >= 0 && x < 1) want = Math.max(want, amp * (1 - x)) }
-      this.U.uFlash.value.set(f.dir.x, f.dir.y, f.dir.z, 0)
-    }
-    // soft: quick to brighten, slow to fade
-    this._fl = (this._fl ?? 0) + (want - (this._fl ?? 0)) * (1 - Math.exp(-dt / (want > (this._fl ?? 0) ? 0.07 : 0.3)))
-    this.U.uFlash.value.w = this._fl < 0.005 ? 0 : this._fl * (0.4 + 0.5 * this.U.uNight.value)
-    this._flashing = this._fl >= 0.005
+    const h = this.fov / 2, w = this.bolt.update(now / 1000, dt, { night: this.U.uNight.value, real: getMotion() === 'real', look: { az: this.view.yaw, alt: this.view.pitch }, half: { x: Math.atan(this.U.uTan.value.x) / D2R, y: h }, calm: this.dimAmt })
+    this.U.uFlash.value.set(...this.bolt.dir, w)
+    this._flashing = w > 0
   }
 
   /** Debug / screenshots: run n frames synchronously (the loop is stopped with ?freeze). */
@@ -238,7 +227,7 @@ export class StationScene {
 
   _frame(t) {
     if (this.disposed) return
-    const t0 = performance.now(), dt = this._lastT ? Math.min(100, t - this._lastT) / 1000 : 0.033, U = this.U
+    const t0 = performance.now(), dt = this._lastT ? Math.max(0, Math.min(100, t - this._lastT)) / 1000 : 0.033, U = this.U
     this._lastT = t; this.frames++
     this._updateSky(false)
     this._camera(dt)
@@ -247,7 +236,7 @@ export class StationScene {
     const calm = t0 - (this._activeAt ?? 0) > 6000 && this.frames > 120
     if (calm !== this._calm) probe.idle(calm) // tell the perf lab this slowdown is on purpose
     this._calm = calm
-    this.t += dt * (this.debug.speed ?? 1) * (1 - 0.8 * this.dimAmt) // the sleep timer slows the clouds
+    this.t += dt * (this.debug.speed ?? 1) * motionRate(dt) * (1 - 0.8 * this.dimAmt) // the sleep timer slows the clouds
     U.uT.value = this.t
     U.uTurn.value.set((this.t * DRIFT[0] * D2R) % (2 * Math.PI), (this.t * DRIFT[1] * D2R) % (2 * Math.PI))
     U.uDim.value = this.dimAmt
@@ -272,7 +261,7 @@ export class StationScene {
     c.removeEventListener('pointerdown', this._pd); c.removeEventListener('pointermove', this._pm)
     c.removeEventListener('pointerup', this._pu); c.removeEventListener('pointercancel', this._pu)
     this.pano?.dispose()
-    for (const t of [...this.moonTex, this.skyTex, this.mat, this.starMat, this.quad.geometry, this.stars.geometry]) t.dispose()
+    for (const t of [...this.moonTex, this.noiseTex, this.skyTex, this.mat, this.starMat, this.quad.geometry, this.stars.geometry]) t.dispose()
     this.renderer.dispose()
     this.renderer.forceContextLoss() // iOS keeps only a few WebGL contexts: free this one now
   }

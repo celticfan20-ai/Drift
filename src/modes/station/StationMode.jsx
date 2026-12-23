@@ -18,6 +18,8 @@ import { MOONS } from '../../lib/astro/jovian.js'
 import { SceneLoading, useSceneLoaded } from '../../ui/SceneLoading.jsx'
 import './station.css'
 import { ConditionsCard, ConditionsStrip } from '../../ui/ConditionsCard.jsx'
+import { usePreview, PreviewBar, PreviewRow } from '../../ui/PreviewTime.jsx'
+import { MotionRow, MotionNote } from '../../ui/MotionRow.jsx'
 import { createPinPlacer } from '../view/pinPlace.js'
 import '../view/view.css'
 import '../view/jupiterView.css'
@@ -55,7 +57,9 @@ export default function StationMode({ siteId = DEFAULT_SITE }) {
   const [curious, setCurious] = useState(false)
   const [card, setCard] = useState(null)
   const [next, setNext] = useState(null)
-  const idle = useIdle(5000, sheet !== 'peek' || sleepOpen || curious || !!card)
+  const readSky = (s) => setInfo({ failed: s.failed, lst: s.sky.lst, el: s.sky.sun.el, az: s.sky.sun.az, cover: s.sky.sunCover, date: s.date })
+  const pv = usePreview('jupiter', site.lat, site.lonE, (mark) => { const s = sceneRef.current; if (!s) return; s.showNow(); readSky(s); if (mark === 'sunrise' || mark === 'sunset') s.faceSun() })
+  const idle = useIdle(5000, pv.open || sheet !== 'peek' || sleepOpen || curious || !!card)
   const sleep = useSleepTimer()
 
   const loaded = useSceneLoaded(() => !!sceneRef.current?.ready, siteId)
@@ -84,10 +88,7 @@ export default function StationMode({ siteId = DEFAULT_SITE }) {
     })
     sceneRef.current = s
     if (q.has('dbg')) window.__station = s
-    const iv = setInterval(() => {
-      const k = s.sky
-      setInfo({ failed: s.failed, lst: k.lst, el: k.sun.el, az: k.sun.az, cover: k.sunCover, date: s.date })
-    }, 1000)
+    const iv = setInterval(() => readSky(s), 1000)
     return () => { clearInterval(iv); s.dispose(); sceneRef.current = null; window.__station = undefined }
   }, [site, debug, q])
 
@@ -110,7 +111,7 @@ export default function StationMode({ siteId = DEFAULT_SITE }) {
     }
     timer = setTimeout(run, 800)
     return () => { dead = true; clearTimeout(timer) }
-  }, [site])
+  }, [site, pv.offset])
 
   const openSpot = (id) => { setCard(SPOTS[id]); setSheet('closed') }
   const faceSun = () => sceneRef.current?.faceSun()
@@ -136,6 +137,8 @@ export default function StationMode({ siteId = DEFAULT_SITE }) {
       </TopBar>
       {info && loaded && info.el < -3 && <p className="st-cap">Exposure-adapted — real night here is near-dark.</p>}
       <Sheet open={actions} onClose={() => setActions(false)} title="Station">
+        <PreviewRow p={pv} onOpen={() => { setActions(false); setSheet('closed') }} />
+        <MotionRow />
         <div className="m-row"><span><b>Things to look for</b><small>Tap labels on the Sun, moons, towers and sky</small></span><button className="seg-btn" onClick={() => { setCurious(!curious); setCard(null); setActions(false) }}>{curious ? 'Hide' : 'Show'}</button></div>
         <div className="m-row"><span><b>Sound</b><small>Wind and thunder</small></span><IconButton label={snd.on ? 'Sound off' : 'Sound on'} on={snd.on} onClick={snd.toggle}><IconSound off={!snd.on} /></IconButton></div>
         <div className="m-row"><span><b>Music</b></span><MusicButton /></div>
@@ -162,10 +165,10 @@ export default function StationMode({ siteId = DEFAULT_SITE }) {
       <SleepVeil fade={sleep.fade} done={sleep.done} onWake={sleep.cancel} />
 
       <PeekSheet state={sheet} setState={setSheetRaw} label="Conditions"
-        peek={<><ConditionsStrip body="jupiter" site={cdSite} className="st-cd" /><div className="v-time t-mono">{site.short} <span className="v-dot">·</span> {info ? `${lstLabel(info.lst)} local` : '…'} <span className="v-dot">·</span> {info ? lightWord(info.el) : ''}</div></>}>
+        peek={<><PreviewBar p={pv} /><ConditionsStrip body="jupiter" site={cdSite} date={pv.on ? d : undefined} className="st-cd" /><div className="v-time t-mono">{site.short} <span className="v-dot">·</span> {info ? `${lstLabel(info.lst)} local` : '…'} <span className="v-dot">·</span> {info ? lightWord(info.el) : ''}</div></>}>
         {sky && d && (
           <div className="v-body">
-            <ConditionsCard body="jupiter" site={cdSite} />
+            <ConditionsCard body="jupiter" site={cdSite} date={pv.on ? d : undefined} />
             <Section title="Here">
               <Readout label="Place" tag="TYPICAL" sub={L(site.blurb)}>{site.name} · {nf1.format(site.lat)}°N</Readout>
               <Readout label="Height" tag="ESTIMATED" sub="You hover a few kilometres above the ammonia cloud tops. Jupiter has no ground, so heights count up from where the pressure is 1 bar.">
@@ -206,8 +209,10 @@ export default function StationMode({ siteId = DEFAULT_SITE }) {
               <p>The clouds you see are ammonia ice, white where the crystals are fresh. The tan, ochre and brown of the belts are chemicals that sunlight makes in the upper air.</p>
               <p>Above the clouds there is only hydrogen and helium, about half as much gas as over your head on Earth. It scatters blue light most, so the sky away from the Sun is blue, and near a low Sun it turns orange-red. A thin haze of ammonia ice whitens the horizon.</p>
               <p>The Sun looks small, a tenth of a degree, because Jupiter is 5.2 times farther away, and its light is only 1/27 as strong. Your eyes would adjust, so it would feel like a bright day. Night is very nearly black: what you see then is lifted so the shapes show.</p>
+              <p><b>Lightning:</b> Jupiter has plenty, and Juno has watched it light the clouds from inside. Most of it flashes at high latitudes and little near the equator, where you are, so how often you see it here is a guess. You see a glow, not a bolt, because the strikes are buried in cloud.</p>
+              <MotionNote what="The cloud" lightning />
               <p className="v-small"><b>What is real:</b> the Sun&rsquo;s position and color, the time of day at this longitude, the moons&rsquo; and stars&rsquo; places, the moons&rsquo; phases, the cloud colors and the sky&rsquo;s scattering.</p>
-              <p className="v-small"><b>What is generated:</b> the cloud shapes. They are computed, all the way round, from what Juno and Galileo tell us about towers and decks; nobody has photographed this view. They drift much faster than real so you can see them move. The sky&rsquo;s brightness is raised so it is not near-navy, and the moons are drawn 4.5 times their true size.</p>
+              <p className="v-small"><b>What is generated:</b> the cloud shapes. They are computed, all the way round, from what Juno and Galileo tell us about towers and decks; nobody has photographed this view. The sky&rsquo;s brightness is raised so it is not near-navy, and the moons are drawn 4.5 times their true size.</p>
               <p className="v-small">Sources and confidence notes: docs/station/RESEARCH.md. Cloud and sky values come from Galileo probe, Juno and Cassini results.</p>
             </Section>
           </div>

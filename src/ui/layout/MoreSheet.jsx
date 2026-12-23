@@ -1,3 +1,4 @@
+import { MotionRow } from '../MotionRow.jsx'
 import { navigate } from '../../lib/router.js'
 import { IconChevron } from '../Icons.jsx'
 import { setNightPref, setNightStrength, useNight } from '../theme.jsx'
@@ -39,6 +40,7 @@ export default function MoreSheet({ open, onClose }) {
           {[['saver', 'Saver'], ['low', 'Low'], ['30', '30'], ['60', '60']].map(([k, l]) => <button key={k} className={power === k ? 'on' : ''} onClick={() => setPowerMode(k)}>{l}</button>)}
         </div>
       </div>
+      <MotionRow />
       <div className="m-row">
         <span><b>Units</b><small>{UNIT_LABELS[units]}</small></span>
         <div className="seg" role="group" aria-label="Units">
