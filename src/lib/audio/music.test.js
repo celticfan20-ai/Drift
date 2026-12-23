@@ -75,8 +75,8 @@ describe('moods', () => {
       for (const l of m.layers) { expect(INSTRUMENTS).toContain(l.inst); expect(l.hi).toBeLessThanOrEqual(96); expect(l.hi - l.lo).toBeGreaterThanOrEqual(12) }
     }
   })
-  it('all thirteen worlds differ: key, main instrument, noise and brightness', () => {
-    expect([...MOOD_IDS].sort()).toEqual(['earth', 'enceladus', 'europa', 'io', 'jupiter', 'mars', 'mercury', 'moon', 'neptune', 'saturn', 'titan', 'uranus', 'venus'])
+  it('all fourteen places differ: key, main instrument, noise and brightness', () => {
+    expect([...MOOD_IDS].sort()).toEqual(['earth', 'enceladus', 'europa', 'io', 'jupiter', 'mars', 'mercury', 'moon', 'neptune', 'pleiades', 'saturn', 'titan', 'uranus', 'venus'])
     for (const f of [(m) => mod12(m.root) + m.mode, (m) => m.layers[0].inst, (m) => m.cutoff, (m) => m.harm.join()]) expect(new Set(MOOD_IDS.map((id) => f(MOODS[id]))).size).toBe(MOOD_IDS.length)
     const M = MOODS
     expect(M.mercury.padLo).toBeGreaterThan(M.moon.padLo); expect(M.venus.root).toBe(Math.min(...MOOD_IDS.map((i) => M[i].root)))

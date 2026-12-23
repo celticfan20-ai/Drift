@@ -1,5 +1,12 @@
 # Progress
 
+## v0.21.0: Watch the Pleiades
+
+- Views Stay, Stand there (imagined world at HD 23514), My sky, and a Journey button. Maths in `src/lib/astro/pleiades.js`, scene in `src/modes/watch/scenes/pleiades*.js`.
+- Stars: `scripts/build-pleiades.py` from AT-HYG/HYG. The bright stars' depths are pulled to the cluster mean, because their raw distances are unreliable.
+- Dust: `scripts/build-pleiades-nebula.py`. Artistic, not a photo. `public/watch/pleiades/nebula.webp` can be swapped for a photo-based map in the same projection.
+- `Stage` option `layered`: stars are drawn at output size on a copy of the blended picture.
+
 ## 2026-12-23 — Streaming jets on Enceladus and a sharper Watch (v0.20.0)
 - Enceladus: clumps and grains climb from the cracks, slow down and fade, each jet at its own pace. The flow has its own clock, the same in Real and Relaxed; the info says it is sped up.
 - All Watch scenes: the picture is now 2.4x (2.5x after a calm stretch, 1.7x at the lowest), built up over several frames that each trace 1.3x (it was 1.6x drawn and shown, up to 2x). `engine/pace.js` decides the level: down after about a second of late frames, back up after 20 calm seconds, waiting longer after each climb that fails. A level change carries the picture over.

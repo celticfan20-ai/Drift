@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { navigate } from '../lib/router.js'
 import { now } from '../lib/astro/clock.js'
+import { lastLocation } from '../lib/astro/location.js'
 import { happening, until } from '../lib/astro/happening.js'
 import { loadTrack } from '../modes/watch/issData.js'
 import { IconArrow } from '../ui/Icons.jsx'
@@ -17,7 +18,7 @@ export default function Happening() {
   const [list, setList] = useState(null), [t, setT] = useState(now), iss = useRef(null)
   useEffect(() => {
     let live = true
-    const work = () => { if (!live) return; const d = now(); setT(d); setList(happening(d, iss.current || {})) }
+    const work = () => { if (!live) return; const d = now(); setT(d); setList(happening(d, { ...iss.current, here: lastLocation() })) }
     const first = setTimeout(work, 120)
     loadTrack(now().getTime()).then((r) => { iss.current = { track: r.track, estimate: r.source !== 'nasa' }; work() }).catch(() => { /* no track: no station line */ })
     let n = 0

@@ -28,6 +28,14 @@
 .w-tag.live { color: var(--live); } .w-tag.typical { color: var(--typical); } .w-tag.computed { color: var(--estimated); }
 .w-more { margin: var(--sp-3) 0 0; font-size: var(--fs-14); line-height: 1.5; color: var(--text-2); }
 
+/* names over a star field: they follow the picture, and the fixed ones hide with the controls */
+.w-names { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.w-name { position: absolute; left: 0; top: 0; font-size: var(--fs-12); color: var(--text-1); text-shadow: 0 0 6px #000, 0 0 2px #000; transition: opacity var(--dur-3) var(--ease); white-space: nowrap; }
+.w-name:not(.pick) { opacity: .72; margin-left: -2.4em; } .w-root.calm .w-name:not(.pick) { opacity: 0 !important; }
+.w-name.pick { width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; box-shadow: 0 0 0 1px rgba(255,255,255,.5); font-size: 0; }
+.w-trip { padding: 0 18px; }
+.w-h { margin: var(--sp-5) 0 var(--sp-2); font-size: var(--fs-16); font-weight: 500; }
+
 .wc { position: relative; display: block; overflow: hidden; text-align: left; border-radius: var(--r-3); background: var(--ink-raised); box-shadow: var(--shadow-1), inset 0 0 0 1px var(--hairline); }
 .wc img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 28%; }
 [aria-label='Watch'] { margin-bottom: var(--sp-4); }

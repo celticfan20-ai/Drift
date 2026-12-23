@@ -90,6 +90,15 @@ export const MOODS = {
     chordEvery: [38, 62], drone: 0.012, air: { f: 4200, q: 2, level: 0.006, every: 7, depth: 0.95 }, wet: 0.75, delaySend: 0.38, width: 0.9, gain: .8,
     layers: [{ inst: 'spark', lo: 79, hi: 96, gap: [4, 9], phrase: [4, 7], step: [0.13, 0.42], level: 0.045 }],
   },
+  pleiades: { // high, glittering, wide: single stars of sound over a far, open chord
+    name: 'the Pleiades', root: 54, mode: 'lydian', moves: warmMoves, shapes: ['add9', 'open', 'sus2'],
+    padLo: 57, padHi: 85, voices: 4, harm: [1, 0.12, 0.05, 0.02], padLevel: 0.12, cutoff: 2800, cutoffDepth: 0.35, breathe: [33, 0.3],
+    chordEvery: [45, 72], drone: 0.03, air: { f: 5200, q: 1.8, level: 0.004, every: 17, depth: 0.95 }, wet: 0.92, delaySend: 0.36, width: 0.95, gain: .55,
+    layers: [
+      { inst: 'star', lo: 78, hi: 96, gap: [5, 11], phrase: [3, 6], step: [0.5, 1.3], level: 0.045 },
+      { inst: 'glass', lo: 66, hi: 80, gap: [15, 30], phrase: [1, 2], step: [2.4, 4], level: 0.04 },
+    ],
+  },
 }
 export const MOOD_IDS = Object.keys(MOODS)
 

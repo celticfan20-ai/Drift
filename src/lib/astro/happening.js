@@ -3,6 +3,7 @@ import { sunEvents } from './site.js'
 import { nextShadow, nextEclipse, eventPath } from './moonshadows.js'
 import { moonSky } from './moonframe.js'
 import { nextStationSun } from './iss.js'
+import { wellPlaced } from './pleiades.js'
 
 const HOUR = 3600000
 /** Names for how much of Earth is lit, as seen from the Moon. */
@@ -13,9 +14,10 @@ export function earthPhase(date) {
 }
 /**
  * Events in time order, the ones under way first: { id, kind, title, note, start, end?, active, path, action }.
+ * here: { lat, lon } of the reader, for what is up in their own sky (left out without it).
  * track: the space station's orbit (optional; without it there is no station entry). hours: how far ahead Jupiter is searched.
  */
-export function happening(date, { track = null, estimate = false, hours = 24 } = {}) {
+export function happening(date, { track = null, estimate = false, hours = 24, here = null } = {}) {
   const out = [], ms = date.getTime()
   const sh = nextShadow(date, hours)
   if (sh) out.push({ id: 'shadow', kind: 'Jupiter', title: `${sh.name}’s shadow on Jupiter`, note: 'A moon’s shadow crosses the clouds', start: sh.start, end: sh.end, active: sh.active, path: eventPath(sh), action: 'Take me there' })
@@ -24,6 +26,10 @@ export function happening(date, { track = null, estimate = false, hours = 24 } =
   if (track) {
     const r = nextStationSun(track, date)
     if (r) out.push({ id: 'iss', kind: 'Space station', title: 'Sunrise from the space station', note: estimate ? 'Estimated from an older NASA track' : 'From NASA’s published track', start: r, estimate, active: false, path: '/watch/iss' })
+  }
+  if (here) {
+    const p = wellPlaced(date, here, hours)
+    if (p) out.push({ id: 'pleiades', kind: 'Your sky', title: here.isDefault ? 'The Pleiades, high over Long Island' : 'The Pleiades, high in your sky', note: 'Dark enough and well up', start: p.start, end: p.end, active: p.active, path: '/watch/pleiades?view=sky' })
   }
   for (const [id, name] of [['jezero', 'Jezero'], ['gale', 'Gale']]) {
     const s = sunEvents(id, date).sunset

@@ -6,7 +6,7 @@ import { DEFAULT_LOCATION } from '../astro/location.js'
 import { SITES } from '../astro/site.js'
 import { mainTime, MOODS } from './moods.js'
 
-const WATCH_WORLD = { iss: 'earth', saturn: 'saturn', moon: 'moon', jupiter: 'jupiter', enceladus: 'enceladus' }
+const WATCH_WORLD = { iss: 'earth', saturn: 'saturn', moon: 'moon', jupiter: 'jupiter', enceladus: 'enceladus', pleiades: 'pleiades' }
 const at = (world, s) => ({ world, lat: s.lat, lon: s.lon ?? s.lonEast })
 const EARTH = { world: 'earth', lat: DEFAULT_LOCATION.lat, lon: DEFAULT_LOCATION.lon }
 

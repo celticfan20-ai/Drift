@@ -34,6 +34,7 @@ export default function WatchScene({ scene: W }) {
         inst = api.current = new Scene(host.current, { clock: clock.current, params: new URLSearchParams(location.search) })
         const f = inst.frame.bind(inst); inst.frame = (dt, t) => { clock.current.tick(dt); f(dt, t) }
         inst.stage.onHold = () => setMoved(true)
+        inst.changed = () => { if (dead) return; const o = inst.readout(); setOut(o); if (o?.view) setView(o.view); if (!inst.stage.look.held) setMoved(false) }
         await inst.load()
         if (dead) return
         window.__scene = inst
@@ -64,7 +65,7 @@ export default function WatchScene({ scene: W }) {
   const pickEpoch = (e) => { if (e.id === epoch) return; setEpoch(e.id); clock.current.setEpoch(e.id, e.at); covered(() => api.current?.again?.()) }
   const recenter = () => { api.current?.stage.look.recenter(); setMoved(false) }
 
-  const real = speed === 'real'
+  const real = speed === 'real', trip = () => covered(() => api.current?.trip?.())
   const time = out?.date ? out.date.toLocaleTimeString([], { ...(Math.abs(out.date - now()) > 72e6 && { weekday: 'long' }), hour: 'numeric', minute: '2-digit' }) : ''
   return (
     <div className={`w-root ${hidden ? 'calm' : ''}`}>
@@ -72,9 +73,10 @@ export default function WatchScene({ scene: W }) {
       <SceneLoading name={W.world} loaded={loaded && !cover} failed={failed} />
       <div className="w-shade" aria-hidden="true" />
       <TopBar right={<IconButton label="About this view" onClick={() => setInfo(true)}><IconInfo /></IconButton>} />
-      {loaded && !failed && (out?.skipTo || out?.note) && (
+      {loaded && !failed && (out?.skipTo || out?.note || out?.card) && (
         <div className="w-note" role="status">
           {out.skipTo && <b>Skipping ahead to {out.skipTo.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</b>}
+          {out.card && <b>{out.card.name}</b>}{out.card && <span>{out.card.fact}</span>}
           {out.note && <span>{out.note}</span>}
         </div>
       )}
@@ -84,16 +86,16 @@ export default function WatchScene({ scene: W }) {
             {out?.light && <div className="t-eyebrow w-light">{out.light}</div>}
             <h1 className="w-title t-display">{out?.title || W.name}</h1>
             <p className="w-sub t-mono">{out?.line}</p>
-            <p className="w-speed">{real ? (out?.realNote || 'Real speed, right now.') : (out?.fastNote || `Time is sped up ${W.rate} times.`)}{W.clocked && time && epoch === 'now' ? ` Showing ${time}, your time.` : ''}</p>
+            <p className="w-speed">{out?.still ? out.still : real ? (out?.realNote || 'Real speed, right now.') : (out?.fastNote || `Time is sped up ${W.rate} times.`)}{W.clocked && time && epoch === 'now' ? ` Showing ${time}, your time.` : ''}</p>
           </div>
-          {W.views && <div className="w-row"><div className="seg w-seg" role="group" aria-label="What to see">{W.views.map((v) => <button key={v.id} className={view === v.id ? 'on' : ''} aria-pressed={view === v.id} onClick={() => pickView(v)}>{v.label}</button>)}</div></div>}
+          {W.views && <div className="w-row"><div className="seg w-seg" role="group" aria-label="What to see">{W.views.map((v) => <button key={v.id} className={!out?.flying && view === v.id ? 'on' : ''} aria-pressed={!out?.flying && view === v.id} onClick={() => pickView(v)}>{v.label}</button>)}</div></div>}
           {(W.epochs || W.again) && <div className="w-row">
             {W.epochs && <div className="seg w-seg" role="group" aria-label="Day">{W.epochs.map((e) => <button key={e.id} className={epoch === e.id ? 'on' : ''} aria-pressed={epoch === e.id} onClick={() => pickEpoch(e)}>{e.label}</button>)}</div>}
             <span className="w-gap" />
             {W.again && <button className="w-pill glass" onClick={() => covered(() => api.current?.again?.())}>{W.again}</button>}
           </div>}
           <div className="w-row">
-            <div className="seg w-seg" role="group" aria-label="Speed">{[['real', 'Real'], ['relaxed', 'Relaxed']].map(([k, l]) => <button key={k} className={speed === k ? 'on' : ''} aria-pressed={speed === k} onClick={() => pick(k)}>{l}</button>)}</div>
+            {W.trip ? <button className={`w-pill w-trip glass ${out?.flying ? 'on' : ''}`} aria-pressed={!!out?.flying} onClick={trip}>{out?.flying ? 'Stop' : W.trip}</button> : <div className="seg w-seg" role="group" aria-label="Speed">{[['real', 'Real'], ['relaxed', 'Relaxed']].map(([k, l]) => <button key={k} className={speed === k ? 'on' : ''} aria-pressed={speed === k} onClick={() => pick(k)}>{l}</button>)}</div>}
             <span className="w-gap" />
             {moved && <button className="w-pill glass" onClick={recenter}><IconRecenter /> Recenter</button>}
             {musicSupported() && <button className={`w-pill glass ${music ? 'on' : ''}`} aria-label={music ? `${musicLabel(mu)}. Turn it off` : 'Quiet music'} aria-pressed={music} onClick={() => toggleMusic(false)}><IconMusic off={!music} /> Music</button>}
@@ -104,6 +106,7 @@ export default function WatchScene({ scene: W }) {
       <Sheet open={info} onClose={() => setInfo(false)} title={W.name}>
         <MusicRow remember={false} />
         <dl className="w-about">{(out?.about || W.about).map(([k, t]) => <div key={k}><dt className={`w-tag ${k.split(' ')[0].toLowerCase()}`}>{k}</dt><dd>{t}</dd></div>)}</dl>
+        {W.stories && <><h3 className="w-h">Stories</h3><dl className="w-about">{W.stories.map(([k, t]) => <div key={k}><dt className="w-tag">{k}</dt><dd>{t}</dd></div>)}</dl></>}
         {out?.more && <p className="w-more">{out.more}</p>}
         {info && api.current?.stage?.sharpness && <Sharpness stage={api.current.stage} />}
         <p className="w-more">Space is silent. The music button plays calm music made by the app, which follows this world and the light in the picture: it is not a sound from space.</p>

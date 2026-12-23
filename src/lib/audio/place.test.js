@@ -15,7 +15,7 @@ const time = (path, date, view) => { const [p, q = ''] = path.split('?'); return
 const WANT = {
   '/': 'earth', '/worlds': 'earth', '/now': 'earth', '/weather': 'earth', '/watch': 'earth', '/style': 'earth', '/perf': 'earth',
   '/view/jupiter': 'jupiter', '/view/jezero': 'mars', '/view/gale': 'mars', '/station/jupiter': 'jupiter', '/station': 'jupiter', '/drift': 'jupiter', '/drift-lab': 'jupiter', '/globe': 'mars',
-  '/watch/iss': 'earth', '/watch/saturn': 'saturn', '/watch/moon': 'moon', '/watch/jupiter': 'jupiter', '/watch/enceladus': 'enceladus',
+  '/watch/iss': 'earth', '/watch/saturn': 'saturn', '/watch/moon': 'moon', '/watch/jupiter': 'jupiter', '/watch/enceladus': 'enceladus', '/watch/pleiades': 'pleiades',
   ...Object.fromEntries(STAND_WORLDS.map((w) => [`/stand/${w}`, w])), ...Object.fromEntries(WEATHER_WORLDS.map((w) => [`/weather/${w}`, w])), ...Object.fromEntries(WORLD_ORDER.map((w) => [`/globe/${w}`, w])),
 }
 

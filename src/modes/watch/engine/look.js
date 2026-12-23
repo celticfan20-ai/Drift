@@ -14,8 +14,10 @@ export class Look {
   get fov() { return this.baseFov / this.zoom }
   grab() { this.held = true; this.back = 0; this.vy = this.vp = 0 }
   drag(dx, dy, h) { const k = this.fov / h; this.dyaw -= dx * k; this.dpitch += dy * k; this.vy = -dx * k; this.vp = dy * k; this._limit() }
-  zoomBy(f) { this.held = true; this.zoom = clamp(this.zoom * f, 0.7, 4) }
+  zoomBy(f) { this.held = true; this.zoom = clamp(this.zoom * f, 0.7, this.maxZoom || 4) }
   recenter() { this.back = 1; this.held = false; this.dyaw = ((this.dyaw + 180) % 360 + 360) % 360 - 180 }
+  /** Straight to a new view, with nothing left of the old one. */
+  reset({ pitch = 0, fov = this.baseFov } = {}) { this.basePitch = pitch; this.baseFov = fov; this.held = false; this.zoom = 1; this.back = this.dyaw = this.dpitch = this.vy = this.vp = this.auto = 0 }
   _limit() { this.dpitch = clamp(this.dpitch, this.minPitch - this.basePitch - this.swayPitch, this.maxPitch - this.basePitch - this.swayPitch) }
   /** dt in seconds, never negative. `target` is the heading (deg) the scene would like to face. */
   update(dt, target = 0, fingerDown = false) {

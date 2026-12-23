@@ -62,6 +62,8 @@ void main(){
   o=vec4(dec(mix(c,g,n)),t);
 }`
 
+const COPY = 'precision highp float; in vec2 vUv; out vec4 o; uniform sampler2D tex; void main(){ o=vec4(texelFetch(tex,ivec2(gl_FragCoord.xy),0).rgb,1.); }'
+
 export const quadMaterial = (fragmentShader, uniforms, extra = {}) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader, uniforms, depthTest: false, depthWrite: false, ...extra })
 
 export class Stage {
@@ -77,6 +79,8 @@ export class Stage {
     this.pace = new Pace(isSaver() ? 'saver' : isLow() ? 'low' : 'full'); this._level()
     const px = Number(new URLSearchParams(location.search).get('px')); if (px) { this.scale = px; this.out = Number(new URLSearchParams(location.search).get('out')) || px; this.fixed = true } // ?px=0.3&out=0.6 for quick tests
     this.samples = opts.samples || 0; this.depth = !!opts.depth
+    this.layered = !!opts.layered // sharp things (stars) go on a copy of the blended picture: blend(), lay(), draw into .full, finish()
+    if (this.layered) this.mCopy = quadMaterial(COPY, { tex: { value: null } })
     const g = new THREE.BufferGeometry()
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3))
     g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array([0, 0, 2, 0, 0, 2]), 2))
@@ -111,6 +115,7 @@ export class Stage {
     // a new level carries the last picture over, so the change cannot be seen; a new shape starts afresh
     this.prev?.dispose(); this.prev = null; if (same && this.result) this.prev = this.result; else this.fresh = true
     this.hist?.forEach((m) => { if (m !== this.prev) m.dispose() }); this.hist = [0, 1].map(() => new THREE.WebGLRenderTarget(OW, OH, o)); this.result = null
+    this.full?.dispose(); this.full = this.layered ? new THREE.WebGLRenderTarget(OW, OH, o) : null
     this.mips = []
     for (let i = 0, x = OW >> 1, y = OH >> 1; i < LEVELS; i++) { x = Math.max(2, x >> 1); y = Math.max(2, y >> 1); this.mips.push(new THREE.WebGLRenderTarget(x, y, o)) }
   }
@@ -135,9 +140,12 @@ export class Stage {
     this.pass(this.mBlend, a); this.hist = [b, a]; this.lastView = view; this.fresh = false; this.result = a; this.prev?.dispose(); this.prev = null
   }
 
+  /** The blended picture copied to .full, so what is drawn on it leaves no trace in the next frame's blend. */
+  lay() { this.mCopy.uniforms.tex.value = this.result.texture; this.pass(this.mCopy, this.full) }
+
   finish() {
     const { mDown: d, mUp: u, mFinal: f, mips } = this
-    const pic = this.result || this.hdr; let src = pic
+    const pic = this.full || this.result || this.hdr; let src = pic
     mips.forEach((m, i) => { d.uniforms.tex.value = src.texture; d.uniforms.px.value.set(1 / src.width, 1 / src.height); d.uniforms.first.value = i ? 0 : 1; this.pass(d, m); src = m })
     for (let i = LEVELS - 1; i > 0; i--) { u.uniforms.tex.value = mips[i].texture; u.uniforms.px.value.set(1 / mips[i].width, 1 / mips[i].height); u.uniforms.k.value = 0.9; this.pass(u, mips[i - 1]) }
     const v = f.uniforms
@@ -180,7 +188,7 @@ export class Stage {
       } else L.drag(dx, dy, this.h)
       this.finger = true
     }
-    const up = (e) => { if (!P.delete(e.pointerId)) return; gap = 0; if (!P.size) { this.finger = false; if (this.moved < 6 && e.type === 'pointerup') this.onTap?.() } }
+    const up = (e) => { if (!P.delete(e.pointerId)) return; gap = 0; if (!P.size) { this.finger = false; if (this.moved < 6 && e.type === 'pointerup') this.onTap?.(e) } }
     const wheel = (e) => { e.preventDefault(); L.zoomBy(Math.exp(-e.deltaY * 0.0012)); this.onHold?.(true) }
     el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('wheel', wheel, { passive: false })
   }
@@ -189,7 +197,7 @@ export class Stage {
     if (this.dead) return
     this.dead = true; this.stopLoop?.(); this._ro.disconnect()
     this.owned.forEach((x) => x.dispose?.()); this.owned.clear()
-    this.hdr?.dispose(); this.mips?.forEach((m) => m.dispose()); this.prev?.dispose(); this.hist?.forEach((m) => m.dispose()); [this.mBlend, this.mDown, this.mUp, this.mFinal].forEach((m) => m.dispose()); this.tri.geometry.dispose()
+    this.hdr?.dispose(); this.mips?.forEach((m) => m.dispose()); this.prev?.dispose(); this.full?.dispose(); this.mCopy?.dispose(); this.hist?.forEach((m) => m.dispose()); [this.mBlend, this.mDown, this.mUp, this.mFinal].forEach((m) => m.dispose()); this.tri.geometry.dispose()
     this.renderer.dispose(); this.renderer.forceContextLoss(); this.renderer.domElement.remove()
   }
 }

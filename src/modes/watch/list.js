@@ -59,5 +59,27 @@ export const WATCH = [
       ['Artistic', 'The flow in the jets is sped up so you can see it, by the same amount in Real and Relaxed: the real spray would take minutes to climb this far. Also each jet’s shape and clumps, ridges too small for the map, and the camera’s path. The dark ground and Saturn’s night side are brightened.'],
     ],
   },
+  {
+    id: 'pleiades', name: 'The Pleiades', world: 'the Pleiades', card: 'Blue stars in a drifting cloud of dust, 440 light years away.', rate: 5,
+    views: [{ id: 'stay', label: 'Stay' }, { id: 'stand', label: 'Stand there' }, { id: 'sky', label: 'My sky' }], trip: 'Journey',
+    load: () => import('./scenes/pleiades.js'),
+    credit: 'Stars: Gaia, Hipparcos and Tycho-2 (ESA), through the AT-HYG and HYG catalogues, CC BY-SA 4.0. Milky Way: NASA Deep Star Maps.',
+    about: [
+      ['Age', 'About 100 to 130 million years. When these stars lit up, dinosaurs walked on Earth.'],
+      ['Distance', 'About 440 light years. The light you see tonight left around the time of Galileo’s youth.'],
+      ['Measured', 'Every star: its direction, brightness and colour, and for most its distance from Gaia. Move the camera and they shift as they really would. From here our own Sun is far too faint to see by eye.'],
+      ['Uncertain', 'How deep each bright star sits. They are too bright for Gaia, whose raw figures scatter them over 120 light years, though the group is known to be small. So we place them near its middle, unsure by about 8 light years each. From HD 23514 that could move a star by 6 to 25 degrees: the pattern in “Stand there” is a likely one, not a certain one.'],
+      ['Artistic', 'The dust. It is a real cloud the stars happen to be passing through, blue because it reflects their light, and brightest near Merope. Its wisps, its depth and the slow change of light are drawn by us. It is also brightened, as in long photographs: by eye, even from close by, it would be a faint grey glow.'],
+      ['Imagined', 'The world in “Stand there”. HD 23514 and its heavy ring of warm dust are real, and suggest young planets have collided there, but none has been found. In sunlight you would have to shade your eyes to see the stars; here both are shown at once.'],
+      ['Computed', '“My sky”: the stars, Moon and planets where they stand for your place and time. If it is daytime it shows tonight. Hills are made up, and there are no clouds or town lights. Your location stays on this phone.'],
+      ['Impossible', '“Journey”. It covers 440 light years in under two minutes, more than 100 million times the speed of light.'],
+    ],
+    stories: [
+      ['Greece', 'Seven sisters, daughters of Atlas and Pleione. Orion chased them, and Zeus set them in the sky, where he still follows. Atlas and Pleione are among the seven brightest stars, so two of the sisters are hard to see.'],
+      ['Sweden', 'Sjustjärnorna, “the seven stars”, also Sjustjärnan.'],
+      ['The Norse', 'Often called “Freyja’s hens” today. We found no old source for that: it turns up in modern books, while hens and chicks are common across Europe. What the old texts do have is sjaustirni, “seven-star”, and in the Icelandic sagas simply “the Star”, used to tell the time on winter nights.'],
+      ['Subaru', 'The Japanese name for the Pleiades, also understood as “to unite”. The car maker was formed in 1953 from five companies: its badge shows one large star for the whole and five small ones for them.'],
+    ],
+  },
 ]
 export const watchScene = (id) => WATCH.find((s) => s.id === id) || null
