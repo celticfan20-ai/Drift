@@ -116,8 +116,8 @@ export class Stage {
     const m = this.mBlend.uniforms, o = this.lastView || view, [a, b] = this.hist
     m.tex.value = this.hdr.texture; m.old.value = b.texture; m.px.value.set(1 / this.W, 1 / this.H); m.keep.value = this.fresh ? 0 : Math.min(this.keep, 1 - 1 / (this.age = this.fresh ? 1 : (this.age || 1) + 1))
     if (this.fresh) this.age = 1
-    m.rN.value.set(...view.r); m.uN.value.set(...view.u); m.fN.value.set(...view.f); m.pN.value.set(...view.p); m.tanN.value.set(...view.tan)
-    m.rO.value.set(...o.r); m.uO.value.set(...o.u); m.fO.value.set(...o.f); m.pO.value.set(...o.p); m.tanO.value.set(...o.tan)
+    m.rN.value.set(...view.r); m.uN.value.set(...view.u); m.fN.value.set(...view.f); m.pN.value.set(view.p[0] - o.p[0], view.p[1] - o.p[1], view.p[2] - o.p[2]); m.tanN.value.set(...view.tan)
+    m.rO.value.set(...o.r); m.uO.value.set(...o.u); m.fO.value.set(...o.f); m.pO.value.set(0, 0, 0); m.tanO.value.set(...o.tan)
     this.pass(this.mBlend, a); this.hist = [b, a]; this.lastView = view; this.fresh = false; this.result = a
   }
 

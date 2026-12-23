@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-23 — Watch, stage 2: Saturn ring ride (v0.13.0)
+- `/watch/saturn`: one continuous path from 15,000 km over the sunlit rings, down between single blocks of ice in the A ring, out on the dark side and back up through the C ring (`scenes/saturn.js`, `scenes/saturnShader.js`).
+- Ring colours, gaps and ringlets are Cassini's natural-colour scan PIA11142, placed by known gap radii; band colours are PIA11141 (`scripts/build-saturn.py`). Opacity uses typical Cassini values.
+- Computed: Sun height over the rings (south side lit now, about 9 degrees), both shadows, reflected and transmitted light. Below 6 km everything is typical, not observed, and the panel says so.
+- Not drawn: moons. Not checked: a real iPhone.
+
 ## 2026-12-23 — Watch, stage 1: Earth from the space station (v0.12.0)
 - New Watch section on Home, `/watch` (all scenes) and `/watch/iss`. Shared engine in `src/modes/watch/engine/`: HDR picture, glow, several frames averaged for smooth edges, a camera that drifts by itself until you drag, Recenter, picture size that adapts to the phone.
 - Station position from NASA's published trajectory (`api/iss.js`, cached at the edge), else the copy the phone kept, else `public/data/iss-track.json` (refresh with `node scripts/update-iss-track.mjs`). The equator crossing matches the one NASA prints in the file (tested). Past the end of the file the orbit is integrated and labelled an estimate.

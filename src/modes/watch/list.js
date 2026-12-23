@@ -11,5 +11,16 @@ export const WATCH = [
       ['Not live', 'Clouds are a real NASA satellite picture, but not today’s. Lightning is invented, placed inside big clouds in warm latitudes. The aurora is drawn where one usually sits, around the magnetic pole. None of the three shows today’s weather.'],
     ],
   },
+  {
+    id: 'saturn', name: 'Saturn ring ride', world: 'Saturn', card: 'Down through the rings, from bands to single blocks of ice.', rate: 5,
+    load: () => import('./scenes/saturn.js'),
+    credit: 'Ring and cloud colours: Cassini, NASA/JPL/Space Science Institute (PIA11142, PIA11141).',
+    about: [
+      ['Computed', 'Where the Sun stands over the rings today, Saturn’s shadow on them, their shadow on Saturn, and which side is lit. How bright each part is follows how much light it passes or sends back.'],
+      ['Measured', 'Ring colours, gaps and ringlets from Cassini’s natural-colour scan, about 6 km per dot, placed by their true distance from Saturn. How opaque each ring is uses typical Cassini values.'],
+      ['Typical', 'Everything finer than 6 km: clumps, streaks and blocks. Radio and star measurements say the blocks run from about a centimetre to ten metres and trail in slanted clumps. Nobody has photographed a single one.'],
+      ['Artistic', 'The path. No spacecraft could glide like this. The dark side is shown brighter, as a longer exposure would. Saturn’s small cloud detail is invented over its real colours. Moons are not drawn.'],
+    ],
+  },
 ]
 export const watchScene = (id) => WATCH.find((s) => s.id === id) || null
