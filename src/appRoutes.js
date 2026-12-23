@@ -3,6 +3,7 @@
 //   page  text screen (quick look)     scene  has a canvas (frame rate, black screen, cleanup, sound)
 //   full  too slow for Quick, Full test only     skip  never tested (the tester itself)
 import { STAND_WORLDS, WEATHER_WORLDS } from './ui/layout/routes.js'
+import { WATCH } from './modes/watch/list.js'
 import { WORLD_ORDER } from './modes/globe/worlds.js'
 
 const cap = (s) => s[0].toUpperCase() + s.slice(1)
@@ -19,6 +20,8 @@ export const APP_ROUTES = [
   { id: 'globe', match: /^\/globe(\/[\w-]+)?$/, test: 'scene', samples: () => WORLD_ORDER.map((w) => ({ path: `/globe/${w}`, name: `Globe: ${cap(w)}` })) },
   { id: 'stand', match: /^\/stand\/[\w-]+$/, test: 'scene', samples: () => STAND_WORLDS.map((w) => ({ path: `/stand/${w}`, name: `Stand on ${cap(w)}` })) },
   { id: 'station', match: /^\/station(\/[\w-]+)?$/, test: 'scene', heavy: true, samples: one('/station/jupiter', 'Station') },
+  { id: 'watchList', match: /^\/watch$/, test: 'page', samples: one('/watch', 'Watch') },
+  { id: 'watch', match: /^\/watch\/[\w-]+$/, test: 'scene', samples: () => WATCH.map((w) => ({ path: `/watch/${w.id}`, name: `Watch: ${w.name}` })) },
   { id: 'drift', match: /^\/drift$/, test: 'scene', heavy: true, samples: one('/drift?autostart&station=1', 'Drift float') },
   { id: 'driftLab', match: /^\/drift-lab$/, test: 'full', samples: one('/drift-lab?sun=30', 'Drift lab') },
   { id: 'style', match: /^\/style$/, test: 'page', samples: one('/style', 'Style page') },

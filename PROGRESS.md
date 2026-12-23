@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-23 — Watch, stage 1: Earth from the space station (v0.12.0)
+- New Watch section on Home, `/watch` (all scenes) and `/watch/iss`. Shared engine in `src/modes/watch/engine/`: HDR picture, glow, several frames averaged for smooth edges, a camera that drifts by itself until you drag, Recenter, picture size that adapts to the phone.
+- Station position from NASA's published trajectory (`api/iss.js`, cached at the edge), else the copy the phone kept, else `public/data/iss-track.json` (refresh with `node scripts/update-iss-track.mjs`). The equator crossing matches the one NASA prints in the file (tested). Past the end of the file the orbit is integrated and labelled an estimate.
+- Ground: NASA Blue Marble (December and July) and Black Marble 2016 as tiles; only the ones in view are in memory. Built by `scripts/build-earth-tiles.py`. Place names: Natural Earth (`scripts/build-place-grid.py`).
+- Computed: atmosphere, sunrise and sunset colours, sea glint, Moon phase. Not live, and labelled: clouds, lightning, aurora.
+- Not checked: a real iPhone.
+
 ## 2026-12-23 — Sound rebuilt, one soundscape per world (v0.10.0)
 - `src/audio/worlds.js` holds each world as numbers, `scapes.js` turns them into sound, `engine.js` plays them. All synthesized. What is measured, modeled or artistic: `docs/SOUND_SCIENCE.md`.
 - Every Stand here scene, Mars and the Station has Sound on/off and a volume slider in its menu, and says in its info panel what you hear and why. Airless worlds have an optional suit hum, remembered separately.

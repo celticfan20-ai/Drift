@@ -1,0 +1,41 @@
+/* Watch: a full-bleed picture with a caption and one row of controls that get out of the way. */
+.w-root { position: fixed; left: 0; right: 0; top: 0; height: var(--app-h); overflow: hidden; background: #000; color: var(--text-1); user-select: none; -webkit-user-select: none; }
+.w-host { position: absolute; inset: 0; }
+.w-canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.w-shade { position: absolute; left: 0; right: 0; bottom: 0; height: 46%; pointer-events: none; background: linear-gradient(180deg, transparent, rgba(3,4,8,.30) 45%, rgba(3,4,8,.74)); transition: opacity var(--dur-3) var(--ease); }
+.w-foot { position: absolute; z-index: 4; left: max(var(--gutter), var(--safe-left)); right: max(var(--gutter), var(--safe-right)); bottom: calc(var(--safe-bottom) + var(--sp-4)); pointer-events: none; transition: opacity var(--dur-3) var(--ease), visibility 0s; }
+.w-foot button, .w-foot .seg { pointer-events: auto; }
+.w-root .tb { transition: opacity var(--dur-3) var(--ease), visibility 0s; }
+.w-root .scene-loading { z-index: 3; }
+.w-root.calm .w-foot, .w-root.calm .tb, .w-root.calm .w-shade { opacity: 0; }
+.w-root.calm .w-foot, .w-root.calm .tb { visibility: hidden; transition: opacity var(--dur-3) var(--ease), visibility 0s var(--dur-3); }
+.w-light { color: var(--text-1); opacity: .82; }
+.w-title { margin: 2px 0 0; font-size: 2.1rem; line-height: 1.08; letter-spacing: -.01em; text-wrap: balance; text-shadow: 0 1px 16px rgba(0,0,0,.6); }
+.w-sub { margin: var(--sp-2) 0 0; font-size: var(--fs-12); color: var(--text-1); opacity: .86; min-height: 1.4em; }
+.w-speed { margin: var(--sp-1) 0 0; font-size: var(--fs-14); line-height: 1.4; color: var(--text-1); opacity: .86; text-wrap: pretty; }
+.w-row { display: flex; align-items: center; gap: var(--sp-2); margin-top: var(--sp-4); }
+.w-gap { flex: 1; }
+.w-seg { background: var(--glass); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); }
+.w-seg button { padding: 0 16px; font-size: var(--fs-14); color: var(--text-1); }
+.w-pill { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px 0 12px; border-radius: 22px; font-size: var(--fs-14); color: var(--text-1); }
+.w-pill.on { color: var(--brand); }
+.w-credit { margin: var(--sp-3) 0 0; font-size: 11px; line-height: 1.4; color: var(--text-1); opacity: .66; }
+.w-about { margin: 0; } .w-about > div { padding: var(--sp-3) 0; border-top: 1px solid var(--hairline); }
+.w-about dt { font-family: var(--font-mono); font-size: var(--fs-12); color: var(--text-1); } .w-about dd { margin: var(--sp-1) 0 0; font-size: var(--fs-14); line-height: 1.5; color: var(--text-2); }
+.w-tag.live { color: var(--live); } .w-tag.typical { color: var(--typical); } .w-tag.computed { color: var(--estimated); }
+.w-more { margin: var(--sp-3) 0 0; font-size: var(--fs-14); line-height: 1.5; color: var(--text-2); }
+
+.wc { position: relative; display: block; overflow: hidden; text-align: left; border-radius: var(--r-3); background: var(--ink-raised); box-shadow: var(--shadow-1), inset 0 0 0 1px var(--hairline); }
+.wc img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 28%; }
+[aria-label='Watch'] { margin-bottom: var(--sp-4); }
+.wc-shade { position: absolute; inset: 0; background: linear-gradient(180deg, transparent 35%, rgba(5,6,10,.88)); }
+.wc-text { position: absolute; left: var(--sp-4); right: var(--sp-4); bottom: var(--sp-4); display: grid; gap: 4px; }
+.wc-name { font-size: 1.45rem; line-height: 1.12; } .wc-line { font-size: var(--fs-12); line-height: 1.4; color: var(--text-1); opacity: .84; }
+.wc-strip { display: flex; gap: var(--sp-3); overflow-x: auto; scroll-snap-type: x proximity; margin: 0 calc(-1 * var(--gutter)); padding: 0 var(--gutter); scrollbar-width: none; }
+.wc-strip::-webkit-scrollbar { display: none; }
+.wc-strip .wc { flex: 0 0 min(74%, 290px); height: 230px; scroll-snap-align: center; }
+.wc-strip .wc:only-child { flex-basis: 100%; }
+.wc-col { display: grid; gap: var(--sp-4); } .wc-col .wc { height: 250px; }
+.wc-head { display: flex; align-items: center; justify-content: space-between; margin: var(--sp-5) 0 var(--sp-3); }
+.wc-head h2 { margin: 0; font-size: var(--fs-28); line-height: 1.15; font-weight: 400; }
+.wc-all { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap); color: var(--text-2); font-size: var(--fs-14); } .wc-all svg { width: 18px; height: 18px; }

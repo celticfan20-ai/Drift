@@ -17,7 +17,8 @@ export function NightButton() {
 }
 
 // True while the user has touched/moved within `ms`; any pointer activity brings it back.
-export function useIdle(ms = 4000, hold = false) {
+// onRelease: letting go counts too, so what you see after a long drag stays a moment.
+export function useIdle(ms = 4000, hold = false, onRelease = false) {
   const [idle, setIdle] = useState(false)
   const timer = useRef()
   useEffect(() => {
@@ -28,9 +29,10 @@ export function useIdle(ms = 4000, hold = false) {
     }
     wake()
     window.addEventListener('pointerdown', wake, { passive: true })
+    if (onRelease) window.addEventListener('pointerup', wake, { passive: true })
     window.addEventListener('keydown', wake)
-    return () => { window.removeEventListener('pointerdown', wake); window.removeEventListener('keydown', wake); clearTimeout(timer.current) }
-  }, [ms])
+    return () => { window.removeEventListener('pointerdown', wake); window.removeEventListener('pointerup', wake); window.removeEventListener('keydown', wake); clearTimeout(timer.current) }
+  }, [ms, onRelease])
   return idle && !hold
 }
 

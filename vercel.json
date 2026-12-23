@@ -7,7 +7,7 @@
   ],
   "headers": [
     {
-      "source": "/((?!assets/|home/|places/|lab/|globe/|station/sky/|panoramas/).*)",
+      "source": "/((?!assets/|home/|places/|lab/|globe/|station/sky/|panoramas/|watch/(?:earth|cards|saturn|moon|jupiter|enceladus|milkyway)).*)",
       "headers": [
         {
           "key": "Cache-Control",

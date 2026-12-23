@@ -7,6 +7,8 @@ import { MusicHint } from './MusicButton.jsx'
 
 // Lives once in the app shell. It owns no sound itself: it keeps the shared music engine in step with
 // the route (mood), the page visibility, and the browser's "needs a tap" rule.
+// a Watch scene has its own very quiet pad: the app's music waits outside
+const watching = () => /^\/watch\/./.test(window.location.pathname)
 export default function MusicHost() {
   const path = usePath()
   const s = useMusicState()
@@ -21,13 +23,13 @@ export default function MusicHost() {
     let shown = false
     const down = () => {
       const st = getMusicState()
-      if (shown || st.playing || st.pref !== null) return
+      if (shown || st.playing || st.pref !== null || watching()) return
       shown = true
       setHint(true)
       hintTimer = setTimeout(() => setHint(false), 7000)
     }
     // browsers need a real tap: a remembered "on" starts (with the 6 s fade-in) on the first one
-    const up = () => { const st = getMusicState(); if (st.pref === 'on' && !st.playing) startMusic(true) }
+    const up = () => { if (watching()) return; const st = getMusicState(); if (st.pref === 'on' && !st.playing) startMusic(true) }
     window.addEventListener('pointerdown', down, { passive: true })
     window.addEventListener('pointerup', up, { passive: true })
     return () => { window.removeEventListener('pointerdown', down); window.removeEventListener('pointerup', up); clearTimeout(hintTimer) }

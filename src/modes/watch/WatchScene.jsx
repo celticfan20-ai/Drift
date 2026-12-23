@@ -1,0 +1,92 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import TopBar from '../../ui/layout/TopBar.jsx'
+import { Sheet } from '../../ui/layout/Sheet.jsx'
+import { IconButton, useIdle } from '../../ui/Chrome.jsx'
+import { IconInfo, IconMusic, IconRecenter } from '../../ui/Icons.jsx'
+import { SceneLoading } from '../../ui/SceneLoading.jsx'
+import { SoundEngine } from '../../audio/engine.js'
+import { stopMusicQuiet } from '../../lib/audio/musicStore.js'
+import { WatchClock } from './clock.js'
+import { makePad } from './pad.js'
+import './watch.css'
+
+const SPEED = 'drift.watch.speed'
+const read = (k) => { try { return localStorage.getItem(k) } catch { return null } }
+const write = (k, v) => { try { localStorage.setItem(k, v) } catch { /* private mode */ } }
+
+/** One Watch scene, full screen. Everything on top of the picture hides after a few seconds; a tap brings it back. */
+export default function WatchScene({ scene: W }) {
+  const host = useRef(null), api = useRef(null), clock = useRef(null), pad = useRef(null)
+  const [speed, setSpeed] = useState(() => (new URLSearchParams(location.search).get('speed') || read(SPEED)) === 'real' ? 'real' : 'relaxed')
+  const [loaded, setLoaded] = useState(false), [failed, setFailed] = useState(false), [cover, setCover] = useState(false)
+  const [info, setInfo] = useState(false), [moved, setMoved] = useState(false), [music, setMusic] = useState(false), [out, setOut] = useState(null)
+  const idle = useIdle(4500, info || !loaded || failed, true), hidden = idle
+  clock.current ||= new WatchClock(speed === 'real' ? 1 : W.rate)
+
+  useEffect(() => {
+    let dead = false, inst = null, timer = 0, last = performance.now()
+    stopMusicQuiet() // only the scene's own quiet pad may play here
+    ;(async () => {
+      try {
+        const { default: Scene } = await W.load()
+        if (dead) return
+        inst = api.current = new Scene(host.current, { clock: clock.current, params: new URLSearchParams(location.search) })
+        const f = inst.frame.bind(inst); inst.frame = (dt, t) => { clock.current.tick(dt); f(dt, t) }
+        inst.stage.onHold = () => setMoved(true)
+        await inst.load()
+        if (dead) return
+        window.__scene = inst
+        setOut(inst.readout()); setLoaded(true)
+        timer = setInterval(() => { if (!document.hidden) setOut(inst.readout()) }, 500)
+      } catch (e) { if (!dead) { console.error('watch', e); setFailed(true) } }
+    })()
+    return () => { dead = true; clearInterval(timer); void last; if (window.__scene === inst) window.__scene = null; try { inst?.dispose() } finally { api.current = null } }
+  }, [W])
+  useEffect(() => () => { pad.current?.dispose(); pad.current = null }, [])
+
+  const pick = useCallback(async (s) => {
+    setSpeed(s); write(SPEED, s)
+    const jump = clock.current.setRate(s === 'real' ? 1 : W.rate)
+    if (Math.abs(jump) > 5000 && api.current?.jump) { setCover(true); await api.current.jump(); setCover(false); setOut(api.current?.readout() ?? null) }
+  }, [W])
+  const recenter = () => { api.current?.stage.look.recenter(); setMoved(false) }
+  const togglePad = async () => {
+    pad.current ||= makePad()
+    if (music) { pad.current.stop(1.2); setMusic(false) } else setMusic(await pad.current.play('pad'))
+  }
+
+  const real = speed === 'real'
+  const time = out?.date ? out.date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : ''
+  return (
+    <div className={`w-root ${hidden ? 'calm' : ''}`}>
+      <div className="w-host" ref={host} aria-label={W.name} role="img" />
+      <SceneLoading name={W.world} loaded={loaded && !cover} failed={failed} />
+      <div className="w-shade" aria-hidden="true" />
+      <TopBar right={<IconButton label="About this view" onClick={() => setInfo(true)}><IconInfo /></IconButton>} />
+      {loaded && !failed && (
+        <div className="w-foot">
+          <div className="w-text" aria-live="off">
+            {out?.light && <div className="t-eyebrow w-light">{out.light}</div>}
+            <h1 className="w-title t-display">{out?.title || W.name}</h1>
+            <p className="w-sub t-mono">{out?.line}</p>
+            <p className="w-speed">{real ? (out?.realNote || 'Real speed, right now.') : (out?.fastNote || `Time is sped up ${W.rate} times.`)}{W.clocked && time ? ` Showing ${time}, your time.` : ''}</p>
+          </div>
+          <div className="w-row">
+            <div className="seg w-seg" role="group" aria-label="Speed">{[['real', 'Real'], ['relaxed', 'Relaxed']].map(([k, l]) => <button key={k} className={speed === k ? 'on' : ''} aria-pressed={speed === k} onClick={() => pick(k)}>{l}</button>)}</div>
+            <span className="w-gap" />
+            {moved && <button className="w-pill glass" onClick={recenter}><IconRecenter /> Recenter</button>}
+            {SoundEngine.supported() && <button className={`w-pill glass ${music ? 'on' : ''}`} aria-label={music ? 'Music off' : 'Quiet music'} aria-pressed={music} onClick={togglePad}><IconMusic off={!music} /> Music</button>}
+          </div>
+          <p className="w-credit">{W.credit}</p>
+        </div>
+      )}
+      <Sheet open={info} onClose={() => setInfo(false)} title={W.name}>
+        <dl className="w-about">{(out?.about || W.about).map(([k, t]) => <div key={k}><dt className={`w-tag ${k.split(' ')[0].toLowerCase()}`}>{k}</dt><dd>{t}</dd></div>)}</dl>
+        {out?.more && <p className="w-more">{out.more}</p>}
+        <p className="w-more">Space is silent. The music button plays a very quiet chord made by the app: it is music, not a sound from space.</p>
+        <p className="w-more">Drag to look around, pinch to zoom. The view stays where you leave it until you tap Recenter.</p>
+        <p className="w-more">{W.credit}</p>
+      </Sheet>
+    </div>
+  )
+}

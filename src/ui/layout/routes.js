@@ -25,7 +25,7 @@ export const STAND_WORLDS = ['moon', 'mercury', 'venus', 'titan', 'io', 'europa'
 export const standPath = (world, site) => (world === 'mars' ? `/view/${site || 'jezero'}` : world === 'jupiter' ? '/station/jupiter' : STAND_WORLDS.includes(world) ? `/stand/${world}` : null)
 
 /** Immersive scenes: no dock, a single top bar. */
-export const isImmersive = (p) => /^\/(station|view|stand|globe|drift)(\/|$)/.test(normPath(p)) || normPath(p) === '/drift-lab'
+export const isImmersive = (p) => /^\/(station|view|stand|globe|drift)(\/|$)|^\/watch\/./.test(normPath(p)) || normPath(p) === '/drift-lab'
 /** Screens that show the dock (the four tabs, and each world's Weather page). */
 export const hasDock = (p) => DOCK_TABS.some((t) => t.path === normPath(p)) || !!weatherRoute(p)?.world
 export const activeTab = (p) => DOCK_TABS.find((t) => t.path === normPath(p))?.id ?? (weatherRoute(p)?.world ? 'weather' : null)

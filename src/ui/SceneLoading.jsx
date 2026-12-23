@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { watchScene } from '../modes/watch/list.js'
 
 const cap = (s) => s[0].toUpperCase() + s.slice(1)
 /** The world a scene path opens, by name, or null when the page is not a scene. */
@@ -7,6 +8,7 @@ export function sceneName(path) {
   if (mode === 'stand' || mode === 'globe') return cap(id || 'mars')
   if (mode === 'station' || mode === 'drift') return 'Jupiter'
   if (mode === 'view') return id === 'jupiter' ? 'Jupiter' : 'Mars'
+  if (mode === 'watch' && id) return watchScene(id)?.world ?? null
   return null
 }
 export const loadingText = (path) => { const n = sceneName(path); return n ? `Loading ${n}…` : 'Loading…' }
