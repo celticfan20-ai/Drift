@@ -1,150 +1,120 @@
-import { Ambience } from '../modes/drift/audio/ambience.js'
-import { noiseBuffer, makePanner, gustBurst, smoothstep } from './synth.js'
+import { noiseBuffer, gustBurst, makePanner, audioDirFromAzAlt } from './synth.js'
+import { SOUND_WORLDS, windSound, thunderDelay, titanRainSeason } from './worlds.js'
+import { now as clockNow } from '../lib/astro/clock.js'
 
-// Named soundscapes. Each is { start(engine, out), update(state), fire(event, args), dispose() }.
-// Everything is synthesised; no sample files.
+// Turns a world's numbers (worlds.js) into sound. Everything is made here from noise; there are no sound files.
+// The one scape: { start(engine, out), update(state), fire(event, args), dispose() }.
+//   beds -> wander -> ceiling (what the air lets through) -> level -> engine
+// Slow random drift moves every level and pitch, and the noise loops have different lengths, so nothing repeats audibly.
 
-// ---------------------------------------------------------------------------------------------
-// Mars. Mars's air is ~1 % as dense as Earth's, so wind is felt more than heard: a low, soft
-// rumble. By day the Sun heats the ground and the wind rises (more, and stronger, gusts);
-// after dark it settles, and a faint tonal drone comes up under it.
-// ---------------------------------------------------------------------------------------------
+const rnd = (a, b) => a + Math.random() * (b - a)
 
-/** Pure mapping from the Sun's altitude to the soundscape's levels (tested). */
-export function marsSoundState(sunAlt) {
-  const day = smoothstep(-8, 24, sunAlt)
-  const night = 1 - smoothstep(-14, 0, sunAlt)
-  return {
-    day, night,
-    bed: 0.09 + 0.36 * day, // low rumble level
-    lowpassHz: 150 + 520 * day, // brighter, more hissy by day
-    hiss: 0.028 * day * day, // very quiet airy layer, day only
-    drone: 0.05 * night * night, // faint tonal drone at night
-    gustEverySec: 15 - 8 * day, // gusts come more often by day...
-    gustLevel: 0.12 + 0.3 * day, // ...and harder
-  }
-}
+export class WorldScape {
+  constructor(world) { this.world = world; this.spec = SOUND_WORLDS[world]; this.timers = new Set(); this.nodes = [] }
 
-class MarsScape {
   start(engine, out) {
-    const ctx = (this.ctx = engine.ctx)
-    this.engine = engine
-    this.out = ctx.createGain()
-    this.out.gain.value = 1
-    this.out.connect(out)
-    this.noise = noiseBuffer(ctx, 10, 'brown', 2)
-    this.pink = noiseBuffer(ctx, 7, 'pink', 1)
-    // low bed: stereo brown noise through a low-pass whose cutoff slowly wanders
-    const bed = ctx.createBufferSource(); bed.buffer = this.noise; bed.loop = true
-    this.bedLP = ctx.createBiquadFilter(); this.bedLP.type = 'lowpass'; this.bedLP.frequency.value = 220; this.bedLP.Q.value = 0.6
-    this.bedGain = ctx.createGain(); this.bedGain.gain.value = 0
-    const swirl = ctx.createOscillator(); swirl.frequency.value = 0.037
-    const swirlG = ctx.createGain(); swirlG.gain.value = 70
-    swirl.connect(swirlG).connect(this.bedLP.frequency)
-    const swell = ctx.createOscillator(); swell.frequency.value = 0.023
-    const swellG = ctx.createGain(); swellG.gain.value = 0.2
-    const breath = ctx.createGain(); breath.gain.value = 1 // multiplier stage: 0.8..1.2, so the bed breathes and never goes negative
-    swell.connect(swellG).connect(breath.gain)
-    bed.connect(this.bedLP).connect(this.bedGain).connect(breath).connect(this.out)
-    // airy hiss (daytime)
-    const hs = ctx.createBufferSource(); hs.buffer = this.pink; hs.loop = true
-    const hbp = ctx.createBiquadFilter(); hbp.type = 'bandpass'; hbp.frequency.value = 900; hbp.Q.value = 0.5
-    this.hissGain = ctx.createGain(); this.hissGain.gain.value = 0
-    const hl = ctx.createOscillator(); hl.frequency.value = 0.051
-    const hlg = ctx.createGain(); hlg.gain.value = 260
-    hl.connect(hlg).connect(hbp.frequency)
-    hs.connect(hbp).connect(this.hissGain).connect(this.out)
-    // night drone: a quiet open chord with slow beating between detuned pairs
-    this.droneGain = ctx.createGain(); this.droneGain.gain.value = 0
-    const dlp = ctx.createBiquadFilter(); dlp.type = 'lowpass'; dlp.frequency.value = 420; dlp.Q.value = 0.4
-    const fil = ctx.createOscillator(); fil.frequency.value = 0.017
-    const filG = ctx.createGain(); filG.gain.value = 110
-    fil.connect(filG).connect(dlp.frequency)
-    dlp.connect(this.droneGain).connect(this.out)
-    const voices = []
-    ;[[55, 1], [82.41, 0.6], [110, 0.5], [164.81, 0.28], [246.94, 0.1]].forEach(([f, g]) => {
-      ;[-0.4, 0.4].forEach((det) => {
-        const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f + det * (f / 55)
-        const og = ctx.createGain(); og.gain.value = g * 0.5
-        const lfo = ctx.createOscillator(); lfo.frequency.value = 0.02 + Math.random() * 0.05
-        const lg = ctx.createGain(); lg.gain.value = g * 0.18
-        lfo.connect(lg).connect(og.gain)
-        o.connect(og).connect(dlp)
-        o.start(); lfo.start(); voices.push(o, lfo)
-      })
+    const ctx = (this.ctx = engine.ctx), S = this.spec
+    this.out = ctx.createGain(); this.out.gain.value = S.level
+    // the air: high pitches fade out. Two gentle filters in a row, no resonance
+    const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 38; hp.Q.value = 0.5 // below this a phone speaker only rattles
+    this.air = hp
+    const lp = [0, 1].map(() => { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = S.ceiling ?? 1200; f.Q.value = 0.5; return f })
+    hp.connect(lp[0]).connect(lp[1]).connect(this.out).connect(out)
+    this.noise = { brown: noiseBuffer(ctx, 11.3, 'brown', 2), pink: noiseBuffer(ctx, 7.9, 'pink', 2) }
+    this.beds = S.beds.map(([color, type, hz, q, level, follow], i) => {
+      const src = ctx.createBufferSource(); src.buffer = this.noise[color]; src.loop = true; src.playbackRate.value = 1 - i * 0.061
+      const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = hz; f.Q.value = q
+      const g = ctx.createGain(); g.gain.value = level * (follow ? 0.3 : 1)
+      src.connect(f).connect(g).connect(hp); src.start(0, Math.random() * 6); this.nodes.push(src)
+      return { f, g, hz, level, follow }
     })
-    ;[bed, hs, swirl, swell, hl, fil].forEach((n) => n.start())
-    this.nodes = [bed, hs, swirl, swell, hl, fil, ...voices]
-    this.state = marsSoundState(30)
-    this.update({ sunAlt: 30 })
-    this._gust()
+    for (const [hz, level] of S.hum ?? []) {
+      const o = ctx.createOscillator(); o.frequency.value = hz; const g = ctx.createGain(); g.gain.value = level
+      o.connect(g).connect(hp); o.start(); this.nodes.push(o)
+    }
+    if (S.thunder) { this.room = ctx.createConvolver(); this.room.buffer = roomTail(ctx, 4); const g = ctx.createGain(); g.gain.value = 0.8; this.room.connect(g).connect(hp) }
+    this.w = windSound(S, S.windRef)
+    this._wander(0.5)
+    this._every(() => rnd(3, 6), () => this._wander(rnd(2.5, 5)))
+    if (S.gust) this._every(() => this.w.every * rnd(0.6, 1.5), () => this._gust())
+    if (S.grains) this._every(() => rnd(0.08, 1.5) / Math.max(0.15, this.w.grains), () => { if (Math.random() < this.w.grains) this._grain() })
+    if (S.drips) { this._every(() => rnd(14, 55), () => this._drip()); this._every(() => rnd(500, 1500), () => { if (titanRainSeason(clockNow())) this._shower() }) }
   }
 
-  update({ sunAlt } = {}) {
-    if (!this.ctx || sunAlt == null) return
-    const s = (this.state = marsSoundState(sunAlt))
-    const t = this.ctx.currentTime
-    // slow glides (several seconds): dusk plays out smoothly instead of switching
-    this.bedGain.gain.setTargetAtTime(s.bed, t, 4)
-    this.bedLP.frequency.setTargetAtTime(s.lowpassHz, t, 4)
-    this.hissGain.gain.setTargetAtTime(s.hiss, t, 4)
-    this.droneGain.gain.setTargetAtTime(s.drone, t, 6)
+  /** Runs f again and again at random intervals. Nothing is queued while the sound is paused, or it would all play at once on return. */
+  _every(wait, f) {
+    let id
+    const next = () => { id = setTimeout(() => { this.timers.delete(id); if (!this.ctx) return; if (this.ctx.state === 'running') f(); next() }, wait() * 1000); this.timers.add(id) }
+    next()
   }
 
-  // a gust arrives from a world direction (so turning your head moves it), mostly from the west
+  _wander(tau) {
+    const t = this.ctx.currentTime, k = this.spec.wander, W = this.w
+    for (const b of this.beds) {
+      b.g.gain.setTargetAtTime(b.level * (b.follow ? W.gain : 1) * (1 + rnd(-k, k)), t, tau)
+      b.f.frequency.setTargetAtTime(b.hz * (b.follow ? W.pitch : 1) * (1 + rnd(-k, k) * 0.6), t, tau)
+    }
+  }
+
+  update({ windMs } = {}) { if (this.ctx && Number.isFinite(windMs)) { this.w = windSound(this.spec, windMs); this._wander(3) } }
+
   _gust() {
-    clearTimeout(this.timer)
-    const wait = this.state.gustEverySec * (0.6 + Math.random() * 0.8)
-    this.timer = setTimeout(() => {
-      if (!this.ctx) return
-      const s = this.state
-      const az = 270 + (Math.random() * 2 - 1) * 70
-      gustBurst(this.ctx, this.out, this.noise, {
-        az, alt: 3, level: s.gustLevel * (0.6 + Math.random() * 0.6), freq: 200 + 260 * s.day + Math.random() * 120,
-        q: 0.7, attack: 2 + Math.random() * 2, release: 3.5 + Math.random() * 3, drift: 20 + Math.random() * 40,
-      })
-      this._gust()
-    }, wait * 1000)
+    const G = this.spec.gust
+    gustBurst(this.ctx, this.air, this.noise.brown, { az: 270 + rnd(-80, 80), alt: 3, level: G.level * this.w.gust * rnd(0.55, 1.1), freq: G.hz * this.w.pitch * rnd(0.85, 1.2), q: G.q, attack: G.attack * rnd(0.8, 1.4), release: G.release * rnd(0.8, 1.4), drift: rnd(20, 60) })
+  }
+
+  /** A short, soft sound from one direction. */
+  _blip({ hz, hzTo = hz, q, level, len, attack = 0.004, az = rnd(0, 360), alt = -20, noise = true, at = 0 }) {
+    const ctx = this.ctx, t = ctx.currentTime + 0.02 + at, g = ctx.createGain(), pan = makePanner(ctx, audioDirFromAzAlt(az, alt, 2), { rolloff: 0.05 })
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(level, t + attack); g.gain.setTargetAtTime(0, t + attack, len / 4)
+    let src
+    if (noise) { src = ctx.createBufferSource(); src.buffer = this.noise.pink; const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = hz; f.Q.value = q; src.connect(f).connect(g); src.start(t, Math.random() * 6) }
+    else { src = ctx.createOscillator(); src.frequency.setValueAtTime(hz, t); src.frequency.exponentialRampToValueAtTime(hzTo, t + len); src.connect(g); src.start(t) }
+    src.stop(t + attack + len * 1.6)
+    g.connect(pan).connect(this.air)
+    src.onended = () => { pan.disconnect(); g.disconnect() }
+  }
+  _grain() { this._blip({ hz: rnd(700, 1500), q: 2.5, level: rnd(0.03, 0.16), len: rnd(0.012, 0.04) }) }
+  _drip(k = 1, at = 0) { const hz = rnd(210, 420); this._blip({ noise: false, hz, hzTo: hz * rnd(1.25, 1.6), level: rnd(0.025, 0.06) * k, len: rnd(0.10, 0.2), attack: 0.012, at }); this._blip({ hz: 420, q: 0.8, level: 0.05 * k, len: 0.07, attack: 0.008, at }) }
+  _shower() { const n = 70, len = 40; for (let i = 0; i < n; i++) this._drip(0.7 * Math.sin((Math.PI * (i + 1)) / (n + 1)), (i / n) * len + rnd(0, 0.9)) }
+
+  /** Thunder from where the flash was, after the time sound takes to cross the distance in this world's air. */
+  fire(event, { az = 0, el = 0, km = 8 } = {}) {
+    if (event !== 'thunder' || !this.spec.thunder || !this.ctx || this.ctx.state !== 'running') return
+    const ctx = this.ctx, t0 = ctx.currentTime + thunderDelay(this.world, km), near = Math.min(1, 6 / km), peak = 0.75 * this.spec.thunder * near
+    const src = ctx.createBufferSource(); src.buffer = this.noise.brown; src.loop = true; src.playbackRate.value = rnd(0.8, 1)
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.4
+    lp.frequency.setValueAtTime(160 + 330 * near, t0); lp.frequency.setTargetAtTime(105, t0 + 0.6, 1.8)
+    const g = ctx.createGain(); g.gain.setValueAtTime(0, t0)
+    let t = t0 + rnd(0.25, 0.5); g.gain.linearRampToValueAtTime(peak * rnd(0.6, 1), t) // it swells rather than cracks
+    for (let i = 0, n = 3 + Math.floor(Math.random() * 3); i < n; i++) { // then rolls, each softer than the last
+      const fall = 0.82 ** (i + 1)
+      t += rnd(0.35, 0.8); g.gain.linearRampToValueAtTime(peak * fall * rnd(0.25, 0.5), t)
+      t += rnd(0.25, 0.7); g.gain.linearRampToValueAtTime(peak * fall * rnd(0.6, 1), t)
+    }
+    g.gain.setTargetAtTime(0, t, 1.3)
+    const pan = makePanner(ctx, audioDirFromAzAlt(az, el, 3), { rolloff: 0.05 })
+    src.connect(lp).connect(g); g.connect(pan).connect(this.air); g.connect(this.room)
+    src.start(t0, Math.random() * 6); src.stop(t + 8)
+    src.onended = () => { pan.disconnect(); g.disconnect() }
+    this.lastThunder = t0
   }
 
   dispose() {
-    clearTimeout(this.timer)
-    for (const n of this.nodes || []) { try { n.stop() } catch { /* already stopped */ } }
+    for (const id of this.timers) clearTimeout(id)
+    this.timers.clear()
+    for (const n of this.nodes) { try { n.stop() } catch { /* already stopped */ } }
+    this.nodes = []
+    try { this.out?.disconnect() } catch { /* already gone */ }
     this.ctx = null
   }
 }
 
-// ---------------------------------------------------------------------------------------------
-// Jupiter: the existing Drift ambience (deep drone, wind, distant thunder through a big room),
-// hosted in the shared engine, with panned gusts added and thunder arriving from where the
-// flash is.
-// ---------------------------------------------------------------------------------------------
-class JupiterScape {
-  start(engine, out) {
-    const ctx = (this.ctx = engine.ctx)
-    this.amb = new Ambience({ ctx, out, makePanner: (pos) => makePanner(ctx, pos, { rolloff: 0.1 }) })
-    this.amb.start()
-    this.noise = noiseBuffer(ctx, 8, 'brown', 1)
-    this.out = out
-    this._gust()
-  }
-
-  update({ depth } = {}) { if (depth != null) this.amb?.setDepth(depth) }
-
-  fire(event, args = {}) {
-    if (event === 'thunder') this.amb?.thunder(args)
-  }
-
-  _gust() {
-    clearTimeout(this.timer)
-    this.timer = setTimeout(() => {
-      if (!this.ctx) return
-      gustBurst(this.ctx, this.out, this.noise, { az: Math.random() * 360, alt: 0, level: 0.1 + Math.random() * 0.1, freq: 320 + Math.random() * 160, attack: 2.4, release: 4.5, drift: 50 })
-      this._gust()
-    }, (9 + Math.random() * 9) * 1000)
-  }
-
-  dispose() { clearTimeout(this.timer); try { this.amb?.dispose?.() } catch { /* never block leaving the scene */ } this.ctx = null }
+/** The fading echo of a wide space. */
+function roomTail(ctx, seconds) {
+  const len = Math.floor(ctx.sampleRate * seconds), buf = ctx.createBuffer(2, len, ctx.sampleRate)
+  for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); let l = 0; for (let i = 0; i < len; i++) { l += 0.25 * (Math.random() * 2 - 1 - l); d[i] = l * (1 - i / len) ** 2.6 } }
+  return buf
 }
 
-export const SCAPES = { mars: () => new MarsScape(), jupiter: () => new JupiterScape() }
+export const SCAPES = Object.fromEntries(Object.keys(SOUND_WORLDS).map((w) => [w, () => new WorldScape(w)]))

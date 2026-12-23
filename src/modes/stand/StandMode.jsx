@@ -17,6 +17,9 @@ import { IconButton, NightButton, useIdle, Section, Readout } from '../../ui/Chr
 import { L, useUnits } from '../../lib/units.js'
 import { SceneLoading, useSceneLoaded } from '../../ui/SceneLoading.jsx'
 import { usePreview, PreviewBar, PreviewRow } from '../../ui/PreviewTime.jsx'
+import { useSound } from '../../audio/useSound.jsx'
+import { listenerFromLook } from '../../audio/synth.js'
+import { SoundRow, SoundNote } from '../../ui/SoundRow.jsx'
 import { MotionRow, MotionNote } from '../../ui/MotionRow.jsx'
 import { startLoop } from '../../lib/perf/power.js'
 import { createPinPlacer } from '../view/pinPlace.js'
@@ -63,15 +66,19 @@ function Stand({ world, info, site }) {
   // the sleep timer dims the scene and fades the music
   const sleep = useSleepTimer()
   useEffect(() => { viewerRef.current?.setCalm(sleep.fade); setMusicSleep(sleep.fade); return () => setMusicSleep(0) }, [sleep.fade])
+  const getListener = useCallback(() => { const l = viewerRef.current?.getLook(); return l ? listenerFromLook(l.az, l.alt) : null }, [])
+  const snd = useSound({ scape: world, getListener, sleepGain: 1 - sleep.fade })
+  const sndRef = useRef(snd); sndRef.current = snd
   const slept = useRef(false)
   useEffect(() => {
-    if (sleep.done) { slept.current = true; stopMusicQuiet() } else if (slept.current) { slept.current = false; if (getMusicState().pref === 'on') startMusic(false) }
+    if (sleep.done) { slept.current = true; stopMusicQuiet(); sndRef.current.stopQuiet() } else if (slept.current) { slept.current = false; if (getMusicState().pref === 'on') startMusic(false) }
   }, [sleep.done])
 
   useEffect(() => {
     const v = new (info.giant ? GasViewer : WorldViewer)(canvasRef.current, site, world)
     viewerRef.current = v
     v.setTime(clockNow())
+    v.onStrike = (p) => sndRef.current.fire('thunder', p)
     v.onTap = (x, y) => { const o = v.pick(x, y); setCard(o ? describeHere(o, clockNow()) : null) }
     // the open worlds under a black sky open toward a low Sun, where the shadows are long
     const s = v.sky.sun
@@ -144,6 +151,7 @@ function Stand({ world, info, site }) {
         {targets.filter((t) => t.up).slice(0, 4).map((t) => <div className="m-row" key={t.id}><span><b>Look at {t.name.replace('The', 'the')}</b><small>{where(t)}</small></span><button className="seg-btn" onClick={() => goLook(t)}>Look</button></div>)}
         {!hazy && <div className="m-row"><span><b>What to look for</b><small>Labels on the Sun, planets and moons</small></span><button className="seg-btn" onClick={() => { setLabels(!labels); setActions(false) }}>{labels ? 'Hide' : 'Show'}</button></div>}
         <div className="m-row"><span><b>Tilt to look</b><small>Move the phone to look around</small></span><button className="seg-btn" onClick={async () => { const v = viewerRef.current; setActions(false); if (tiltOn) { v.disableTilt(); setTiltOn(false) } else setTiltOn(await v.enableTilt()) }}>{tiltOn ? 'Turn off' : 'Turn on'}</button></div>
+        <SoundRow snd={snd} world={world} />
         <div className="m-row"><span><b>Music</b></span><MusicButton /></div>
         <div className="m-row"><span><b>Sleep timer</b></span><SleepButton on={sleep.active} onClick={() => { setActions(false); setSleepOpen(true) }} /></div>
         <div className="m-row"><span><b>Night mode</b></span><NightButton /></div>
@@ -167,6 +175,7 @@ function Stand({ world, info, site }) {
               <p>{L(info.about)}</p>
               {info.extra && <p>{L(info.extra)}</p>}
               {info.lightning && <p><b>Lightning:</b> {L(info.lightning)}</p>}
+              <SoundNote world={world} />
               {MOVES[world] && <MotionNote what={MOVES[world]} lightning={world === 'saturn'} />}
               <p className="v-small"><b>What is real:</b> {L(info.real)}</p>
               <p className="v-small"><b>What is invented:</b> {L(info.made)}</p>

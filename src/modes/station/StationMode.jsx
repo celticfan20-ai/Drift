@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { navigate } from '../../lib/router.js'
-import { IconMore, IconRecenter, IconSound } from '../../ui/Icons.jsx'
+import { IconMore, IconRecenter } from '../../ui/Icons.jsx'
 import TopBar from '../../ui/layout/TopBar.jsx'
 import { Sheet, PeekSheet } from '../../ui/layout/Sheet.jsx'
 import { IconButton, NightButton, useIdle, Section, Readout } from '../../ui/Chrome.jsx'
 import { MusicButton } from '../../ui/MusicButton.jsx'
 import { useSleepTimer, SleepVeil, SleepButton, SleepSheet } from '../../audio/sleep.jsx'
 import { listenerFromLook } from '../../audio/synth.js'
-import { useSound, SoundHint } from '../../audio/useSound.jsx'
+import { useSound } from '../../audio/useSound.jsx'
+import { SoundRow, SoundNote } from '../../ui/SoundRow.jsx'
 import { setMusicSleep, stopMusicQuiet } from '../../lib/audio/musicStore.js'
 import { StationScene } from './StationScene.js'
 import { STATION_SITES, DEFAULT_SITE } from './sites.js'
@@ -63,9 +64,8 @@ export default function StationMode({ siteId = DEFAULT_SITE }) {
   const sleep = useSleepTimer()
 
   const loaded = useSceneLoaded(() => !!sceneRef.current?.ready, siteId)
-  const soundState = useMemo(() => ({ depth: 0 }), [])
   const getListener = useCallback(() => { const l = sceneRef.current?.getLook(); return l ? listenerFromLook(l.az, l.alt) : null }, [])
-  const snd = useSound({ scape: 'jupiter', state: soundState, getListener, sleepGain: 1 - sleep.fade })
+  const snd = useSound({ scape: 'jupiter', getListener, sleepGain: 1 - sleep.fade })
   const fireRef = useRef(snd.fire)
   fireRef.current = snd.fire
   useEffect(() => { setMusicSleep(sleep.fade); return () => setMusicSleep(0) }, [sleep.fade])
@@ -140,7 +140,7 @@ export default function StationMode({ siteId = DEFAULT_SITE }) {
         <PreviewRow p={pv} onOpen={() => { setActions(false); setSheet('closed') }} />
         <MotionRow />
         <div className="m-row"><span><b>Things to look for</b><small>Tap labels on the Sun, moons, towers and sky</small></span><button className="seg-btn" onClick={() => { setCurious(!curious); setCard(null); setActions(false) }}>{curious ? 'Hide' : 'Show'}</button></div>
-        <div className="m-row"><span><b>Sound</b><small>Wind and thunder</small></span><IconButton label={snd.on ? 'Sound off' : 'Sound on'} on={snd.on} onClick={snd.toggle}><IconSound off={!snd.on} /></IconButton></div>
+        <SoundRow snd={snd} world="jupiter" />
         <div className="m-row"><span><b>Music</b></span><MusicButton /></div>
         <div className="m-row"><span><b>Sleep timer</b></span><SleepButton on={sleep.active} onClick={() => { setActions(false); setSleepOpen(true) }} /></div>
         <div className="m-row"><span><b>Night mode</b></span><NightButton /></div>
@@ -160,7 +160,6 @@ export default function StationMode({ siteId = DEFAULT_SITE }) {
         </div>
       )}
 
-      <SoundHint show={snd.hint && !snd.on} onTap={snd.start} />
       <SleepSheet open={sleepOpen} onClose={() => setSleepOpen(false)} timer={sleep} />
       <SleepVeil fade={sleep.fade} done={sleep.done} onWake={sleep.cancel} />
 
@@ -210,6 +209,7 @@ export default function StationMode({ siteId = DEFAULT_SITE }) {
               <p>Above the clouds there is only hydrogen and helium, about half as much gas as over your head on Earth. It scatters blue light most, so the sky away from the Sun is blue, and near a low Sun it turns orange-red. A thin haze of ammonia ice whitens the horizon.</p>
               <p>The Sun looks small, a tenth of a degree, because Jupiter is 5.2 times farther away, and its light is only 1/27 as strong. Your eyes would adjust, so it would feel like a bright day. Night is very nearly black: what you see then is lifted so the shapes show.</p>
               <p><b>Lightning:</b> Jupiter has plenty, and Juno has watched it light the clouds from inside. Most of it flashes at high latitudes and little near the equator, where you are, so how often you see it here is a guess. You see a glow, not a bolt, because the strikes are buried in cloud.</p>
+              <SoundNote world="jupiter" />
               <MotionNote what="The cloud" lightning />
               <p className="v-small"><b>What is real:</b> the Sun&rsquo;s position and color, the time of day at this longitude, the moons&rsquo; and stars&rsquo; places, the moons&rsquo; phases, the cloud colors and the sky&rsquo;s scattering.</p>
               <p className="v-small"><b>What is generated:</b> the cloud shapes. They are computed, all the way round, from what Juno and Galileo tell us about towers and decks; nobody has photographed this view. The sky&rsquo;s brightness is raised so it is not near-navy, and the moons are drawn 4.5 times their true size.</p>

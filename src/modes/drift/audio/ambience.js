@@ -1,4 +1,6 @@
 import { onVisibility } from '../../../lib/perf/power.js'
+import { noiseBuffer } from '../../../audio/synth.js'
+import { claimPlayback } from '../../../audio/engine.js'
 // Generated ambience (no audio files yet): a low drone, wind, and distant
 // thunder that follows the lightning. Phase 2 can layer real NASA
 // sonifications on top (see BRIEF.md).
@@ -13,6 +15,7 @@ export class Ambience {
 
   start() {
     if (this.ctx) return this.resume()
+    claimPlayback()
     const ctx = new (window.AudioContext || window.webkitAudioContext)()
     this.ctx = ctx
     const comp = ctx.createDynamicsCompressor()
@@ -22,7 +25,11 @@ export class Ambience {
     this.master.gain.value = 0
     this.userGain = ctx.createGain()
     this.userGain.gain.value = this.userVol ?? 1
-    this.master.connect(comp).connect(this.userGain).connect(ctx.destination)
+    this.master.connect(comp).connect(this.userGain)
+    // last in line, a limiter: a gust, thunder and the drone together can never clip
+    const lim = ctx.createDynamicsCompressor()
+    for (const [k, v] of [['threshold', -8], ['knee', 0], ['ratio', 20], ['attack', 0.003], ['release', 0.25]]) lim[k].value = v
+    this.userGain.connect(lim).connect(ctx.destination)
 
     // overall "depth" filter: deeper = darker sound
     this.depthLP = ctx.createBiquadFilter()
@@ -72,7 +79,7 @@ export class Ambience {
 
     // wind: brown noise through a wandering band-pass. Depth changes its pitch,
     // strength and how gusty it is (Galileo found winds get stronger with depth).
-    this.noise = makeBrownNoise(ctx)
+    this.noise = noiseBuffer(ctx, 11.3, 'brown', 1)
     const wind = ctx.createBufferSource()
     wind.buffer = this.noise
     wind.loop = true
@@ -112,6 +119,7 @@ export class Ambience {
 
   resume() {
     if (!this.ctx) return
+    clearTimeout(this.offTimer)
     this.ctx.resume()
     this.on = true
     this.master.gain.setTargetAtTime(0.9, this.ctx.currentTime, 1.2)
@@ -124,14 +132,19 @@ export class Ambience {
     this.on = false
     const ctx = this.ctx
     this.ctx = null
-    try { this.master?.gain.cancelScheduledValues(0); this.master?.disconnect() } catch { /* already gone */ }
-    try { ctx?.close() } catch { /* already closed */ }
+    this._unVis?.()
+    if (!ctx) return
+    try { const t = ctx.currentTime; this.master.gain.cancelScheduledValues(t); this.master.gain.setTargetAtTime(0, t, 0.12) } catch { /* already gone */ } // a short fade, not a click
+    setTimeout(() => { try { ctx.close() } catch { /* already closed */ } }, 700)
   }
 
   mute() {
     if (!this.ctx) return
     this.on = false
     this.master.gain.setTargetAtTime(0, this.ctx.currentTime, 0.4)
+    clearTimeout(this.gustTimer)
+    clearTimeout(this.offTimer)
+    this.offTimer = setTimeout(() => { if (!this.on) this.ctx?.suspend() }, 2500) // off is off: stop using the battery
   }
 
   // Slow fade to silence for the sleep wind-down. The time constant is a quarter of the length,
@@ -164,6 +177,7 @@ export class Ambience {
     const wait = (9 - 5.5 * f) * (0.6 + Math.random() * 0.8)
     this.gustTimer = setTimeout(() => {
       if (!this.ctx) return
+      if (this.ctx.state !== 'running') { this._scheduleGust(); return } // paused: queue nothing, or it all plays at once on return
       const t = this.ctx.currentTime
       const g = this.gustGain.gain
       const peak = 1.25 + (0.5 + 1.1 * f) * (0.6 + Math.random() * 0.6)
@@ -172,7 +186,10 @@ export class Ambience {
       g.setValueAtTime(g.value, t)
       g.linearRampToValueAtTime(peak, t + rise)
       g.setTargetAtTime(1, t + rise, 1.6 + Math.random() * 1.8)
-      this.windBP.frequency.setTargetAtTime(this.windBP.frequency.value * (1.2 + 0.3 * f), t, rise)
+      // the pitch rises with the gust and settles again (it used to climb a little higher with every gust)
+      const base = 520 - 300 * f
+      this.windBP.frequency.setTargetAtTime(base * (1.2 + 0.3 * f), t, rise)
+      this.windBP.frequency.setTargetAtTime(base, t + rise * 1.6, 2.5)
       // the picture shakes as the gust arrives, strongest for the biggest gusts
       const k = Math.min(1.2, Math.max(0.3, (peak - 1) / 1.5))
       setTimeout(() => this.onGust?.(k), rise * 600)
@@ -183,7 +200,7 @@ export class Ambience {
   // Distant thunder: it arrives late, muffled, as a few slow rolls that
   // trail off through a big soft room. Never a crack.
   thunder({ strength = 1, dist = 150 } = {}) {
-    if (!this.ctx || !this.on) return
+    if (!this.ctx || !this.on || this.ctx.state !== 'running') return
     const ctx = this.ctx
     const delay = 2.2 + Math.min(dist, 300) / 55
     const t0 = ctx.currentTime + delay
@@ -222,25 +239,6 @@ function makeImpulse(ctx, seconds) {
   for (let c = 0; c < 2; c++) {
     const d = buf.getChannelData(c)
     for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6)
-  }
-  return buf
-}
-
-function makeBrownNoise(ctx) {
-  const len = ctx.sampleRate * 8
-  const buf = ctx.createBuffer(1, len, ctx.sampleRate)
-  const d = buf.getChannelData(0)
-  let last = 0
-  for (let i = 0; i < len; i++) {
-    const white = Math.random() * 2 - 1
-    last = (last + 0.02 * white) / 1.02
-    d[i] = last * 3.5
-  }
-  // crossfade the loop seam
-  const fade = 4000
-  for (let i = 0; i < fade; i++) {
-    const k = i / fade
-    d[len - fade + i] = d[len - fade + i] * (1 - k) + d[i] * k
   }
   return buf
 }

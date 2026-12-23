@@ -10,7 +10,7 @@ import { nextQuickEvents, nextSlowEvents } from '../../lib/astro/events.js'
 import { describeObject } from '../../lib/astro/objectinfo.js'
 import { SkyViewer } from './SkyViewer.js'
 import { PHOTO } from './mars/photo.js'
-import { IconInfo, IconMore, IconRecenter, IconSound } from '../../ui/Icons.jsx'
+import { IconInfo, IconMore, IconRecenter } from '../../ui/Icons.jsx'
 import TopBar from '../../ui/layout/TopBar.jsx'
 import { Sheet, PeekSheet } from '../../ui/layout/Sheet.jsx'
 import { setMusicSleep, stopMusicQuiet, startMusic, getMusicState } from '../../lib/audio/musicStore.js'
@@ -20,7 +20,8 @@ import { roverForSite, roverSkyInput } from '../../lib/conditions/marsData.js'
 import { MARS_SITES } from '../../lib/astro/mars.js'
 import { marsSkyClimate } from '../../lib/conditions/mars.js'
 
-import { useSound, SoundHint } from '../../audio/useSound.jsx'
+import { SoundRow, SoundNote } from '../../ui/SoundRow.jsx'
+import { useSound } from '../../audio/useSound.jsx'
 import { useSleepTimer, SleepVeil, SleepButton, SleepSheet } from '../../audio/sleep.jsx'
 import { listenerFromLook } from '../../audio/synth.js'
 import { IconButton, NightButton, useIdle, Section, Readout } from '../../ui/Chrome.jsx'
@@ -65,9 +66,10 @@ export default function ViewMode({ placeId }) {
   const [slowEv, setSlowEv] = useState(null)
   const [mode, setMode] = useState('3d') // Jezero only: '3d' | 'photo'
   const photo = mode === 'photo'
+  const applyClimate = (ms) => { const c = marsSkyClimate({ key: place.site, lat: ms.lat, lon: ms.lonEast }, astroNow(), roverRef.current); viewerRef.current?.setClimate(c); setWind(Math.round(c.windMs * 2) / 2) }
   const pv = usePreview('mars', MARS_SITES[place?.site ?? 'jezero'].lat, MARS_SITES[place?.site ?? 'jezero'].lonEast, (mark) => {
     const ms = place && MARS_SITES[place.site]
-    if (ms) viewerRef.current?.setClimate(marsSkyClimate({ key: place.site, lat: ms.lat, lon: ms.lonEast }, astroNow(), roverRef.current))
+    if (ms) applyClimate(ms)
     const v = viewerRef.current
     v?.setTime(astroNow())
     if (v && (mark === 'sunrise' || mark === 'sunset')) v.lookAt(v.sky.sun.az, 3)
@@ -80,8 +82,8 @@ export default function ViewMode({ placeId }) {
 
   // sound (Mars wind follows the Sun's altitude) and the sleep timer
   const sleep = useSleepTimer()
-  const sunAltNow = place ? Math.round(sunAtSite(place.site, moment).alt * 2) / 2 : 30
-  const soundState = useMemo(() => ({ sunAlt: sunAltNow }), [sunAltNow])
+  const [windMs, setWind] = useState(null) // the wind on the readout drives the sound
+  const soundState = useMemo(() => ({ windMs }), [windMs])
   const getListener = useCallback(() => { const l = viewerRef.current?.getLook(); return l ? listenerFromLook(l.az, l.alt) : null }, [])
   const snd = useSound({ scape: 'mars', state: soundState, getListener, sleepGain: 1 - sleep.fade })
   useEffect(() => { viewerRef.current?.setCalm(sleep.fade) }, [sleep.fade])
@@ -99,7 +101,7 @@ export default function ViewMode({ placeId }) {
   useEffect(() => {
     roverRef.current = roverData ? roverSkyInput(roverData, Date.now()) : null
     const ms = place && MARS_SITES[place.site]
-    if (ms) viewerRef.current?.setClimate(marsSkyClimate({ key: place.site, lat: ms.lat, lon: ms.lonEast }, astroNow(), roverRef.current))
+    if (ms) applyClimate(ms)
   }, [roverData]) // eslint-disable-line react-hooks/exhaustive-deps
   // viewer lifecycle
   useEffect(() => {
@@ -107,7 +109,7 @@ export default function ViewMode({ placeId }) {
     const v = new SkyViewer(canvasRef.current, place.site)
     viewerRef.current = v
     const ms = MARS_SITES[place.site]
-    v.setClimate(marsSkyClimate({ key: place.site, lat: ms.lat, lon: ms.lonEast }, astroNow(), roverRef.current))
+    applyClimate(ms)
     v.setTime(astroNow())
     v.onTap = (x, y) => {
       const o = v.pick(x, y)
@@ -138,7 +140,7 @@ export default function ViewMode({ placeId }) {
     const id = setInterval(() => {
       tick((n) => n + 1)
       const ms = place && MARS_SITES[place.site]
-      if (ms) viewerRef.current?.setClimate(marsSkyClimate({ key: place.site, lat: ms.lat, lon: ms.lonEast }, astroNow(), roverRef.current))
+      if (ms) applyClimate(ms)
       viewerRef.current?.setTime(astroNow())
     }, 4000)
     return () => clearInterval(id)
@@ -248,13 +250,12 @@ export default function ViewMode({ placeId }) {
         {!photo && <MotionRow />}
         <div className="m-row"><span><b>What to look for</b><small>Labels on the Sun, Earth and landmarks</small></span><button className="seg-btn" onClick={() => { setCurious(!curious); setActions(false) }}>{curious ? 'Hide' : 'Show'}</button></div>
         <div className="m-row"><span><b>Tilt to look</b><small>Move the phone to look around</small></span><button className="seg-btn" onClick={() => { toggleTilt(); setActions(false) }}>{tiltOn ? 'Turn off' : 'Turn on'}</button></div>
-        {snd.supported && <div className="m-row"><span><b>Sound</b></span><IconButton label={snd.on ? 'Sound off' : 'Sound on'} on={snd.on} onClick={snd.toggle}><IconSound off={!snd.on} /></IconButton></div>}
+        <SoundRow snd={snd} world="mars" />
         <div className="m-row"><span><b>Music</b></span><MusicButton /></div>
         <div className="m-row"><span><b>Sleep timer</b></span><SleepButton on={sleep.active} onClick={() => { setActions(false); setSleepOpen(true) }} /></div>
         <div className="m-row"><span><b>Night mode</b></span><NightButton /></div>
       </Sheet>
 
-      <SoundHint show={snd.hint && !snd.on && !card && sheet !== 'open'} onTap={snd.start} />
       <SleepSheet open={sleepOpen} onClose={() => setSleepOpen(false)} timer={sleep} />
       <SleepVeil fade={sleep.fade} done={sleep.done} onWake={sleep.cancel} />
 
@@ -328,6 +329,7 @@ export default function ViewMode({ placeId }) {
             <Section title="Why it looks like this">
               <p className="v-note">{photo ? `${PHOTO.credit}. A daytime picture: it does not follow the clock.` : '3D reconstruction, not a photograph. Based on NASA rover images of this place.'}</p>
               <p>{L(place.about)}</p>
+              <SoundNote world="mars" />
               {!photo && <MotionNote what="The dust" />}
               <p className="v-small">Everything marked live is computed now from planetary ephemerides and each world’s IAU spin axis: Sun and Earth positions use astronomy-engine (MIT); Mars time follows NASA GISS Mars24 (Allison &amp; McEwen 2000); stars are from the Hipparcos catalogue via d3-celestial (BSD-3). Typical values are long-term averages, not measurements from this spot.</p>
               <p className="v-small"><b>What is real:</b> {place.real}</p>

@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest'
-import { audioDirFromAzAlt, listenerFromLook, smoothstep } from './synth.js'
-import { marsSoundState } from './scapes.js'
+import { audioDirFromAzAlt, listenerFromLook, noiseLoop, smoothstep } from './synth.js'
+import { SOUND_WORLDS, isAirless, windSound, thunderDelay, titanRainSeason } from './worlds.js'
+import { claimPlayback } from './engine.js'
+import { WEATHER_WORLDS } from '../lib/conditions/sites.js'
 import { sleepFade, SLEEP_FADE_MS } from './sleep.jsx'
 
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
@@ -34,27 +36,40 @@ describe('direction -> Web Audio frame (right-handed, listener forward is -z)', 
   })
 })
 
-describe('Mars sound follows the Sun', () => {
-  it('is windier by day than at night, and the night drone only comes up in the dark', () => {
-    const noon = marsSoundState(50), dusk = marsSoundState(-7), night = marsSoundState(-40)
-    expect(noon.bed).toBeGreaterThan(night.bed * 2.5)
-    expect(noon.gustLevel).toBeGreaterThan(night.gustLevel)
-    expect(noon.gustEverySec).toBeLessThan(night.gustEverySec)
-    expect(noon.drone).toBe(0)
-    expect(night.drone).toBeGreaterThan(0.04)
-    expect(dusk.drone).toBeGreaterThan(noon.drone)
-    expect(dusk.drone).toBeLessThan(night.drone)
-  })
-  it('changes smoothly with Sun altitude (no jumps) and stays in sensible ranges', () => {
-    let prev = marsSoundState(-60)
-    for (let a = -59; a <= 60; a += 1) {
-      const s = marsSoundState(a)
-      expect(Math.abs(s.bed - prev.bed)).toBeLessThan(0.05)
-      expect(Math.abs(s.drone - prev.drone)).toBeLessThan(0.01)
-      expect(s.bed).toBeGreaterThan(0); expect(s.bed).toBeLessThan(0.5)
-      expect(s.hiss).toBeLessThan(0.05)
-      prev = s
+describe('soundscapes', () => {
+  it('every world has one, with a description and safe levels', () => {
+    for (const w of WEATHER_WORLDS) {
+      const S = SOUND_WORLDS[w]
+      expect(S, w).toBeTruthy(); expect(S.menu.length, w).toBeGreaterThan(10); expect(S.about.length, w).toBeGreaterThan(60)
+      expect(S.level * S.beds.reduce((n, b) => n + b[4], 0), w).toBeLessThan(1)
     }
+  })
+  it('worlds without air are silent apart from the suit hum: no wind, gusts or thunder', () => {
+    for (const w of ['moon', 'mercury', 'io', 'europa']) { expect(isAirless(w)).toBe(true); expect(SOUND_WORLDS[w].gust).toBeUndefined(); expect(SOUND_WORLDS[w].thunder).toBeUndefined(); expect(SOUND_WORLDS[w].about).toMatch(/silence/) }
+  })
+  it('thunder only where flashes are drawn, after the time sound takes', () => {
+    expect(Object.keys(SOUND_WORLDS).filter((w) => SOUND_WORLDS[w].thunder)).toEqual(['jupiter', 'saturn'])
+    expect(thunderDelay('jupiter', 9.3)).toBeCloseTo(10, 3)
+    for (const w of ['jupiter', 'saturn']) expect(thunderDelay(w, 12)).toBeLessThan(15)
+  })
+  it('Mars gets louder, gustier and dustier as the wind on screen rises, without jumps; no dust when calm', () => {
+    const S = SOUND_WORLDS.mars; let p = windSound(S, 0)
+    expect(p.grains).toBe(0)
+    for (let v = 0.5; v <= 25; v += 0.5) { const n = windSound(S, v); expect(n.gain).toBeGreaterThanOrEqual(p.gain); expect(n.gain - p.gain).toBeLessThan(0.15); expect(n.every).toBeLessThanOrEqual(p.every); p = n }
+    expect(p.gain).toBeLessThanOrEqual(1.7)
+    expect(windSound(S, null).gain).toBe(1)
+  })
+  it('Neptune has the strongest wind', () => { const k = (w) => SOUND_WORLDS[w].level * (SOUND_WORLDS[w].gust.level + SOUND_WORLDS[w].beds[1][4]); for (const w of ['jupiter', 'saturn', 'uranus']) expect(k('neptune')).toBeGreaterThan(k(w)) })
+  it('rain near Titan’s equator only in the two years after an equinox', () => {
+    expect(titanRainSeason(new Date('2010-09-27'))).toBe(true); expect(titanRainSeason(new Date('2026-12-23'))).toBe(true); expect(titanRainSeason(new Date('2030-01-01'))).toBe(false)
+  })
+  it('noise loops join without a click and are not silent', () => {
+    for (const c of ['brown', 'pink', 'white']) { const x = noiseLoop(20000, c); let step = 0, max = 0; for (let i = 1; i < x.length; i++) { step = Math.max(step, Math.abs(x[i] - x[i - 1])); max = Math.max(max, Math.abs(x[i])) }
+      expect(Math.abs(x[0] - x[x.length - 1]), c).toBeLessThanOrEqual(step * 1.1); expect(max, c).toBeGreaterThan(0.05) }
+  })
+  it('asks iPhones to play through the silent switch, and copes when it cannot', () => {
+    const nav = { audioSession: { type: 'auto' } }
+    expect(claimPlayback(nav)).toBe(true); expect(nav.audioSession.type).toBe('playback'); expect(claimPlayback({})).toBe(false)
   })
   it('smoothstep sanity', () => { expect(smoothstep(0, 1, 0.5)).toBeCloseTo(0.5, 6) })
 })

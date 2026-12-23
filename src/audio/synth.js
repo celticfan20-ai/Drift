@@ -19,22 +19,22 @@ export function listenerFromLook(azDeg, altDeg) {
   return { fwd: f, up: u }
 }
 
-/** A noise loop made in code. color: 'brown' (deep rumble), 'pink'-ish, or 'white'. Loop seam is crossfaded. */
-export function noiseBuffer(ctx, seconds = 8, color = 'brown', channels = 1) {
-  const len = Math.floor(ctx.sampleRate * seconds)
-  const buf = ctx.createBuffer(channels, len, ctx.sampleRate)
-  for (let c = 0; c < channels; c++) {
-    const d = buf.getChannelData(c)
-    let last = 0, b0 = 0, b1 = 0, b2 = 0
-    for (let i = 0; i < len; i++) {
-      const w = Math.random() * 2 - 1
-      if (color === 'brown') { last = (last + 0.02 * w) / 1.02; d[i] = last * 3.5 }
-      else if (color === 'pink') { b0 = 0.99765 * b0 + w * 0.0990460; b1 = 0.96300 * b1 + w * 0.2965164; b2 = 0.57000 * b2 + w * 1.0526913; d[i] = (b0 + b1 + b2 + w * 0.1848) * 0.2 }
-      else d[i] = w * 0.5
-    }
-    const fade = Math.min(4000, len >> 2)
-    for (let i = 0; i < fade; i++) { const k = i / fade; d[len - fade + i] = d[len - fade + i] * (1 - k) + d[i] * k }
+/** Samples of a noise loop. color: 'brown' (deep rumble), 'pink'-ish, or 'white'. What would have come after the end is blended into the start, so the loop has no click. */
+export function noiseLoop(len, color = 'brown', fade = Math.min(4000, len >> 2)) {
+  const x = new Float32Array(len + fade)
+  let last = 0, b0 = 0, b1 = 0, b2 = 0
+  for (let i = 0; i < x.length; i++) {
+    const w = Math.random() * 2 - 1
+    if (color === 'brown') { last = (last + 0.02 * w) / 1.02; x[i] = last * 3.5 }
+    else if (color === 'pink') { b0 = 0.99765 * b0 + w * 0.0990460; b1 = 0.96300 * b1 + w * 0.2965164; b2 = 0.57000 * b2 + w * 1.0526913; x[i] = (b0 + b1 + b2 + w * 0.1848) * 0.2 }
+    else x[i] = w * 0.5
   }
+  for (let i = 0; i < fade; i++) { const k = (i / fade) * Math.PI / 2; x[i] = x[len + i] * Math.cos(k) + x[i] * Math.sin(k) }
+  return x.subarray(0, len)
+}
+export function noiseBuffer(ctx, seconds = 8, color = 'brown', channels = 1) {
+  const len = Math.floor(ctx.sampleRate * seconds), buf = ctx.createBuffer(channels, len, ctx.sampleRate)
+  for (let c = 0; c < channels; c++) buf.getChannelData(c).set(noiseLoop(len, color))
   return buf
 }
 

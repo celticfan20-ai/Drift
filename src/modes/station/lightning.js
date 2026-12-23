@@ -11,7 +11,7 @@ export function pickStrike(look, half, rnd = Math.random) {
   const az = seen ? look.az + (rnd() - 0.5) * 1.5 * half.x : look.az + (rnd() < 0.5 ? -1 : 1) * (half.x + 10 + rnd() * 60)
   const lo = Math.max(-15, look.alt - half.y * 0.62), hi = Math.min(4, look.alt + half.y * 0.6)
   const el = hi > lo ? lo + rnd() * (hi - lo) : Math.min(4, Math.max(-15, look.alt))
-  return { az, el, km: 9 + rnd() * 34 }
+  return { az, el, km: 3 + rnd() * 9 /* invented; near enough that the thunder belongs to its flash */ }
 }
 export const nextGap = (night, real, rnd = Math.random) => { const [a, b] = night ? NIGHT_GAP : DAY_GAP; return (a + rnd() * (b - a)) * (real ? REAL_GAP : 1) }
 

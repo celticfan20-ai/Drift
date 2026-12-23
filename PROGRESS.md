@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-23 — Sound rebuilt, one soundscape per world (v0.10.0)
+- `src/audio/worlds.js` holds each world as numbers, `scapes.js` turns them into sound, `engine.js` plays them. All synthesized. What is measured, modeled or artistic: `docs/SOUND_SCIENCE.md`.
+- Every Stand here scene, Mars and the Station has Sound on/off and a volume slider in its menu, and says in its info panel what you hear and why. Airless worlds have an optional suit hum, remembered separately.
+- Mars follows the wind speed on the readout. On Jupiter and Saturn thunder follows its flash by distance / speed of sound.
+- Fixed: Jupiter's sound ran outside the engine, so volume, the sleep timer and Sound off did not reach it and it could play on after leaving. Noise loops clicked where they joined. Drift float's wind crept higher with every gust. Leaving a scene cut the sound instead of fading it.
+- Checked in headless Chromium: levels, no clipping, silence after leaving. Not checked: a real iPhone, its speaker or its silent switch.
+
 ## 2026-12-23 — Movement, lightning, Preview time (v0.9.0)
 - Clouds on Jupiter, Saturn, Uranus and Neptune move: layers drift at different speeds, towers rise, churn and fray, wisps stream past (`station/flow.js`). Each part follows two overlapping paths that change every cycle, so it does not loop or jump (checked frame by frame). Venus and Titan haze, Mars dust and Io's plume drift too.
 - "Motion: Real / Lively" in every scene that moves and in More (`lib/motion.js`). Lively is the default; a device set to reduced motion starts on Real. The info panels say it is sped up. The true speed is an estimate.

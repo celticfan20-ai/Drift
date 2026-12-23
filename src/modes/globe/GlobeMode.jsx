@@ -74,7 +74,7 @@ export default function GlobeMode({ bodyId }) {
   const evData = useRef({ from: 0, list: [] })
   const tourToken = useRef(0)
   // ambient sound reuses the Mars wind scape (only Mars has a scape of its own); silent elsewhere
-  const soundState = useMemo(() => ({ sunAlt: 12 }), [])
+  const soundState = useMemo(() => ({ windMs: 5 }), [])
   const getListener = useCallback(() => ({ fwd: [1, 0, 0], up: [0, 1, 0] }), [])
   const snd = useSound({ scape: 'mars', state: soundState, getListener })
   useEffect(() => { if (id !== 'mars' && snd.on) snd.stopQuiet() }, [id, snd])
