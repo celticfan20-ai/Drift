@@ -1,6 +1,6 @@
 # Drift: what changed
 
-This describes work on the branch `claude/dazzling-babbage-mnaf64`, version 0.21.1. It is not a statement that it has been published.
+This describes work on the branch `claude/dazzling-babbage-mnaf64`, version 0.21.1. It was published on December 23, 2026.
 
 ## Fixed
 
@@ -26,8 +26,8 @@ No new features. Ideas are in `IDEAS.md`.
 ## Could not be tested here
 
 - Real iPhone heat, battery and smoothness. All numbers come from a computer without a graphics chip.
-- The live Mars weather request: this workspace is not allowed to reach that NASA site. It was tested with a stand-in server that never answers and one that answers halfway.
-- How the new caching rules behave once published. They were checked against Vercel's own rule reader only.
+- Live Mars weather was checked after this was written, on a Vercel preview: both rovers answered within about 15 seconds.
+- The new address and caching rules were checked on a Vercel preview: pages load and missing files give a real 404.
 
 ## I would consider removing
 
