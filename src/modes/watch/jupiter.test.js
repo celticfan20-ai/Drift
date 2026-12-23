@@ -1,10 +1,11 @@
 import { describe, it, expect } from 'vitest'
 import * as A from 'astronomy-engine'
 import { bodyMatrix, toBody, fromBody, sunFrom } from '../../lib/astro/bodyframe.js'
-import { shadowsNow, eclipsedNow, nextShadow, nextMoonEvent, eventPath, LEAD } from '../../lib/astro/moonshadows.js'
+import { shadowsNow, eclipsedNow, nextShadow, nextMoonEvent, fullShadow, eventPath, LEAD } from '../../lib/astro/moonshadows.js'
 import { sky, nextBacklit, SATURN_AT, SATURN_R } from '../../lib/astro/enceladus.js'
 import { jets } from './scenes/enceladus.js'
-import { along, pickStrike } from './scenes/jupiter.js'
+import JupiterScene, { along, pickStrike, DARK, SKIP, BEFORE } from './scenes/jupiter.js'
+import { WatchClock } from './clock.js'
 import { WATCH } from './list.js'
 
 const at = (s) => new Date(s), deg = Math.PI / 180
@@ -53,4 +54,22 @@ describe('lightning', () => {
     for (let i = 0; i < 200; i++) { const k = pickStrike(view, [-1, 0, 0]); expect(k).toBeTruthy(); expect(k.p[0]).toBeGreaterThan(0.09); const q = [k.p[0], k.p[1], k.p[2] * 0.93513].map((v, j) => v - view.p[j]), z = q[0] * view.f[0] + q[2] * view.f[2]; expect(z).toBeGreaterThan(0); expect(Math.abs(q[1] / z)).toBeLessThan(view.tan[0]); expect(Math.abs((q[0] * view.u[0] + q[2] * view.u[2]) / z)).toBeLessThan(view.tan[1]) }
   })
   it('never strikes in daylight', () => { for (let i = 0; i < 50; i++) expect(pickStrike(view, [1, 0, 0])).toBe(null) })
+})
+describe('an eclipse skips its long dark middle', () => {
+  const run = (moon, rate) => { // the scene's own clockwork, without a picture
+    let t = 0; const T0 = Date.parse('2026-12-23T19:00:00Z'), e = nextMoonEvent('eclipse', new Date(T0), { hours: 24 * 40, moon }), c = new WatchClock(rate, () => new Date(T0 + t))
+    e.full = fullShadow(e); c.setEpoch('eclipse', new Date(e.start - LEAD).toISOString())
+    const s = Object.assign(Object.create(JupiterScene.prototype), { ev: e, clock: c, u: { uDim: { value: 0 }, uStarK: { value: 0 } }, skip: null, skipped: false, dark: 0, dim: 0, told: 0, stage: {} })
+    return { s, e, c, step: (dt = 0.05) => { t += dt * 1000; c.tick(dt); s._eclipse(dt) } }
+  }
+  for (const moon of ['io', 'europa', 'ganymede', 'callisto']) for (const rate of [1, 10]) it(`${moon} at ${rate}x: half a minute of dark, a smooth run forward, then the light comes back`, () => {
+    const { s, e, c, step } = run(moon, rate)
+    expect(e.full.from > e.start && e.full.to < e.end && e.full.to > e.full.from).toBe(true); expect(eclipsedNow(new Date(+e.full.to + 5000)).find((x) => x.moon === moon).full).toBe(false)
+    let dark = 0, last = 0, back = 0; for (let i = 0; i < 40000 && !s.skip; i++) { step(); if (c.now() > e.full.from) dark += 0.05 }
+    expect(Math.abs(dark - DARK)).toBeLessThan(1); expect(s.dim).toBeGreaterThan(0.25)
+    let sec = 0; while (s.skip && sec < 20) { last = c.now().getTime(); step(); sec += 0.05; if (c.now().getTime() < last) back++ }
+    expect(Math.abs(sec - SKIP)).toBeLessThan(0.2); expect(back).toBe(0); expect(Math.abs((e.full.to - c.now()) / 1000 / rate - BEFORE)).toBeLessThan(0.5)
+    for (let i = 0; i < 20 * (BEFORE + 3); i++) step(); expect(c.now() > e.full.to).toBe(true); expect(c.now() < e.end).toBe(true); expect(s.skip).toBe(null) // only once
+  })
+  it('changing speed after the skip stays at the end of the eclipse', async () => { const { s, e, c, step } = run('io', 10); while (!s.skipped) step(); c.setRate(1); await s.jump(); expect(Math.abs((e.full.to - c.now()) / 1000 - BEFORE)).toBeLessThan(1) })
 })

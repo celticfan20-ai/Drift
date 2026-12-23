@@ -7,13 +7,15 @@ import { makeStars } from '../engine/stars.js'
 import { JUPITER } from './jupiterShader.js'
 import { bodyMatrix, toBody, fromBody, sunFrom } from '../../../lib/astro/bodyframe.js'
 import { MOONS, moonPositionsEqj, grsLonE, grsShift0, JUP_R_KM } from '../../../lib/astro/jovian.js'
-import { shadowsNow, eclipsedNow, nextMoonEvent, LEAD } from '../../../lib/astro/moonshadows.js'
+import { shadowsNow, eclipsedNow, nextMoonEvent, fullShadow, LEAD } from '../../../lib/astro/moonshadows.js'
 import { norm, cross, dot, sub, mul, add, clamp, headingOf } from '../engine/look.js'
 
 const D = Math.PI / 180, V = (a) => new THREE.Vector3(...a), ll = (lat, lon) => [Math.cos(lat * D) * Math.cos(lon * D), Math.cos(lat * D) * Math.sin(lon * D), Math.sin(lat * D)]
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) }
 const RE = 71492, PO = 0.93513, ALT = 14000, RHO = 1 + ALT / RE, RATE = Math.sqrt(126686534 / (RE + ALT) ** 3) / D, DIP = Math.acos(1 / RHO) / D, HIGH = 1.34
 const MAPS = { io: '/globe/io-color-2k.webp', europa: '/globe/europa-color-2k.webp', ganymede: '/watch/jupiter/moon-ganymede.webp', callisto: '/watch/jupiter/moon-callisto.webp' }
+const EXPO = { ganymede: 2.6, callisto: 2.8 }, FILL = { io: 0.32, europa: 0.28, ganymede: 0.36, callisto: 0.28 } // how far each moon is brightened in the shadow, so all four end up about as easy to see
+export const DARK = 30, SKIP = 6, BEFORE = 12 // seconds you watch the dark moon, the ease forward takes, and are left before the light comes back
 export const GAP = [10, 20] // seconds between lightning strikes
 const OVAL_N = ll(77, 172), OVAL_S = ll(-86, -40) // centres of the auroral ovals (east longitude), after Hubble and Juno maps
 const lonOf = (v) => Math.atan2(v[1], v[0]) / D
@@ -44,7 +46,7 @@ export default class JupiterScene {
     const s = this.stage, r = s.renderer, signal = this.ac.signal
     const base = await loadTexture(r, '/watch/jupiter/base.webp', { signal }); if (s.dead) return
     this.noise = s.own(noiseTexture(512)); this.noise.anisotropy = 8; this.col = s.own(new TileWindow(r, { url: '/watch/jupiter', size: 384, minRow: 0, maxRow: 15 })); s.own(base)
-    const u = this.u = Object.fromEntries(Object.entries({ uP: V([0, 0, 0]), uR: V([0, 0, 0]), uU: V([0, 0, 0]), uF: V([0, 0, 0]), uSun: V([0, 0, 0]), uMagN: V(OVAL_N), uMagS: V(OVAL_S), uTan: new THREE.Vector2(), uJit: s.jitter, uSeed: 0, uPx: 0.001, uShift: 0, uTime: 0, uAur: 0, uSunR: 0.0009, uWin: new THREE.Vector4(), uMoon: MOONS.map(() => new THREE.Vector4()), uBolt: this.bolts.map(() => new THREE.Vector4(0, 0, 0, 0)), uBoltR: this.bolts.map(() => 0.02), uBig: -1, uMoonT: base, uBigX: V([1, 0, 0]), uMoonC: MOONS.map((m) => V(m.color.map((v) => v ** 1.6))), uCol: this.col.tex, uBase: base, uReady: this.col.ready, uNoise: this.noise }).map(([k, value]) => [k, { value }]))
+    const u = this.u = Object.fromEntries(Object.entries({ uP: V([0, 0, 0]), uR: V([0, 0, 0]), uU: V([0, 0, 0]), uF: V([0, 0, 0]), uSun: V([0, 0, 0]), uMagN: V(OVAL_N), uMagS: V(OVAL_S), uTan: new THREE.Vector2(), uJit: s.jitter, uSeed: 0, uPx: 0.001, uShift: 0, uTime: 0, uAur: 0, uSunR: 0.0009, uWin: new THREE.Vector4(), uMoon: MOONS.map(() => new THREE.Vector4()), uBolt: this.bolts.map(() => new THREE.Vector4(0, 0, 0, 0)), uBoltR: this.bolts.map(() => 0.02), uBig: -1, uMoonT: base, uBigX: V([1, 0, 0]), uDim: 0, uStarN: 100, uStarK: 0, uSky: new THREE.Matrix3(), uMoonC: MOONS.map((m) => V(m.color.map((v) => v ** 1.6))), uCol: this.col.tex, uBase: base, uReady: this.col.ready, uNoise: this.noise }).map(([k, value]) => [k, { value }]))
     this.mat = s.own(quadMaterial(JUPITER, u))
     this.stars = s.own(makeStars({ uniforms: { uP: u.uP }, decl: 'uniform vec3 uP;', seen: 'vec3 k=vec3(1.,1.,1.0694)/1.004, a=uP*k, b=d*k; float A=dot(b,b), B=dot(a,b), C=dot(a,a)-1.; return B<0.&&B*B-A*C>0. ? 0. : 1.;' }))
     const map = this.view(this.which, false); this._state(0); await Promise.all([map, this._ground(6000)]); if (s.dead) return
@@ -57,10 +59,10 @@ export default class JupiterScene {
   /** Where to fly: the sunlit clouds, the night side, or a moon's shadow (now, or the next one if there is none). */
   view(id, wait = true) {
     this.which = id
-    const L = this.stage.look, link = this.link; this.link = null; this.ev = null; this.u.uBig.value = -1; L.baseFov = 60; L.sway = { ...this.sway }; let map = null
+    const L = this.stage.look, link = this.link; this.link = null; this.ev = null; this.skip = null; this.skipped = false; this.dark = 0; this.told = 0; this.dim = 0; this.u.uDim.value = 0; this.u.uStarK.value = 0; this.u.uBig.value = -1; L.baseFov = 60; L.sway = { ...this.sway }; let map = null
     if (id === 'shadow' || id === 'eclipse') { // open just before it starts, also when it is already under way
       const real = this.clock.src?.() || this.clock.now(), t = link && Date.parse(link.t), e = (t && nextMoonEvent(id, new Date(t), { hours: 1, moon: link.moon })) || nextMoonEvent(id, real, { hours: 24 * 9 })
-      if (e) { this.ev = e; this.clock.setEpoch(id, new Date(e.start.getTime() - LEAD).toISOString()); if (id === 'eclipse') map = this._map(e.moon) } else this.clock.setEpoch('now')
+      if (e) { this.ev = e; this.clock.setEpoch(id, new Date(e.start.getTime() - LEAD).toISOString()); if (id === 'eclipse') { e.full = fullShadow(e); map = this._map(e.moon) } } else this.clock.setEpoch('now')
     } else this.clock.setEpoch('now')
     const date = this.clock.now(), M = bodyMatrix('Jupiter', date), sun = toBody(M, sunFrom('Jupiter', date).dir), sl = lonOf(sun); let T, az, lead
     if (id === 'night') { const d = clamp(((lonOf(OVAL_N) - (sl + 180) + 540) % 360) - 180, -55, 55); T = ll(62, sl + 180 + d); az = 12; lead = -6 }
@@ -82,6 +84,7 @@ export default class JupiterScene {
       const m = mul(toBody(M, moonPositionsEqj(date)[i]), JUP_R_KM / RE), s0 = e.side ||= (() => { const d = new Date(e.start.getTime()), B = bodyMatrix('Jupiter', d), q = toBody(B, moonPositionsEqj(d)[i]), s = toBody(B, sunFrom('Jupiter', d).dir), o = sub(q, mul(s, dot(q, s))); return fromBody(B, norm(o)) })()
       const P = add(mul(toBody(M, s0), 2.4), mul(sun, 0.5)), v = sub(m, P), r = Math.hypot(...v), fw = mul(v, 1 / r), up = norm(sub([0, 0, 1], mul(fw, fw[2]))), fov = 2 * Math.asin(MOONS[i].radiusKm / RE / r) / D / 0.27
       L.baseFov = fov; L.sway = { ...L.sway, yaw: fov * 0.035, pitch: fov * 0.02 }; if (!L.held) L.basePitch = -fov * 0.09
+      this.u.uStarN.value = e.starN ||= 9 / (fov * D)
       this.u.uBigX.value.set(...norm([-m[0], -m[1], 0])); return { P, up, fw }
     }
     const now = shadowsNow(date).find((x) => x.moon === e.moon)?.point, a = now ? this._sunFrame(toBody(M, now), date) : date > e.start ? this.last || this.first : this.first; this.last = a
@@ -90,7 +93,13 @@ export default class JupiterScene {
     return { P, up, fw, aim }
   }
   again() { return this.view(this.which) }
-  jump() { if (this.ev) this.link = { t: new Date(this.ev.start.getTime() - LEAD).toISOString(), moon: this.ev.moon }; return this.view(this.which) }
+  /** When the skip lands: a few seconds of watching before the first light returns, at the chosen speed. */
+  _landing() { return this.ev.full.to.getTime() - BEFORE * 1000 * this.clock.rate }
+  jump() {
+    if (this.skip) return Promise.resolve() // it carries on to the same place
+    if (this.skipped) { this.clock.setEpoch('eclipse', new Date(this._landing()).toISOString()); this.stage.fresh = true; return Promise.resolve() }
+    if (this.ev) this.link = { t: new Date(this.ev.start.getTime() - LEAD).toISOString(), moon: this.ev.moon }; return this.view(this.which)
+  }
   _state(dt) {
     const s = this.stage, u = this.u, date = this.clock.now(), M = this.M = bodyMatrix('Jupiter', date), S = sunFrom('Jupiter', date), sun = this.sun = toBody(M, S.dir), cam = this.ev && this._eventCam(date, M, sun), a = RATE * (date.getTime() - this.t0) / 1000 * D
     const up = cam?.up || toBody(M, add(mul(this.A, Math.cos(a)), mul(this.B, Math.sin(a)))), fw = cam?.fw || toBody(M, add(mul(this.B, Math.cos(a)), mul(this.A, -Math.sin(a)))), P = this.pos = cam?.P || mul(up, RHO); this.t += dt * (this.clock.rate > 1 ? 1.6 : 1)
@@ -106,9 +115,27 @@ export default class JupiterScene {
     this.moons = moonPositionsEqj(date).map((m, i) => { const v = mul(toBody(M, m), JUP_R_KM / RE); u.uMoon.value[i].set(...v, MOONS[i].radiusKm / RE); return v })
     // exposure follows the ground ahead
     const seen = cam?.aim ? norm(add(cam.aim, up)) : norm(add(mul(up, Math.cos(12 * D)), mul(norm(sub(ax.f, mul(up, dot(ax.f, up)))), Math.sin(12 * D)))), se = Math.asin(clamp(dot(seen, sun), -1, 1)) / D, dl = smooth(-5, 5, se)
-    const e = dl * clamp(0.62 / Math.max(0.16, Math.sin(Math.max(se, 0) * D) ** 0.8), 0.72, 2.4) + (1 - dl) * (2.4 + 5 * smooth(-4, -16, se)), want = this.ev?.kind === 'eclipse' ? { ganymede: 2.6, callisto: 2.8 }[this.ev.moon] || 1.3 : e; this.exp = this.exp === undefined ? want : this.exp + (want - this.exp) * (1 - Math.exp(-dt / 2.5)); s.exposure = this.exp; this.night = 1 - dl
+    const e = dl * clamp(0.62 / Math.max(0.16, Math.sin(Math.max(se, 0) * D) ** 0.8), 0.72, 2.4) + (1 - dl) * (2.4 + 5 * smooth(-4, -16, se)), want = this.ev?.kind === 'eclipse' ? EXPO[this.ev.moon] || 1.3 : e; this.exp = this.exp === undefined ? want : this.exp + (want - this.exp) * (1 - Math.exp(-dt / 2.5)); s.exposure = this.exp; this.night = 1 - dl
     u.uAur.value = 9
     this.view0 = { r: ax.r, u: ax.u, f: ax.f, p: P, tan }; this.up = up; this.fw = fw
+  }
+  /** An eclipse lasts hours. After a while in full shadow, ease on to just before the moon comes back out. Whichever speed is chosen, it lands at the same place. */
+  _eclipse(dt) {
+    const e = this.ev, c = this.clock, u = this.u; if (e?.kind !== 'eclipse') return
+    let t = c.now().getTime()
+    if (e.full && !this.skipped && !this.skip && t > e.full.from) {
+      const to = this._landing(); this.dark += dt
+      if (this.dark > DARK && to - t > 60000) this.skip = { from: t, to, s: 0 }
+    }
+    const k = this.skip; let fast = 0
+    if (k) {
+      k.s += dt; k.to = this._landing(); const x = Math.min(1, k.s / SKIP), f = x * x * x * (x * (6 * x - 15) + 10); fast = Math.sin(Math.PI * x)
+      t = k.from + (k.to - k.from) * f; c.ahead += t - c.now().getTime()
+      if (x >= 1) { c.setEpoch('eclipse', new Date(t).toISOString()); this.skipped = true; this.skip = null; this.told = 4 }
+    } else if (this.told > 0) this.told -= dt
+    const st = eclipsedNow(new Date(t)).find((x) => x.moon === e.moon), part = st ? clamp(st.part, 0, 1) : 0, fill = FILL[e.moon], want = fill * smooth(0, 0.25, part) * (0.45 + 0.55 * smooth(0.7, 1, part))
+    this.dim += (want - this.dim) * (1 - Math.exp(-dt / 1.5)); u.uDim.value = this.dim
+    u.uStarK.value = (0.35 + 0.65 * this.dim / fill) * (1 - Math.min(1, fast * 3)) * 1.6 / (EXPO[e.moon] || 1.3) // the stars would only streak while time runs
   }
   /** A strike every 10 to 20 seconds, at a place on the night side that is in the picture right now. None if no night is in view. */
   _lightning(dt) {
@@ -131,12 +158,14 @@ export default class JupiterScene {
     }
   }
   frame(dt) {
-    const s = this.stage, u = this.u; this._state(dt); this._tiles(dt); this._lightning(dt); u.uSeed.value = (u.uSeed.value + 1) % 8
+    const s = this.stage, u = this.u; this._eclipse(dt); this._state(dt); this._tiles(dt); u.uSky.value.set(...this.M[0], ...this.M[1], ...this.M[2]); this._lightning(dt); u.uSeed.value = (u.uSeed.value + 1) % 8
     s.nextJitter(); s.pass(this.mat, s.hdr)
     const m = this.stars.mat.uniforms, M = this.M; m.uSky.value.set(...M[0], ...M[1], ...M[2]); m.uR.value.copy(u.uR.value); m.uU.value.copy(u.uU.value); m.uF.value.copy(u.uF.value); m.uTan.value.copy(u.uTan.value); m.uPx.value = Math.max(1, s.scale); m.uStar.value = 0.03 + 0.35 * this.night
     s.renderer.setRenderTarget(s.hdr); s.renderer.render(this.stars.scene, s.qCam)
-    s.blend(this.view0); s.glowK = 0.05; s.contrast = 1.18; s.sat = 1.06; s.vig = 0.35
+    s.blend(this.ev?.kind === 'eclipse' ? this._still() : this.view0); s.glowK = 0.05; s.contrast = 1.18; s.sat = 1.06; s.vig = 0.35
   }
+  /** The view for mixing frames in an eclipse: held against the stars and the moon, not the fast-turning planet, so neither smears. */
+  _still() { const v = this.view0, M = this.M, m = this.moons[MOONS.findIndex((x) => x.id === this.ev.moon)]; return { r: fromBody(M, v.r), u: fromBody(M, v.u), f: fromBody(M, v.f), p: fromBody(M, sub(v.p, m)), tan: v.tan } }
   readout() {
     if (!this.pos) return null
     if (this.ev) return this._eventText()
@@ -146,11 +175,12 @@ export default class JupiterScene {
       realNote: 'Real speed. The Sun, spin and moons as they are right now.', fastNote: 'Time is sped up 10 times, starting from now.' }
   }
   _eventText() {
-    const e = this.ev, d = this.clock.now(), sec = Math.ceil((e.start - d) / 1000), ecl = e.kind === 'eclipse', st = ecl && eclipsedNow(d).find((x) => x.moon === e.moon), left = Math.ceil((e.end - d) / 60000)
-    const light = sec > 0 ? `Starts in ${sec > 90 ? `${Math.ceil(sec / 60)} min` : `${sec} s`}` : left <= 0 ? 'It is over' : ecl ? (st?.full ? 'Fully in Jupiter’s shadow' : 'Jupiter’s shadow is crossing it') : 'Crossing the clouds'
+    const e = this.ev, d = this.clock.now(), sec = Math.ceil((e.start - d) / 1000), ecl = e.kind === 'eclipse', st = ecl && eclipsedNow(d).find((x) => x.moon === e.moon), out = d > (+e.start + +e.end) / 2, left = Math.ceil((e.end - d) / 60000)
+    const light = sec > 0 ? `Starts in ${sec > 90 ? `${Math.ceil(sec / 60)} min` : `${sec} s`}` : this.skip ? 'Skipping ahead' : left <= 0 ? (ecl ? 'Back in full sunlight' : 'It is over') : ecl ? (st?.full ? 'Fully in Jupiter’s shadow' : out ? 'Coming back into sunlight' : 'Jupiter’s shadow is crossing it') : 'Crossing the clouds'
     const line = ecl ? `Zoomed in ${Math.round(60 / this.stage.look.baseFov)} times. Jupiter is out of the picture` : `${Math.round((HIGH - 1) * RE / 1000)},000 km up, looking back at the sunrise line`, k = e.active ? 'from the start of the one going on now' : 'at the next real one'
-    const sun = ecl ? (st?.full ? { el: -20 } : st ? { el: 0, rising: false } : { el: 30 }) : { el: 2, rising: true } // the moon's own light going out; or the sunrise line in view
-    return { sun, title: ecl ? `${e.name} in eclipse` : `${e.name}’s shadow`, light, date: d, line, realNote: `Real speed, ${k}.`, fastNote: `Time is sped up 10 times, ${k}.` }
+    const sun = ecl ? (st?.full ? { el: -20 } : st ? { el: 0, rising: out } : { el: 30 }) : { el: 2, rising: true } // the moon's own light going out; or the sunrise line in view
+    const to = this.skip?.to ?? (this.told > 0 ? d.getTime() : 0), cut = this.skipped ? ' The long dark middle was skipped.' : ''
+    return { sun, skipTo: to ? new Date(to) : null, note: st?.full ? 'Brightened so you can see it. By eye it would be almost black.' : null, title: ecl ? `${e.name} in eclipse` : `${e.name}’s shadow`, light, date: d, line, realNote: `Real speed, ${k}.${cut}`, fastNote: `Time is sped up 10 times, ${k}.${cut}` }
   }
   dispose() { this.ac.abort(); this.moonMap?.dispose(); this.stage.dispose() }
 }

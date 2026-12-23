@@ -41,10 +41,10 @@ export const WATCH = [
     load: () => import('./scenes/jupiter.js'),
     credit: 'Clouds: Cassini map PIA07782, NASA/JPL/Space Science Institute, with added detail. Moons: NASA/JPL/USGS.',
     about: [
-      ['Computed', 'Where the Sun stands, how Jupiter is turned, where its four big moons are, and the shadows they drop on the clouds. “Shadow” and “Eclipse” open the present or next real one, 45 seconds before it starts, and say when that is. In “Eclipse” a zoomed-in camera shows a moon sliding into Jupiter’s shadow.'],
+      ['Computed', 'Where the Sun stands, how Jupiter is turned, where its four big moons are, and the shadows they drop on the clouds. “Shadow” and “Eclipse” open the present or next real one, 45 seconds before it starts, and say when that is. In “Eclipse” a zoomed-in camera shows a moon sliding into Jupiter’s shadow. After half a minute of full shadow, time eases on to just before it comes back out.'],
       ['Approximate', 'Where the Great Red Spot is today, from its measured drift. It can be off by several degrees.'],
       ['Real, not live', 'The bands, storms and colours are Cassini’s map from December 2000. Colours are a little stronger than the eye would see. The other clouds have moved since.'],
-      ['Artistic', 'Swirls finer than about 125 km are grown from the map by following its flow, in the style of Juno’s close-ups. The orbit is made up. The aurora sits on its real ovals but its shape and flicker are invented, and it is brightened a lot. Lightning is invented too: Juno really saw plenty on the night side, mostly toward the poles, but here it is bigger, brighter and always where you are looking. A moon in Jupiter’s shadow is brightened so it does not vanish.'],
+      ['Artistic', 'Swirls finer than about 125 km are grown from the map by following its flow, in the style of Juno’s close-ups. The orbit is made up. The aurora sits on its real ovals but its shape and flicker are invented, and it is brightened a lot. Lightning is invented too: Juno really saw plenty on the night side, mostly toward the poles, but here it is bigger, brighter and always where you are looking. A moon in Jupiter’s shadow is brightened a lot, to a dim coppery grey: by eye it would be almost black. The faint stars behind it are typical, not a real chart.'],
     ],
   },
   {

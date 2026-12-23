@@ -18,7 +18,7 @@ function lineUp(date) {
 /** Shadows on the cloud tops at a moment: [{ moon, name, miss, point }], point a J2000 position in Jupiter mean radii (the middle of the shadow, or the edge it is touching). */
 export const shadowsNow = (date) => lineUp(date).filter((x) => x.front && x.miss < 1 + x.r)
 /** Moons at least partly inside Jupiter's own shadow at a moment. full: all of it. */
-export const eclipsedNow = (date) => lineUp(date).filter((x) => !x.front && x.miss < 1 + x.r).map((x) => ({ ...x, full: x.miss < 1 - x.r }))
+export const eclipsedNow = (date) => lineUp(date).filter((x) => !x.front && x.miss < 1 + x.r).map((x) => ({ ...x, full: x.miss < 1 - x.r, part: Math.min(1, (1 + x.r - x.miss) / (2 * x.r)) })) // part: about how much of its face is dark, 0..1
 const LIST = { shadow: shadowsNow, eclipse: eclipsedNow }
 
 /**
@@ -40,6 +40,13 @@ export function nextMoonEvent(kind, date, { hours = 72, moon = null } = {}) {
     }
   }
   return null
+}
+/** When a moon in eclipse is wholly inside the shadow: { from, to }, or null if it only dips in. */
+export function fullShadow(e) {
+  const full = (t) => !!eclipsedNow(new Date(t)).find((x) => x.moon === e.moon)?.full, a = e.start.getTime(), b = e.end.getTime(), mid = (a + b) / 2
+  if (!full(mid)) return null
+  const edge = (out, inn) => { for (let i = 0; i < 18; i++) { const m = (out + inn) / 2; if (full(m)) inn = m; else out = m } return new Date(inn) }
+  return { from: edge(a, mid), to: edge(b, mid) }
 }
 export const nextShadow = (date, hours = 72) => nextMoonEvent('shadow', date, { hours })
 export const nextEclipse = (date, hours = 72) => nextMoonEvent('eclipse', date, { hours })

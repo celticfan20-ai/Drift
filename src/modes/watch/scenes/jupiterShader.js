@@ -1,10 +1,15 @@
 // Jupiter from close orbit: Cassini's map with grown detail, lit by the real Sun, with the moons and their shadows where they are. Body frame, unit = equatorial radius (71,492 km).
 export const JUPITER = `precision highp float; precision highp sampler2D; in vec2 vUv; out vec4 o;
-uniform vec3 uP,uR,uU,uF,uSun,uMagN,uMagS; uniform vec2 uTan,uJit; uniform float uSeed,uPx,uShift,uTime,uAur,uSunR; uniform vec4 uWin,uMoon[4],uBolt[5]; uniform float uBoltR[5]; uniform vec3 uMoonC[4]; uniform int uBig; uniform sampler2D uMoonT; uniform vec3 uBigX; uniform sampler2D uCol,uBase,uReady,uNoise;
+uniform vec3 uP,uR,uU,uF,uSun,uMagN,uMagS; uniform vec2 uTan,uJit; uniform float uSeed,uPx,uShift,uTime,uAur,uSunR; uniform vec4 uWin,uMoon[4],uBolt[5]; uniform float uBoltR[5]; uniform vec3 uMoonC[4]; uniform int uBig; uniform sampler2D uMoonT; uniform vec3 uBigX; uniform float uDim,uStarN,uStarK; uniform mat3 uSky; uniform sampler2D uCol,uBase,uReady,uNoise;
 const float PI=3.14159265, PO=.93513;
 float ign(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }
 float shell(vec3 p,vec3 d,float s,out float t1){ vec3 k=vec3(1.,1.,1./PO)/s, a=p*k, b=d*k; float A=dot(b,b), B=dot(a,b), C=dot(a,a)-1., D=B*B-A*C; if(D<0.){ t1=-1.; return -1.; } D=sqrt(D); t1=(-B+D)/A; return (-B-D)/A; }
 vec4 cloud(vec2 k,vec2 fx,vec2 fy){ vec2 t=k*vec2(32.,16.); vec3 b=textureGrad(uBase,k,fx,fy).rgb; float dx=mod(t.x-uWin.x+32.,32.); vec2 e=min(vec2(dx,t.y-uWin.y),vec2(8.-dx,uWin.y+5.-t.y)); float w=smoothstep(.05,1.1,min(e.x,uWin.y<.5&&t.y<2.5?9.:(uWin.y>10.5&&t.y>13.5?9.:e.y))); if(w>0.){ vec2 u=t/vec2(8.,5.); w*=texture(uReady,(floor(mod(t,vec2(8.,5.)))+.5)/vec2(8.,5.)).r; b=mix(b,textureGrad(uCol,u,fx*vec2(4.,1.),fy*vec2(1.,3.2)).rgb,w); } return vec4(b,w); }
+// faint background stars for the telescope view, fixed to the sky: typical in number and brightness, not a chart
+float hash(vec3 p){ p=fract(p*vec3(.1031,.1030,.0973)); p+=dot(p,p.yxz+33.33); return fract((p.x+p.y)*p.z); }
+vec3 stars(vec3 d){ vec3 j=d*uSky, a=abs(j); vec2 u; float f; if(a.x>a.y&&a.x>a.z){ u=j.yz/a.x; f=sign(j.x); } else if(a.y>a.z){ u=j.xz/a.y; f=sign(j.y)*2.; } else { u=j.xy/a.z; f=sign(j.z)*3.; }
+  vec3 c=vec3(0.); for(float l=0.;l<2.;l++){ vec2 g=u*uStarN*(1.+l*.37)+l*7.3, id=floor(g); vec3 s=vec3(id,f*17.+l*5.); if(hash(s)>.55) continue; vec2 at=.12+.76*vec2(hash(s+11.7),hash(s+23.1)); float r=length(g-id-at)/(uStarN*(1.+l*.37)*uPx), h=hash(s+41.3), b=.10+1.1*pow(h,4.);
+    c+=mix(vec3(1.,.82,.66),vec3(.78,.87,1.),hash(s+57.9))*b*exp(-r*r/(1.1+1.6*b)); } return c; }
 vec3 aurora(vec3 p){ vec3 u=normalize(p*vec3(1.,1.,1./PO)); float r=length(p*vec3(1.,1.,1./PO))-1.; float h=(r*71492.-150.)/900.; if(h<0.||h>1.) return vec3(0.); vec3 m=u.z>0.?uMagN:uMagS; float R0=u.z>0.?.235:.175; vec3 e=normalize(cross(vec3(0.,0.,1.),m)), n=cross(m,e); float an=atan(dot(u,n),dot(u,e)), c=acos(clamp(dot(u,m),-1.,1.)); R0*=1.+.20*cos(an-1.1)+.07*cos(2.*an+.6);
   vec4 q=texture(uNoise,vec2(an*.9+uTime*.0016,.2+uTime*.0011)), q2=texture(uNoise,vec2(an*4.5-uTime*.004,.7+uTime*.0021)); float x=(c-R0+(q.g-.5)*.022)/.0085; float ray=.35+1.5*q2.b*q2.b; float main=exp(-x*x)*ray*(.35+1.3*q.a);
   float in1=smoothstep(0.,.05,R0-c)*(1.-smoothstep(.05,.17,R0-c)); float patchy=in1*pow(texture(uNoise,u.xy*3.1+uTime*.0009).r,3.)*.42; float out1=exp(-pow((c-R0-.045)/.012,2.))*.13; float pr=exp(-h*3.2)*smoothstep(0.,.06,h); vec3 cl=mix(vec3(.62,.34,1.),vec3(1.,.30,.62),smoothstep(.05,.7,h)); return cl*(main*1.25+patchy+out1)*pr; }
@@ -12,9 +17,11 @@ void main(){
   vec2 q=vUv*2.-1.+uJit; vec3 d=normalize(uF+uR*q.x*uTan.x+uU*q.y*uTan.y); float n=ign(gl_FragCoord.xy+uSeed*5.588238); float tx, t=shell(uP,d,1.,tx); vec3 col=vec3(0.); float dist=0.;
   if(t<=0.){ // sky: the moons, then the Sun
     float sd=length(d-uSun); if(dot(d,uSun)>0.) col+=vec3(1.,.97,.93)*(smoothstep(uSunR+uPx*.8,uSunR-uPx*.4,sd)*500.+.8*exp(-sd*80.)+.05*exp(-sd*13.));
+    if(uStarK>0.) col+=stars(d)*uStarK;
     for(int i=0;i<4;i++){ vec3 m=uMoon[i].xyz-uP; float D=length(m); m/=D; float a=uMoon[i].w/D, c=dot(d,m); if(c<.9) continue; vec3 k=(d-m*c)/a; float l=length(k), aa=uPx/a; if(l<1.+aa){ float w=smoothstep(1.+aa*.7,1.-aa*.7,l); vec3 nn=k-m*sqrt(max(0.,1.-min(1.,l*l))); float nl=max(0.,dot(nn,uSun)); vec3 al; if(i==uBig){ vec3 bz=vec3(0.,0.,1.), by=normalize(cross(bz,uBigX)); float mz=clamp(dot(nn,bz),-1.,1.); vec2 tk=vec2(atan(dot(nn,by),dot(nn,uBigX))/(2.*PI)+.5,.5-asin(mz)/PI); al=textureLod(uMoonT,tk,max(0.,log2(aa*326./max(.25,-dot(nn,d))))).rgb; } else { vec4 z=texture(uNoise,nn.xy*.23+nn.z*.31+float(i)*.17); al=uMoonC[i]*(.75+.5*z.a); }
       vec3 q3=uMoon[i].xyz+nn*uMoon[i].w, sk=vec3(1.,1.,1./PO), e=uSun*sk; float el=length(e); e/=el; vec3 a3=q3*sk; float b3=dot(a3,e); vec3 su=vec3(1.); if(b3<0.){ float g=(length(a3-e*b3)-1.)/(uSunR*-b3/el); float f=smoothstep(-1.,1.,g); su=mix(vec3(1.,.55,.32)*f,vec3(f),f)+vec3(.030,.026,.024); } // Jupiter's shadow, soft as the Sun is wide
-      col=mix(col,al*su*(pow(nl,.8)*.85+.0015),w); } }
+      vec3 lit=al*su*(pow(nl,.8)*.85+.0015); if(i==uBig){ float g=dot(al,vec3(.3,.6,.1)); lit+=mix(al,vec3(g),.55)*vec3(1.16,.96,.80)*uDim*(.42+.58*pow(nl,.6)); if(w>.5) dist=D; } // in the shadow: brightened, coppery grey, so the ground can still be read
+      col=mix(col,lit,w); } }
   } else {
     vec3 p=uP+d*t; dist=t; vec3 u=normalize(p*vec3(1.,1.,1./PO)), nn=normalize(u*vec3(1.,1.,1./PO)); float la=asin(clamp(u.z,-1.,1.)), lo=atan(u.y,u.x); float mu=max(.03,dot(nn,-d)), w=t*uPx, cl=max(.02,cos(la)); vec2 k=vec2((lo-uShift)/(2.*PI)+.5,.5-la/PI);
     // the picture's footprint on the map, east and north

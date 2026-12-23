@@ -9,6 +9,9 @@
 .w-root .scene-loading { z-index: 3; }
 .w-root.calm .w-foot, .w-root.calm .tb, .w-root.calm .w-shade { opacity: 0; }
 .w-root.calm .w-foot, .w-root.calm .tb { visibility: hidden; transition: opacity var(--dur-3) var(--ease), visibility 0s var(--dur-3); }
+.w-note { position: absolute; z-index: 3; top: calc(var(--safe-top) + 72px); left: var(--gutter); right: var(--gutter); display: grid; gap: 4px; justify-items: center; text-align: center; pointer-events: none; font-size: var(--fs-12); line-height: 1.4; color: var(--text-1); text-shadow: 0 1px 8px #000; animation: w-note var(--dur-3) var(--ease); }
+.w-note b { font-weight: 500; font-size: var(--fs-16); } .w-note span { opacity: .78; }
+@keyframes w-note { from { opacity: 0; } }
 .w-light { color: var(--text-1); opacity: .82; }
 .w-title { margin: 2px 0 0; font-size: 2.1rem; line-height: 1.08; letter-spacing: -.01em; text-wrap: balance; text-shadow: 0 1px 16px rgba(0,0,0,.6); }
 .w-sub { margin: var(--sp-2) 0 0; font-size: var(--fs-12); color: var(--text-1); opacity: .86; min-height: 1.4em; }

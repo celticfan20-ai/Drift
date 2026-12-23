@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-23 — Jupiter eclipses you can see (v0.19.0)
+- A moon in Jupiter's shadow is brightened to a dim coppery grey with its surface readable, each moon by its own amount. The picture says it is brightened. Faint stars (typical, not a chart) stand behind it.
+- After 30 seconds of full shadow, time eases on (6 s, "Skipping ahead to ...") to 12 seconds before the first light returns, at Real or Relaxed speed. Tapping the other speed after that stays at the end.
+- Frames in this view are mixed against the stars and the moon instead of the turning planet, which had smeared the surface.
+- Checked with screenshots of Io, Europa, Ganymede and Callisto before, during and after. Not checked on a real iPhone.
+
 ## 2026-12-23 — Music for every world and its time of day (v0.18.0)
 - Every route has the right world's music (`src/lib/audio/place.js`), including Stand, Station, Weather pages and Watch, which used to play Home's. Thirteen worlds, each with its own key, range, instruments (`notes.js`), texture and pace (`moods.js`).
 - The Sun's height at the site you are looking at sets the time of day: sunrise climbs and brightens, day is fullest, sunset warms, slows and falls, night is dark, quiet and sparse. It slides between them and follows Preview time. Pages that are not about one world play Earth, by the Sun over the app's default place on Earth. Watch follows the light in the picture.

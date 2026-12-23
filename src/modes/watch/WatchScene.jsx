@@ -72,6 +72,12 @@ export default function WatchScene({ scene: W }) {
       <SceneLoading name={W.world} loaded={loaded && !cover} failed={failed} />
       <div className="w-shade" aria-hidden="true" />
       <TopBar right={<IconButton label="About this view" onClick={() => setInfo(true)}><IconInfo /></IconButton>} />
+      {loaded && !failed && (out?.skipTo || out?.note) && (
+        <div className="w-note" role="status">
+          {out.skipTo && <b>Skipping ahead to {out.skipTo.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</b>}
+          {out.note && <span>{out.note}</span>}
+        </div>
+      )}
       {loaded && !failed && (
         <div className="w-foot">
           <div className="w-text" aria-live="off">
