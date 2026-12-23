@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-23 — Music for every world and its time of day (v0.18.0)
+- Every route has the right world's music (`src/lib/audio/place.js`), including Stand, Station, Weather pages and Watch, which used to play Home's. Thirteen worlds, each with its own key, range, instruments (`notes.js`), texture and pace (`moods.js`).
+- The Sun's height at the site you are looking at sets the time of day: sunrise climbs and brightens, day is fullest, sunset warms, slows and falls, night is dark, quiet and sparse. It slides between them and follows Preview time. Pages that are not about one world play Earth, by the Sun over the app's default place on Earth. Watch follows the light in the picture.
+- Scene menus say "Music: Mars, sunset" and have a music volume of their own. While a world's own sound plays, the music steps back beneath it.
+- Watch: the old single chord is gone; its Music button plays that world's music and is off until tapped. Your choice outside comes back when you leave.
+- Checked by rendering and measuring levels, notes and crossfades. Not checked by ear, nor on a real iPhone.
+
 ## 2026-12-23 — Jupiter events you can see, lightning, Enceladus ice (v0.17.0)
 - Home's Jupiter rows have "Take me there": the view opens 45 seconds before first touch. A shadow is seen coming over the sunrise line; an eclipse through a zoomed-in camera, with Jupiter's soft shadow crossing the moon's real map (`moonshadows.js` now uses Jupiter's flattened shape and counts the partial parts). Grazes nobody could see are not listed.
 - Lightning on the night side comes every 10 to 20 s, always in the present view, in Jupiter up close and Jupiter Station (there also with Motion: Real). In Jupiter up close it is drawn larger than life and labelled so.

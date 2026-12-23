@@ -4,7 +4,7 @@ import { Ambience } from './audio/ambience.js'
 import { STATIONS, HOTSPOTS, atmosphereAt, sunStatus } from './jupiter.js'
 import { navigate } from '../../lib/router.js'
 import { IconBack, IconInfo, IconSound, IconRecenter, IconChevron } from '../../ui/Icons.jsx'
-import { setMusicSleep, stopMusicQuiet, startMusic, getMusicState, onSoundVolume } from '../../lib/audio/musicStore.js'
+import { setMusicSleep, stopMusicQuiet, startMusic, getMusicState, onSoundVolume, setSceneSound, musicLabel, useMusicState } from '../../lib/audio/musicStore.js'
 import { MusicButton } from '../../ui/MusicButton.jsx'
 
 import { IconButton, NightButton } from '../../ui/Chrome.jsx'
@@ -48,6 +48,8 @@ export default function DriftMode() {
   const [session, setSession] = useState(false)
   const [dim, setDim] = useState(0)
   useEffect(() => onSoundVolume((v) => audioRef.current.setUserVolume(v)), [])
+  useEffect(() => { if (!soundOn) return undefined; setSceneSound('jupiter'); return () => setSceneSound(null) }, [soundOn])
+  const music = useMusicState()
   useEffect(() => { setMusicSleep(dim, dim ? WIND_DOWN / 4 : 2); return () => setMusicSleep(0) }, [dim])
 
   // scene lifecycle
@@ -246,6 +248,7 @@ export default function DriftMode() {
               <Stat label="Wind" value={`≈${formatWind(atm.windMs, { sig: 2 })}`} />
               <Stat label="Gravity" value="2.5× Earth" />
               <Stat label="Sun" value={sun.label} />
+              {music.playing && <Stat label="Music" value={musicLabel(music).replace('Music: ', '')} />}
               <div className="stat-sub" style={{ maxWidth: 250, lineHeight: 1.4, marginTop: 6 }}>
                 LIVE sun angle for a fixed spot at the Great Red Spot’s latitude (about 22°S), from Jupiter’s IAU spin. The clouds drift relative to the planet’s spin, so you float over a place, not a particular cloud. Pressure, temperature and wind are typical estimates, not live readings.
               </div>

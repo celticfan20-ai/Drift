@@ -59,6 +59,7 @@ export function scaleStep(rootMidi, mode, step) {
  */
 export const CHORD_SHAPES = {
   triad: [0, 2, 4],
+  fifth: [0, 4, 7], // bare root and fifth: stark
   seventh: [0, 2, 4, 6],
   add9: [0, 2, 4, 8],
   sus2: [0, 1, 4],
@@ -118,14 +119,15 @@ export function nextDegree(prev, moves, rng, ok = () => true) {
 }
 
 /**
- * Choose a bell note: from the scale, inside [lo, hi], never clashing with the sounding chords,
- * leaning on chord tones. Returns a MIDI note or null if nothing fits.
+ * Choose a note to play: from the scale, inside [lo, hi], never clashing with the sounding chords or the notes just played
+ * (`recent`), leaning on chord tones and on small steps from `prev`. dir 1 / -1 = only above / below prev, 0 = any.
+ * Returns a MIDI note, or null if nothing fits.
  */
-export function pickBell(rootMidi, mode, chordNotes, lo, hi, rng, prev = null) {
+export function pickNote(rootMidi, mode, chordNotes, lo, hi, rng, prev = null, dir = 0, recent = []) {
   const pcs = new Set(pitchClasses(chordNotes))
-  const pool = scaleNotes(rootMidi, mode, lo, hi).filter((m) => !clashes(m, chordNotes) && m !== prev)
+  const pool = scaleNotes(rootMidi, mode, lo, hi).filter((m) => !clashes(m, chordNotes) && !recent.some((r) => Math.abs(r - m) === 1) && m !== prev && (prev == null || !dir || Math.sign(m - prev) === dir))
   if (!pool.length) return null
-  const w = pool.map((m) => (pcs.has(mod12(m)) ? 3 : 1) * (prev == null ? 1 : 1 / (1 + Math.abs(m - prev) / 7)))
+  const w = pool.map((m) => (pcs.has(mod12(m)) ? 3 : 1) * (prev == null ? 1 : 1 / (1 + (Math.abs(m - prev) / 4) ** 2)))
   return rng.weighted(pool, w)
 }
 

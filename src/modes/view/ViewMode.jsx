@@ -14,7 +14,7 @@ import { IconInfo, IconMore, IconRecenter } from '../../ui/Icons.jsx'
 import TopBar from '../../ui/layout/TopBar.jsx'
 import { Sheet, PeekSheet } from '../../ui/layout/Sheet.jsx'
 import { setMusicSleep, stopMusicQuiet, startMusic, getMusicState } from '../../lib/audio/musicStore.js'
-import { MusicButton } from '../../ui/MusicButton.jsx'
+import { MusicRow } from '../../ui/MusicButton.jsx'
 import { ConditionsCard, ConditionsStrip, useRoverLatest } from '../../ui/ConditionsCard.jsx'
 import { roverForSite, roverSkyInput } from '../../lib/conditions/marsData.js'
 import { MARS_SITES } from '../../lib/astro/mars.js'
@@ -252,7 +252,7 @@ export default function ViewMode({ placeId }) {
         <div className="m-row"><span><b>What to look for</b><small>Labels on the Sun, Earth and landmarks</small></span><button className="seg-btn" onClick={() => { setCurious(!curious); setActions(false) }}>{curious ? 'Hide' : 'Show'}</button></div>
         <div className="m-row"><span><b>Tilt to look</b><small>Move the phone to look around</small></span><button className="seg-btn" onClick={() => { toggleTilt(); setActions(false) }}>{tiltOn ? 'Turn off' : 'Turn on'}</button></div>
         <SoundRow snd={snd} world="mars" />
-        <div className="m-row"><span><b>Music</b></span><MusicButton /></div>
+        <MusicRow />
         <div className="m-row"><span><b>Sleep timer</b></span><SleepButton on={sleep.active} onClick={() => { setActions(false); setSleepOpen(true) }} /></div>
         <div className="m-row"><span><b>Night mode</b></span><NightButton /></div>
       </Sheet>

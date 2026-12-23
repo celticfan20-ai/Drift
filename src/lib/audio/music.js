@@ -1,22 +1,24 @@
-// Generative ambient music: pure Web Audio, no samples, no beat.
+// Generative ambient music: pure Web Audio, no samples, no beat. Each world has its own key, instruments and pace
+// (moods.js), and the time of day there changes how bright, full, quick and high it plays.
 //
-//   pads (detuned sine + triangle, slow attack/release) -> drifting low-pass -> chorus
-//   sparse glassy bell notes from the current scale        } -> synthesized reverb (ConvolverNode)
-//   a deep sub-drone that follows the chord root           }    + a long feedback delay
-//   (Jupiter) distant low brass-like swells
-//   master: compressor -> limiter -> fade -> sleep -> volume -> trim -> out
+//   pads (one drawn waveform per world, slow attack/release) -> drifting low-pass -> chorus -> slow "breathing"
+//   the world's instruments (notes.js), single notes in loose phrases -> low-pass for the time of day     } -> synthesized reverb
+//   a deep sub-drone that follows the chord root, and a soft bed of filtered noise                         }    + a long feedback delay
+//   master: compressor -> limiter -> time-of-day level -> fade -> sleep -> room for the world's sound -> volume -> trim -> out
 //
 // Everything is scheduled on the audio clock with setTargetAtTime (no clicks, nothing per-sample in JS).
-// The same class runs live (AudioContext) and offline (OfflineAudioContext, for the renders in docs/audio).
-import { MOODS, moodForPath } from './moods.js'
-import { makeRng, midiToFreq, padVoicing, nextDegree, hasPerfectFifth, pickBell, pitchClasses, foldInto, gap, crossfadePlan, scalePitchClasses } from './theory.js'
+// The same class runs live (AudioContext) and offline (OfflineAudioContext, for renders and measurements).
+import { MOODS, DAY, TIME_IDS, TIME_SHAPES, mixTimes, mainTime } from './moods.js'
+import { makeRng, midiToFreq, padVoicing, nextDegree, hasPerfectFifth, pickNote, pitchClasses, foldInto, gap, crossfadePlan, scalePitchClasses } from './theory.js'
+import { playNote, makeNoise } from './notes.js'
 import { TRACKS, TrackPlayer } from './tracks.js'
 
-export { MOODS, moodForPath }
+export { MOODS }
 
 const LOOKAHEAD = 4 // seconds of events scheduled ahead of the audio clock
 const TICK_MS = 750
-const MAX_VOICES = 12
+const MAX_VOICES = 18
+const GLIDE = 4 // seconds: how slowly the time of day slides from where it was to where it is
 const MASTER_TRIM = 0.4 // after the limiter: keeps peaks well under -3 dBFS and AirPods-safe
 export const FADE_IN_S = 6
 
@@ -50,15 +52,20 @@ export class MusicEngine {
     this.seed = opts.seed ?? ((Date.now() ^ 0x5bd1e995) >>> 0)
     this.rng = makeRng(this.seed)
     this.saverFn = opts.saver || (() => false)
-    this.moodId = opts.mood || 'home'
+    this.moodId = opts.mood || 'earth'
     this.mood = MOODS[this.moodId]
     this.running = false
     this.built = false
     this.chords = []
-    this.bells = []
+    this.played = []
+    this.lead = [] // per layer: { next, left, prev, dir }
     this.vcs = [] // { t0, t1 } of every sounding voice, for the voice cap
     this.degree = null
-    this.lastBell = null
+    this.want = { ...(opts.day || DAY) } // the time of day there, as weights
+    this.day = { ...this.want } // where the sound has got to on its way there
+    this.turned = mainTime(this.want)
+    this.lastTurn = -99
+    this.duck = 1
     this.sleep = 0
     this.vol = 1
     this._timer = null
@@ -76,37 +83,42 @@ export class MusicEngine {
     const ctx = this.ctx
     const saver = this.saver
     const g = (v = 1) => { const n = ctx.createGain(); n.gain.value = v; return n }
+    const lfo = (hz) => { const o = ctx.createOscillator(); o.frequency.value = hz; o.start(); return o }
+    const lp = (f, q) => { const n = ctx.createBiquadFilter(); n.type = 'lowpass'; n.Q.value = q; n.frequency.value = f; return n }
     const m = this.mood
+    this.waves = {}
+    this.noise = makeNoise(ctx, makeRng(this.seed ^ 0x33cc))
 
-    // pads: low-pass that drifts slowly, plus a subtle chorus
+    // pads: low-pass that drifts slowly, a subtle chorus, then a slow swell
     this.padIn = g()
-    this.padFilter = ctx.createBiquadFilter()
-    this.padFilter.type = 'lowpass'
-    this.padFilter.Q.value = 0.4
-    this.padFilter.frequency.value = m.cutoff
+    this.padFilter = lp(m.cutoff, 0.4)
     this.padIn.connect(this.padFilter)
-    this.lfo = ctx.createOscillator()
-    this.lfo.frequency.value = 1 / 31
-    this.lfoDepth = g(m.cutoff * m.cutoffDepth)
-    this.lfo.connect(this.lfoDepth).connect(this.padFilter.frequency)
-    this.lfo.start()
+    this.lfoDepth = g(0)
+    lfo(1 / 31).connect(this.lfoDepth).connect(this.padFilter.frequency)
     this.padOut = g()
     this.padFilter.connect(this.padOut)
     if (!saver) {
       const ch = ctx.createDelay(0.1)
       ch.delayTime.value = 0.022
-      const chLfo = ctx.createOscillator()
-      chLfo.frequency.value = 0.17
       const chDepth = g(0.005)
-      chLfo.connect(chDepth).connect(ch.delayTime)
-      chLfo.start()
+      lfo(0.17).connect(chDepth).connect(ch.delayTime)
       const chMix = g(0.45)
       this.padFilter.connect(ch).connect(chMix).connect(this.padOut)
     }
+    this.breath = lfo(1 / m.breathe[0]); this.breathDepth = g(0)
+    this.breath.connect(this.breathDepth).connect(this.padOut.gain)
+
+    // the instruments, softened for the hour; and the bed of noise
+    this.noteBus = g(1)
+    this.noteFilter = lp(6000, 0.3)
+    this.noteBus.connect(this.noteFilter)
+    this.airSrc = ctx.createBufferSource(); this.airSrc.buffer = this.noise; this.airSrc.loop = true
+    this.airBand = ctx.createBiquadFilter(); this.airBand.type = 'bandpass'; this.airBand.frequency.value = m.air?.f ?? 400
+    this.airGain = g(0); this.airLfo = lfo(1 / (m.air?.every ?? 15)); this.airDepth = g(0)
+    this.airLfo.connect(this.airDepth).connect(this.airGain.gain)
+    this.airSrc.connect(this.airBand).connect(this.airGain); this.airSrc.start()
 
     this.droneBus = g(m.drone)
-    this.bellBus = g(1)
-    this.swellBus = g(1)
 
     // space: reverb send, feedback delay
     this.dry = g()
@@ -128,12 +140,13 @@ export class MusicEngine {
     this.delay.connect(this.delayOut)
 
     this.padOut.connect(this.dry); this.padOut.connect(this.revSend); this.padOut.connect(this.delaySend)
-    this.bellBus.connect(this.dry); this.bellBus.connect(this.revSend); this.bellBus.connect(this.delaySend)
+    this.noteFilter.connect(this.dry); this.noteFilter.connect(this.revSend); this.noteFilter.connect(this.delaySend)
     this.droneBus.connect(this.dry)
-    this.swellBus.connect(this.dry); this.swellBus.connect(this.revSend)
+    this.airGain.connect(this.dry); this.airGain.connect(this.revSend)
 
-    // master: mix -> compressor -> limiter -> fade -> sleep -> volume -> trim
+    // master: mix -> compressor -> limiter -> time of day -> fade -> sleep -> duck -> volume -> trim
     this.mix = g()
+    this.timeGain = g(1)
     this.dry.connect(this.mix); this.revOut.connect(this.mix); this.delayOut.connect(this.mix); this.delayOut.connect(this.revSend)
     this.comp = ctx.createDynamicsCompressor()
     this.comp.threshold.value = -20; this.comp.knee.value = 14; this.comp.ratio.value = 3; this.comp.attack.value = 0.08; this.comp.release.value = 0.6
@@ -141,22 +154,24 @@ export class MusicEngine {
     this.limiter.threshold.value = -8; this.limiter.knee.value = 0; this.limiter.ratio.value = 20; this.limiter.attack.value = 0.004; this.limiter.release.value = 0.3
     this.fadeGain = g(0)
     this.sleepGain = g(1)
+    this.duckGain = g(this.duck)
     this.volGain = g(this.vol * this.vol)
     this.trim = g(MASTER_TRIM)
-    this.mix.connect(this.comp).connect(this.limiter).connect(this.fadeGain).connect(this.sleepGain).connect(this.volGain).connect(this.trim).connect(ctx.destination)
+    this.mix.connect(this.comp).connect(this.limiter).connect(this.timeGain).connect(this.fadeGain).connect(this.sleepGain).connect(this.duckGain).connect(this.volGain).connect(this.trim).connect(ctx.destination)
 
     if (TRACKS.enabled) {
       this.tracks = new TrackPlayer(ctx, this.fadeGain)
       this.tracks.setMood(this.moodId, 0.5)
     }
     this.built = true
+    this._colour(0, 0.01)
   }
 
   // ---------------------------------------------------------------- voices
   _active(t) { return this.vcs.reduce((n, v) => n + (v.t0 <= t && t < v.t1 ? 1 : 0), 0) }
 
   /** One voice: oscillator(s) -> envelope -> dest. Attack/release are time constants / 3 and / 4: no clicks. */
-  _voice(t0, hold, freq, { types = ['sine'], levels = [1], detunes = [0], level = 0.1, attack = 5, release = 8, dest, nodes, filter = null }) {
+  _voice(t0, hold, freq, { types = ['sine'], levels = [1], detunes = [0], level = 0.1, attack = 5, release = 8, dest, nodes }) {
     const ctx = this.ctx
     const env = ctx.createGain()
     env.gain.setValueAtTime(0, t0)
@@ -164,24 +179,27 @@ export class MusicEngine {
     const tRel = t0 + Math.max(hold, attack)
     env.gain.setTargetAtTime(0, tRel, release / 4)
     const tEnd = tRel + release * 1.35
-    let head = env
-    if (filter) { head = filter(env, t0, tRel, attack, release); }
     for (let i = 0; i < types.length; i++) {
       const o = ctx.createOscillator()
-      o.type = types[i]
+      if (typeof types[i] === 'string') o.type = types[i]; else o.setPeriodicWave(types[i])
       o.frequency.value = freq
       o.detune.value = detunes[i] || 0
       const og = ctx.createGain()
       og.gain.value = levels[i] ?? 1
-      o.connect(og).connect(filter ? head.in : env)
+      o.connect(og).connect(env)
       o.start(t0)
       o.stop(tEnd)
       nodes.push(o)
     }
-    if (filter) head.out.connect(dest); else env.connect(dest)
+    env.connect(dest)
     nodes.push(env)
     this.vcs.push({ t0, t1: tEnd })
     return tEnd
+  }
+
+  _wave(id = this.moodId) {
+    if (!this.waves[id]) { const h = MOODS[id].harm, im = new Float32Array(h.length + 1); h.forEach((v, i) => { im[i + 1] = v }); this.waves[id] = this.ctx.createPeriodicWave(new Float32Array(h.length + 1), im) }
+    return this.waves[id]
   }
 
   _scheduleChord(t0, xfade = null) {
@@ -189,134 +207,147 @@ export class MusicEngine {
     const m = this.mood
     const saver = this.saver
     const rng = this.rng
+    const T = mixTimes(this.want), w = this.want
     const degree = this.degree == null ? 0 : nextDegree(this.degree, m.moves, rng, (d) => hasPerfectFifth(m.root, m.mode, d))
     this.degree = degree
-    const shape = rng.pick(m.shapes)
-    const n = saver ? Math.min(3, m.voices) : m.voices
+    // sunrise leans on open chords, sunset on warm ones
+    const r = rng(), shapes = r < w.sunrise * 0.8 ? TIME_SHAPES.sunrise : r < (w.sunrise + w.sunset) * 0.8 ? TIME_SHAPES.sunset : m.shapes
+    const shape = rng.pick(shapes)
+    const n = Math.max(2, Math.min(saver ? 3 : 5, m.voices + Math.round(T.voices)))
     const notes = padVoicing(m.root, m.mode, degree, shape, n, m.padLo, m.padHi)
-    const D = gap(m.chordEvery, rng, 1 + this.sleep)
-    const plan = crossfadePlan(t0, xfade ?? Math.min(rng.range(4, 8), D / 3))
+    const D = gap(m.chordEvery, rng, T.chord * (1 + this.sleep))
+    const plan = crossfadePlan(t0, xfade ?? Math.min(rng.range(5, 9), D / 3))
     const A = plan.end - plan.start
     const R = rng.range(6, 10)
     const bus = ctx.createGain(); bus.connect(this.padIn)
     const dbus = ctx.createGain(); dbus.connect(this.droneBus)
     const nodes = [bus, dbus]
-    const per = m.padLevel / Math.sqrt(n)
+    const per = (m.padLevel * m.gain) / Math.sqrt(notes.length)
     notes.forEach((note, i) => {
-      const st = t0 + (i ? rng.range(0, 1.4) : 0)
+      // the chord opens upward as the Sun rises and settles downward as it sets
+      const order = T.contour < -0.3 ? notes.length - 1 - i : i
+      const st = t0 + (Math.abs(T.contour) > 0.3 ? order * 0.9 : i ? rng.range(0, 1.4) : 0)
+      let dest = bus
+      if (m.width && !saver && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = i === 0 ? 0 : m.width * 0.8 * (i % 2 ? -1 : 1); p.connect(bus); nodes.push(p); dest = p }
       this._voice(st, D, midiToFreq(note), {
-        types: saver ? ['sine'] : ['sine', 'triangle'], levels: [1, 0.32], detunes: [rng.range(-5, 5), rng.range(-7, 7)],
-        level: per * (i === 0 ? 1.15 : 1), attack: A, release: R, dest: bus, nodes,
+        types: [this._wave(), ...(saver ? [] : [this._wave()])], levels: saver ? [1] : [0.7, 0.5], detunes: [rng.range(-5, 0), rng.range(2, 7)],
+        level: per * (i === 0 ? 1.15 : 1), attack: A, release: R, dest, nodes,
       })
     })
     // the sub-drone follows the chord root
     const dn = foldInto([notes[0]], 36, 47)[0]
-    this._voice(t0, D, midiToFreq(dn), { types: ['sine', 'sine'], levels: [1, 0.3], detunes: [0, 0], level: 1, attack: A, release: R, dest: dbus, nodes })
+    this._voice(t0, D, midiToFreq(dn), { types: ['sine', 'sine'], levels: [1, 0.3], detunes: [0, 0], level: m.gain, attack: A, release: R, dest: dbus, nodes })
     this.chords.push({ t0, tEnd: t0 + D, notes, bus, dbus, nodes, release: R, root: m.root, mode: m.mode })
     this.nextChordTime = t0 + D
   }
 
-  _scheduleBell(t) {
-    const m = this.mood
-    // the chords that sound while the bell rings (its first ~5 seconds)
-    const sounding = this.chords.filter((c) => c.t0 < t + 5 && c.tEnd + c.release * 0.6 > t).flatMap((c) => c.notes)
-    if (!sounding.length || this._active(t) >= MAX_VOICES) return
-    const note = pickBell(m.root, m.mode, sounding, m.bellLo, m.bellHi, this.rng, this.lastBell)
-    if (note == null) return
-    this.lastBell = note
-    const ctx = this.ctx
-    const f = midiToFreq(note)
-    const tau = this.rng.range(1.7, 3)
-    const nodes = []
-    const env = ctx.createGain()
-    env.gain.setValueAtTime(0, t)
-    env.gain.setTargetAtTime(m.bellLevel * (1 - 0.4 * this.sleep), t, 0.012)
-    env.gain.setTargetAtTime(0, t + 0.06, tau)
-    const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null
-    if (pan) { pan.pan.value = this.rng.range(-0.55, 0.55); env.connect(pan).connect(this.bellBus); nodes.push(pan) } else env.connect(this.bellBus)
-    const parts = [[1, 1], [2, 0.2], [3, 0.055]] // a soft sine and two glassy harmonics, nothing above ~4 kHz
-    for (const [mult, lv] of parts) {
-      if (f * mult > 4200) continue
-      const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f * mult; o.detune.value = mult === 1 ? 0 : this.rng.range(-4, 4)
-      const og = ctx.createGain(); og.gain.value = lv
-      o.connect(og).connect(env); o.start(t); o.stop(t + tau * 7)
-      nodes.push(o)
+  /** The range one layer plays in at this time of day. */
+  _range(l, T) { const s = Math.round(T.shift); return [l.lo + s, Math.min(96, l.hi + s)] }
+
+  _scheduleNote(i, t) {
+    const m = this.mood, l = m.layers[i], st = this.lead[i], rng = this.rng, T = mixTimes(this.want)
+    const slow = 1 + 2.5 * this.sleep
+    const rest = () => { st.left = 0; st.prev = null; st.next = t + gap(l.gap, rng, T.gap * slow) }
+    if (this._active(t) >= MAX_VOICES) return rest()
+    if (!st.left) { // a new phrase
+      st.left = Math.max(1, Math.min(this.saver ? 2 : 9, Math.round(rng.range(l.phrase[0] - 0.49, l.phrase[1] + 0.49) + T.more)))
+      st.dir = rng() < Math.abs(T.contour) * 1.15 ? Math.sign(T.contour) : st.left > 2 ? rng.pick([1, -1, 0]) : 0
+      st.prev = null
     }
-    nodes.push(env)
-    this.vcs.push({ t0: t, t1: t + tau * 7 })
-    this.bells.push({ t0: t, nodes })
+    const [lo, hi] = this._range(l, T), third = (hi - lo) / 2.6
+    // the chords that sound while the note rings, and the notes it follows
+    const chord = this.chords.filter((c) => c.t0 < t + 5 && c.tEnd + c.release * 0.6 > t).flatMap((c) => c.notes)
+    const recent = this.played.filter((b) => b.t0 > t - 3).map((b) => b.note)
+    const from = st.prev == null && st.dir > 0 ? [lo, lo + third] : st.prev == null && st.dir < 0 ? [hi - third, hi] : [lo, hi]
+    const note = chord.length ? pickNote(m.root, m.mode, chord, from[0], from[1], rng, st.prev, st.prev == null ? 0 : st.dir, recent) ?? (st.prev == null ? pickNote(m.root, m.mode, chord, lo, hi, rng, null, 0, recent) : null) : null
+    if (note == null) return rest()
+    const pan = Math.max(-0.95, Math.min(0.95, m.width * (l.inst === 'harp' || l.inst === 'wave' ? Math.sin(t * 0.9) : rng.range(-1, 1))))
+    const n = playNote(this.ctx, l.inst, { t, f: midiToFreq(note), level: l.level * m.gain * rng.range(0.75, 1) * (1 - 0.4 * this.sleep), pan, rng, noise: this.noise, dest: this.noteBus, long: T.step > 1.3 ? 1.25 : 1 })
+    this.vcs.push({ t0: t, t1: n.end })
+    this.played.push({ t0: t, note, end: n.end, nodes: n.nodes, out: n.out, inst: l.inst })
+    st.prev = note
+    if (--st.left > 0) st.next = t + gap(l.step, rng, T.step * slow); else { const p = st.next; rest(); st.next = Math.max(st.next, p + 1) }
   }
 
-  _scheduleSwell(t) {
-    const m = this.mood
-    const sw = m.swell
-    if (!sw || this._active(t) >= MAX_VOICES - 2) return
-    const chord = this.chords.find((c) => c.t0 <= t && t < c.tEnd) || this.chords[this.chords.length - 1]
-    if (!chord) return
-    const base = foldInto([this.rng.pick([chord.notes[0], chord.notes[0] + 7])], 38, 52)[0]
-    const A = this.rng.range(7, 10), hold = A + this.rng.range(2, 4), R = this.rng.range(8, 11)
-    const ctx = this.ctx
-    const nodes = []
-    const bus = ctx.createGain(); bus.connect(this.swellBus); nodes.push(bus)
-    // a sawtooth pair through a low-pass that opens as it swells: a far-off horn
-    const filter = (env, t0, tRel) => {
-      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.7
-      lp.frequency.setValueAtTime(260, t0); lp.frequency.linearRampToValueAtTime(640, t0 + A); lp.frequency.setTargetAtTime(280, tRel, R / 4)
-      env.connect(lp); nodes.push(lp)
-      return { in: env, out: lp }
-    }
-    this._voice(t, hold, midiToFreq(base), { types: ['sawtooth', 'sawtooth'], detunes: [-6, 7], levels: [0.5, 0.5], level: sw.level, attack: A, release: R, dest: bus, nodes, filter })
-    this.chords.push({ t0: t, tEnd: t + hold, notes: [], bus, dbus: null, nodes, release: R, swell: true })
-  }
-
-  /** Schedule everything that starts before `upto` (audio-clock seconds). */
+  /** Schedule everything that starts before `upto` (audio-clock seconds). Chords a little further ahead, so notes fit them. */
   scheduleUntil(upto) {
     if (!this.built) return
-    const m = this.mood
-    while (this.nextChordTime < upto) this._scheduleChord(this.nextChordTime)
-    while (this.nextBellTime < upto) {
-      const t = this.nextBellTime
-      this._scheduleBell(t)
-      this.nextBellTime = t + gap(m.bellGap, this.rng, 1 + 2.5 * this.sleep)
-    }
-    if (m.swell) {
-      while (this.nextSwellTime < upto) {
-        const t = this.nextSwellTime
-        this._scheduleSwell(t)
-        this.nextSwellTime = t + gap(m.swell.gap, this.rng, 1 + this.sleep)
-      }
-    }
+    while (this.nextChordTime < upto + 5) this._scheduleChord(this.nextChordTime)
+    this.mood.layers.forEach((l, i) => { while (this.lead[i].next < upto) this._scheduleNote(i, this.lead[i].next) })
   }
+
+  /** Each world says who it is within the first seconds: its main instrument comes in early. */
+  _cue(t, first = 2.2) { this.lead = this.mood.layers.map((l, i) => ({ next: t + (i ? this.rng.range(l.gap[0], l.gap[1]) * 0.6 : first + this.rng.range(0, 1.2)), left: 0, prev: null, dir: 0 })) }
 
   _init(t) {
-    this.chords = []; this.bells = []; this.vcs = []; this.degree = null; this.lastBell = null
+    this.chords = []; this.played = []; this.vcs = []; this.degree = null
+    this.day = { ...this.want }; this.turned = mainTime(this.want); this.lastTurn = t
     this.nextChordTime = t
-    this.nextBellTime = t + this.rng.range(FADE_IN_S + 2, FADE_IN_S + 10)
-    this.nextSwellTime = t + this.rng.range(14, 30)
+    this._cue(t)
   }
 
-  /** Bring the filter, drone and sends to the current mood (used when starting again after a stop). */
-  _applyMood(t) {
-    const m = this.mood
-    this.padFilter.frequency.setTargetAtTime(m.cutoff * (1 - 0.45 * this.sleep), t, 0.5)
-    this.lfoDepth.gain.setTargetAtTime(m.cutoff * m.cutoffDepth, t, 0.5)
-    this.droneBus.gain.setTargetAtTime(m.drone, t, 0.5)
-    this.revSend.gain.setTargetAtTime(m.wet, t, 0.5)
-    this.delaySend.gain.setTargetAtTime(this.saver ? 0 : m.delaySend, t, 0.5)
+  /** Set every steady colour (filters, drone, noise bed, space, level) for this world at this time of day. */
+  _colour(t, tau) {
+    const m = this.mood, T = mixTimes(this.day), dark = 1 - 0.45 * this.sleep
+    const set = (p, v) => p.setTargetAtTime(v, t, tau)
+    const cut = m.cutoff * T.bright * dark
+    set(this.padFilter.frequency, cut)
+    set(this.lfoDepth.gain, cut * m.cutoffDepth)
+    set(this.breath.frequency, 1 / m.breathe[0])
+    set(this.breathDepth.gain, m.breathe[1] * 0.5)
+    set(this.padOut.gain, 1 - m.breathe[1] * 0.5)
+    set(this.noteFilter.frequency, 5200 * T.high * dark)
+    set(this.noteBus.gain, T.lead)
+    set(this.droneBus.gain, m.drone * T.drone)
+    const air = (m.air?.level ?? 0) * T.air * m.gain, depth = m.air?.depth ?? 0
+    if (m.air) { set(this.airBand.frequency, m.air.f * (0.6 + 0.4 * T.bright)); set(this.airBand.Q, m.air.q); set(this.airLfo.frequency, 1 / m.air.every) }
+    set(this.airGain.gain, air * (1 - depth * 0.5)); set(this.airDepth.gain, air * depth * 0.5)
+    set(this.revSend.gain, m.wet)
+    set(this.delaySend.gain, this.saver ? 0 : m.delaySend)
+    set(this.timeGain.gain, T.level)
   }
 
   _tick = () => {
     const ctx = this.ctx
     if (!ctx || !this.running || this._hidden) return
     const now = ctx.currentTime
+    this._slide(now)
     this.scheduleUntil(now + LOOKAHEAD)
     // tidy up finished chords and bells so the graph never grows
     this.chords = this.chords.filter((c) => {
       if (now > c.tEnd + c.release * 1.5 + 2) { try { c.bus.disconnect(); c.dbus?.disconnect() } catch { /* already gone */ } return false }
       return true
     })
-    this.bells = this.bells.filter((b) => now < b.t0 + 25)
+    this.played = this.played.filter((b) => { if (now < b.end + 1) return true; try { b.out.disconnect() } catch { /* ok */ } return false })
     this.vcs = this.vcs.filter((v) => v.t1 > now)
+  }
+
+  /** Move the sound a little toward the time of day it should be. A new part of the day also brings a new chord, softly. */
+  _slide(now) {
+    const dt = Math.min(5, Math.max(0, now - (this._slideT ?? now))); this._slideT = now
+    const k = 1 - Math.exp(-dt / GLIDE)
+    if (TIME_IDS.some((id) => Math.abs(this.want[id] - this.day[id]) > 0.002)) {
+      for (const id of TIME_IDS) this.day[id] += (this.want[id] - this.day[id]) * k
+      this._colour(now, 0.8)
+    }
+    const main = mainTime(this.want)
+    if (main !== this.turned && now - this.lastTurn > 5) this._turn(now, 7)
+  }
+
+  /** Let go of what is sounding and begin a new chord, crossfading over `xfade` seconds. */
+  _turn(t, xfade, first = 2.5) {
+    const plan = crossfadePlan(t + 0.05, xfade)
+    const drop = (x) => { for (const n of x.nodes) { try { n.stop?.() } catch { /* ok */ } try { n.disconnect() } catch { /* ok */ } } }
+    // what has not started yet belongs to what was: drop it
+    this.chords = this.chords.filter((c) => { if (c.t0 > plan.start) { drop(c); return false } return true })
+    this.played = this.played.filter((b) => { if (b.t0 > plan.start) { drop(b); return false } return true })
+    this.vcs = this.vcs.filter((v) => v.t0 <= plan.start)
+    // what is sounding releases over the crossfade
+    for (const c of this.chords) { c.bus.gain.setTargetAtTime(0, plan.start, plan.out.tau); c.dbus.gain.setTargetAtTime(0, plan.start, plan.out.tau); c.tEnd = Math.min(c.tEnd, plan.start); c.release = Math.min(c.release, xfade) }
+    this.turned = mainTime(this.want); this.lastTurn = t
+    this._scheduleChord(plan.start, xfade)
+    this._cue(plan.start, first)
+    return plan
   }
 
   // ---------------------------------------------------------------- control
@@ -324,7 +355,7 @@ export class MusicEngine {
   renderSetup(seconds) {
     this._build()
     this.running = true
-    this._init(0)
+    this._init(0); this._colour(0, 0.01)
     this.fadeGain.gain.setTargetAtTime(1, 0, FADE_IN_S / 3)
     this.scheduleUntil(seconds)
   }
@@ -341,7 +372,7 @@ export class MusicEngine {
       this.running = true
       if (this._dead) { this._dead = false }
       this._init(t + 0.1)
-      this._applyMood(t)
+      this._colour(t, 0.5)
     }
     this.fadeGain.gain.setTargetAtTime(1, t, FADE_IN_S / 3) // the slow 6 s fade-in
     clearInterval(this._timer)
@@ -366,8 +397,8 @@ export class MusicEngine {
 
   _killAll() {
     for (const c of this.chords) { for (const n of c.nodes) { try { n.stop?.() } catch { /* not started or ended */ } try { n.disconnect() } catch { /* ok */ } } }
-    for (const b of this.bells) for (const n of b.nodes) { try { n.stop?.() } catch { /* ok */ } try { n.disconnect() } catch { /* ok */ } }
-    this.chords = []; this.bells = []; this.vcs = []
+    for (const b of this.played) for (const n of b.nodes) { try { n.stop?.() } catch { /* ok */ } try { n.disconnect() } catch { /* ok */ } }
+    this.chords = []; this.played = []; this.vcs = []
   }
 
   /** The page was hidden / the screen locked: fade fast and park the context. Visible again: resume with a fade. */
@@ -401,48 +432,36 @@ export class MusicEngine {
     if (!this.built) return
     const t = this.ctx.currentTime
     this.sleepGain.gain.setTargetAtTime(1 - this.sleep, t, tau)
-    this.padFilter.frequency.setTargetAtTime(this.mood.cutoff * (1 - 0.45 * this.sleep), t, tau)
+    this._colour(t, tau)
   }
 
-  /** Change world. Crossfades over `xfade` seconds and never restarts the music. */
-  setMood(id, xfade = 6.5) {
-    if (!MOODS[id] || id === this.moodId) return
+  /** Room for the world's own sound: 1 = full, less = further under it. */
+  setDuck(v) { this.duck = v; if (this.built) this.duckGain.gain.setTargetAtTime(v, this.ctx.currentTime, 1.2) }
+
+  /**
+   * Which world, and the time of day there as weights ({ sunrise, day, sunset, night }, adding up to 1). A new world
+   * crossfades over `xfade` seconds; a new time of day slides in. Neither ever restarts the music.
+   */
+  setPlace(id, weights = this.want, xfade = 6.5) {
+    if (!MOODS[id]) return
+    this.want = { ...weights }
+    if (id === this.moodId) return
     this.moodId = id
     this.mood = MOODS[id]
+    this.day = { ...this.want }
     if (!this.built) return
-    const m = this.mood
     this.tracks?.setMood(id, xfade)
     if (!this.running) return
     const t = this.ctx.currentTime
-    const plan = crossfadePlan(t + 0.05, xfade)
-    // what has not started yet belongs to the old world: drop it
-    this.chords = this.chords.filter((c) => {
-      if (c.t0 > plan.start) { for (const n of c.nodes) { try { n.stop?.() } catch { /* ok */ } try { n.disconnect() } catch { /* ok */ } } return false }
-      return true
-    })
-    this.bells = this.bells.filter((b) => {
-      if (b.t0 > plan.start) { for (const n of b.nodes) { try { n.stop?.() } catch { /* ok */ } try { n.disconnect() } catch { /* ok */ } } return false }
-      return true
-    })
-    // what is sounding releases over the crossfade
-    for (const c of this.chords) { c.bus.gain.setTargetAtTime(0, plan.start, plan.out.tau); c.dbus?.gain.setTargetAtTime(0, plan.start, plan.out.tau); c.tEnd = Math.min(c.tEnd, plan.start) }
-    // new colour: filter, drone level, sends
-    this.padFilter.frequency.setTargetAtTime(m.cutoff * (1 - 0.45 * this.sleep), plan.start, plan.in.tau)
-    this.lfoDepth.gain.setTargetAtTime(m.cutoff * m.cutoffDepth, plan.start, plan.in.tau)
-    this.droneBus.gain.setTargetAtTime(m.drone, plan.start, plan.in.tau)
-    this.revSend.gain.setTargetAtTime(m.wet, plan.start, plan.in.tau)
-    this.delaySend.gain.setTargetAtTime(this.saver ? 0 : m.delaySend, plan.start, plan.in.tau)
     this.degree = null
-    this.lastBell = null
-    this._scheduleChord(plan.start, xfade)
-    this.nextBellTime = plan.start + Math.max(xfade, this.rng.range(m.bellGap[0], m.bellGap[1]) * 0.6)
-    this.nextSwellTime = plan.start + this.rng.range(12, 30)
+    const plan = this._turn(t, xfade)
+    this._colour(plan.start, plan.in.tau)
     this._tick()
   }
 
   stats() {
     const now = this.ctx ? this.ctx.currentTime : 0
-    return { mood: this.moodId, voices: this._active(now), chords: this.chords.length, running: this.running, state: this.ctx?.state }
+    return { mood: this.moodId, time: mainTime(this.want), day: { ...this.day }, voices: this._active(now), chords: this.chords.length, running: this.running, state: this.ctx?.state }
   }
 
   dispose() {

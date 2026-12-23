@@ -4,11 +4,10 @@ import { Sheet } from '../../ui/layout/Sheet.jsx'
 import { IconButton, useIdle } from '../../ui/Chrome.jsx'
 import { IconInfo, IconMusic, IconRecenter } from '../../ui/Icons.jsx'
 import { SceneLoading } from '../../ui/SceneLoading.jsx'
-import { SoundEngine } from '../../audio/engine.js'
-import { stopMusicQuiet } from '../../lib/audio/musicStore.js'
+import { MusicRow } from '../../ui/MusicButton.jsx'
+import { useMusicState, musicSupported, stopMusicQuiet, restoreMusic, toggleMusic, setMusicView, musicLabel } from '../../lib/audio/musicStore.js'
 import { now } from '../../lib/astro/clock.js'
 import { WatchClock } from './clock.js'
-import { makePad } from './pad.js'
 import './watch.css'
 
 const SPEED = 'drift.watch.speed'
@@ -17,17 +16,17 @@ const write = (k, v) => { try { localStorage.setItem(k, v) } catch { /* private 
 
 /** One Watch scene, full screen. Everything on top of the picture hides after a few seconds; a tap brings it back. */
 export default function WatchScene({ scene: W }) {
-  const host = useRef(null), api = useRef(null), clock = useRef(null), pad = useRef(null)
+  const host = useRef(null), api = useRef(null), clock = useRef(null), sun = useRef(null)
   const [speed, setSpeed] = useState(() => (new URLSearchParams(location.search).get('speed') || read(SPEED)) === 'real' ? 'real' : 'relaxed')
   const [loaded, setLoaded] = useState(false), [failed, setFailed] = useState(false), [cover, setCover] = useState(false)
-  const [info, setInfo] = useState(false), [moved, setMoved] = useState(false), [music, setMusic] = useState(false), [out, setOut] = useState(null)
+  const [info, setInfo] = useState(false), [moved, setMoved] = useState(false), [out, setOut] = useState(null)
+  const mu = useMusicState(), music = mu.playing
   const idle = useIdle(4500, info || !loaded || failed, true), hidden = idle
   const [epoch, setEpoch] = useState(() => W.epochs?.find((e) => e.id === new URLSearchParams(location.search).get('epoch'))?.id || 'now')
   if (!clock.current) { clock.current = new WatchClock(speed === 'real' ? 1 : W.rate); const e = W.epochs?.find((x) => x.id === epoch); if (e?.at) clock.current.setEpoch(e.id, e.at) }
 
   useEffect(() => {
     let dead = false, inst = null, timer = 0, last = performance.now()
-    stopMusicQuiet() // only the scene's own quiet pad may play here
     ;(async () => {
       try {
         const { default: Scene } = await W.load()
@@ -44,7 +43,15 @@ export default function WatchScene({ scene: W }) {
     })()
     return () => { dead = true; clearInterval(timer); void last; if (window.__scene === inst) window.__scene = null; try { inst?.dispose() } finally { api.current = null } }
   }, [W])
-  useEffect(() => () => { pad.current?.dispose(); pad.current = null }, [])
+  // music stays off in here until its button is tapped; outside, your own choice comes back
+  useEffect(() => { stopMusicQuiet(); return () => { setMusicView(null); restoreMusic() } }, [])
+  // it follows the light in the picture: how high the Sun stands there, and whether it is climbing
+  useEffect(() => {
+    const s = out?.sun; if (!s || !Number.isFinite(s.el)) return
+    const was = sun.current, rising = s.rising ?? (was && Math.abs(s.el - was.el) > 0.01 ? s.el > was.el : was?.rising)
+    sun.current = { el: was && Math.abs(s.el - was.el) <= 0.01 ? was.el : s.el, rising }
+    setMusicView({ el: s.el, rising })
+  }, [out])
 
   const pick = useCallback(async (s) => {
     setSpeed(s); write(SPEED, s)
@@ -56,10 +63,6 @@ export default function WatchScene({ scene: W }) {
   const pickView = (v) => { setView(v.id); covered(() => api.current?.view?.(v.id)) }
   const pickEpoch = (e) => { if (e.id === epoch) return; setEpoch(e.id); clock.current.setEpoch(e.id, e.at); covered(() => api.current?.again?.()) }
   const recenter = () => { api.current?.stage.look.recenter(); setMoved(false) }
-  const togglePad = async () => {
-    pad.current ||= makePad()
-    if (music) { pad.current.stop(1.2); setMusic(false) } else setMusic(await pad.current.play('pad'))
-  }
 
   const real = speed === 'real'
   const time = out?.date ? out.date.toLocaleTimeString([], { ...(Math.abs(out.date - now()) > 72e6 && { weekday: 'long' }), hour: 'numeric', minute: '2-digit' }) : ''
@@ -87,15 +90,16 @@ export default function WatchScene({ scene: W }) {
             <div className="seg w-seg" role="group" aria-label="Speed">{[['real', 'Real'], ['relaxed', 'Relaxed']].map(([k, l]) => <button key={k} className={speed === k ? 'on' : ''} aria-pressed={speed === k} onClick={() => pick(k)}>{l}</button>)}</div>
             <span className="w-gap" />
             {moved && <button className="w-pill glass" onClick={recenter}><IconRecenter /> Recenter</button>}
-            {SoundEngine.supported() && <button className={`w-pill glass ${music ? 'on' : ''}`} aria-label={music ? 'Music off' : 'Quiet music'} aria-pressed={music} onClick={togglePad}><IconMusic off={!music} /> Music</button>}
+            {musicSupported() && <button className={`w-pill glass ${music ? 'on' : ''}`} aria-label={music ? `${musicLabel(mu)}. Turn it off` : 'Quiet music'} aria-pressed={music} onClick={() => toggleMusic(false)}><IconMusic off={!music} /> Music</button>}
           </div>
           <p className="w-credit">{W.credit}</p>
         </div>
       )}
       <Sheet open={info} onClose={() => setInfo(false)} title={W.name}>
+        <MusicRow remember={false} />
         <dl className="w-about">{(out?.about || W.about).map(([k, t]) => <div key={k}><dt className={`w-tag ${k.split(' ')[0].toLowerCase()}`}>{k}</dt><dd>{t}</dd></div>)}</dl>
         {out?.more && <p className="w-more">{out.more}</p>}
-        <p className="w-more">Space is silent. The music button plays a very quiet chord made by the app: it is music, not a sound from space.</p>
+        <p className="w-more">Space is silent. The music button plays calm music made by the app, which follows this world and the light in the picture: it is not a sound from space.</p>
         <p className="w-more">Drag to look around, pinch to zoom. The view stays where you leave it until you tap Recenter.</p>
         <p className="w-more">{W.credit}</p>
       </Sheet>

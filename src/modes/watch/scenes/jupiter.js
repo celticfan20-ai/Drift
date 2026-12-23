@@ -142,14 +142,15 @@ export default class JupiterScene {
     if (this.ev) return this._eventText()
     const g = ll(-20.5, grsLonE(this.clock.now().getTime())), near = Math.acos(clamp(dot(g, this.up), -1, 1)) / D < 22, la = Math.round(Math.abs(this.lat)), ns = this.lat >= 0 ? 'north' : 'south'
     const a = Math.abs(this.lat), belt = a < 7 ? 'the bright equatorial zone' : a < 19 ? `the ${ns} equatorial belt` : a < 28 ? `the ${ns} tropical zone` : a < 50 ? `the ${ns} temperate belts` : `the ${ns} polar storms`
-    return { title: near ? 'Near the Great Red Spot' : `Over ${belt}`, light: this.sunEl > 4 ? 'Daylight' : this.sunEl > -8 ? 'Sunset and sunrise line' : 'Night side', date: this.clock.now(), line: `14,000 km up, 38 km/s, ${la}° ${ns}`,
+    return { title: near ? 'Near the Great Red Spot' : `Over ${belt}`, light: this.sunEl > 4 ? 'Daylight' : this.sunEl > -8 ? 'Sunset and sunrise line' : 'Night side', sun: { el: this.sunEl }, date: this.clock.now(), line: `14,000 km up, 38 km/s, ${la}° ${ns}`,
       realNote: 'Real speed. The Sun, spin and moons as they are right now.', fastNote: 'Time is sped up 10 times, starting from now.' }
   }
   _eventText() {
     const e = this.ev, d = this.clock.now(), sec = Math.ceil((e.start - d) / 1000), ecl = e.kind === 'eclipse', st = ecl && eclipsedNow(d).find((x) => x.moon === e.moon), left = Math.ceil((e.end - d) / 60000)
     const light = sec > 0 ? `Starts in ${sec > 90 ? `${Math.ceil(sec / 60)} min` : `${sec} s`}` : left <= 0 ? 'It is over' : ecl ? (st?.full ? 'Fully in Jupiter’s shadow' : 'Jupiter’s shadow is crossing it') : 'Crossing the clouds'
     const line = ecl ? `Zoomed in ${Math.round(60 / this.stage.look.baseFov)} times. Jupiter is out of the picture` : `${Math.round((HIGH - 1) * RE / 1000)},000 km up, looking back at the sunrise line`, k = e.active ? 'from the start of the one going on now' : 'at the next real one'
-    return { title: ecl ? `${e.name} in eclipse` : `${e.name}’s shadow`, light, date: d, line, realNote: `Real speed, ${k}.`, fastNote: `Time is sped up 10 times, ${k}.` }
+    const sun = ecl ? (st?.full ? { el: -20 } : st ? { el: 0, rising: false } : { el: 30 }) : { el: 2, rising: true } // the moon's own light going out; or the sunrise line in view
+    return { sun, title: ecl ? `${e.name} in eclipse` : `${e.name}’s shadow`, light, date: d, line, realNote: `Real speed, ${k}.`, fastNote: `Time is sped up 10 times, ${k}.` }
   }
   dispose() { this.ac.abort(); this.moonMap?.dispose(); this.stage.dispose() }
 }

@@ -89,7 +89,7 @@ export default class MoonScene {
     if (!this.sky) return null
     const pct = this.sky.lit * 100, a = this.alt, light = a < -1 ? 'Earth is below the horizon' : a < 1.2 ? 'Earthrise' : a < 160 ? 'Earth is up' : 'Earthset', old = this.clock.epoch === 'apollo8'
     const p = pct < 1 ? 'less than 1%' : `${Math.round(pct)}%`
-    return { title: `Over ${moonPlace(this.at[0], this.at[1])}`, light, date: this.clock.now(), line: `100 km up, 1.6 km/s. Earth is ${p} lit, ${Math.round(this.sky.km / 1000).toLocaleString('en-US')},000 km away`,
+    return { title: `Over ${moonPlace(this.at[0], this.at[1])}`, light, sun: { el: this.sunEl }, date: this.clock.now(), line: `100 km up, 1.6 km/s. Earth is ${p} lit, ${Math.round(this.sky.km / 1000).toLocaleString('en-US')},000 km away`,
       realNote: old ? 'Real speed, on 24 December 1968, the day of the famous photograph.' : 'Real speed. Earth, Sun and Moon as they are right now.', fastNote: old ? 'Time is sped up 5 times, on 24 December 1968, the day of the famous photograph.' : 'Time is sped up 5 times, starting from how Earth, Sun and Moon stand now.' }
   }
   dispose() { this.ac.abort(); this.stage.dispose() }

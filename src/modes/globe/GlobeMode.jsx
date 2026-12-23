@@ -3,7 +3,7 @@ import { GlobeScene } from './GlobeScene.js'
 import { WORLDS, WORLD_ORDER, getWorld } from './worlds.js'
 import { sunDirection, approxMoonSun, subSolar, localSolarHours, angDist } from './geo.js'
 import { IconMore, IconSound } from '../../ui/Icons.jsx'
-import { MusicButton } from '../../ui/MusicButton.jsx'
+import { MusicRow } from '../../ui/MusicButton.jsx'
 
 import { useSound } from '../../audio/useSound.jsx'
 import { IconButton } from '../../ui/Chrome.jsx'
@@ -12,6 +12,7 @@ import { Sheet } from '../../ui/layout/Sheet.jsx'
 import { ConditionsCard, ConditionsStrip, marsKeyFor } from '../../ui/ConditionsCard.jsx'
 import { navigate } from '../../lib/router.js'
 import { now } from '../../lib/astro/index.js'
+import { setMusicView } from '../../lib/audio/musicStore.js'
 import { jovianEvents, MOONS } from '../../lib/astro/jovian.js'
 import { formatDistance, gravityText, L, useUnits } from '../../lib/units.js'
 import './globe.css'
@@ -78,6 +79,12 @@ export default function GlobeMode({ bodyId }) {
   const getListener = useCallback(() => ({ fwd: [1, 0, 0], up: [0, 1, 0] }), [])
   const snd = useSound({ scape: 'mars', state: soundState, getListener })
   useEffect(() => { if (id !== 'mars' && snd.on) snd.stopQuiet() }, [id, snd])
+  // the music keeps the time of the landmark you opened (else of the world's named site), and Jupiter's running clock unless it races
+  useEffect(() => {
+    const spot = pin && Number.isFinite(pin.lat) ? { lat: pin.lat, lon: pin.lon } : {}
+    setMusicView({ ...spot, now: () => { const sc = sceneRef.current; return sc?.liveOn && sc.speed <= 60 && sc.simMs ? new Date(sc.simMs) : now() } })
+    return () => setMusicView(null)
+  }, [pin, id])
   const labelRank = useRef(1)
 
   // scene lifecycle: one renderer for the page, worlds swapped inside it
@@ -387,7 +394,7 @@ export default function GlobeMode({ bodyId }) {
         <div className="m-row"><span><b>Guided tour</b></span><button className="seg-btn" onClick={() => { setActions(false); startTour() }}>{tour ? 'Stop' : 'Start'}</button></div>
         <div className="m-row"><span><b>Facts and conditions</b></span><button className="seg-btn" onClick={() => { setActions(false); openFacts() }}>Open</button></div>
         <div className="m-row"><span><b>North up</b></span><button className="seg-btn" onClick={() => { setActions(false); sceneRef.current?.northUp() }}>Reset</button></div>
-        <div className="m-row"><span><b>Music</b></span><MusicButton /></div>
+        <MusicRow />
         <div className="m-row"><span><b>About and credits</b></span><button className="seg-btn" onClick={() => { setActions(false); setSheet('about') }}>Open</button></div>
         {canDive && (<>
           <div className="m-row"><span><b>Float</b><small>Live Drift, inside the clouds</small></span><button className="seg-btn" onClick={() => { setActions(false); dive() }}>Go</button></div>

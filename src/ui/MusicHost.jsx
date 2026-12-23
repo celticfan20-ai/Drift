@@ -1,20 +1,30 @@
 import { useEffect, useState } from 'react'
 import { usePath } from '../lib/router.js'
 import { onVisibility } from '../lib/perf/power.js'
-import { moodForPath } from '../lib/audio/moods.js'
-import { useMusicState, startMusic, setMusicMood, setMusicHidden, musicSupported, getMusicState, getMusic } from '../lib/audio/musicStore.js'
+import { now } from '../lib/astro/clock.js'
+import { musicPlace } from '../lib/audio/place.js'
+import { useMusicState, startMusic, setMusicPlace, getMusicView, setMusicHidden, musicSupported, getMusicState, getMusic } from '../lib/audio/musicStore.js'
 import { MusicHint } from './MusicButton.jsx'
 
 // Lives once in the app shell. It owns no sound itself: it keeps the shared music engine in step with
-// the route (mood), the page visibility, and the browser's "needs a tap" rule.
-// a Watch scene has its own very quiet pad: the app's music waits outside
+// the place on screen and the time of day there (also in Preview time), the page visibility, and the browser's "needs a tap" rule.
+// a Watch scene starts silent: there, music only plays when its own button is tapped
 const watching = () => /^\/watch\/./.test(window.location.pathname)
 export default function MusicHost() {
   const path = usePath()
   const s = useMusicState()
   const [hint, setHint] = useState(false)
 
-  useEffect(() => { setMusicMood(moodForPath(path)) }, [path])
+  useEffect(() => {
+    const look = () => {
+      if (document.hidden) return
+      const v = getMusicView(), l = window.location
+      try { setMusicPlace(musicPlace(l.pathname, l.search, v?.now?.() ?? now(), v)) } catch (e) { console.warn('music place', e) } // it keeps playing as it was
+    }
+    look()
+    const id = setInterval(look, 1000)
+    return () => clearInterval(id)
+  }, [path])
   useEffect(() => onVisibility((h) => setMusicHidden(h)), [])
 
   useEffect(() => {

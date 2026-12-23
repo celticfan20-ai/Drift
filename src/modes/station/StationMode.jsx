@@ -4,7 +4,7 @@ import { IconMore, IconRecenter } from '../../ui/Icons.jsx'
 import TopBar from '../../ui/layout/TopBar.jsx'
 import { Sheet, PeekSheet } from '../../ui/layout/Sheet.jsx'
 import { IconButton, NightButton, useIdle, Section, Readout } from '../../ui/Chrome.jsx'
-import { MusicButton } from '../../ui/MusicButton.jsx'
+import { MusicRow } from '../../ui/MusicButton.jsx'
 import { useSleepTimer, SleepVeil, SleepButton, SleepSheet } from '../../audio/sleep.jsx'
 import { listenerFromLook } from '../../audio/synth.js'
 import { useSound } from '../../audio/useSound.jsx'
@@ -141,7 +141,7 @@ export default function StationMode({ siteId = DEFAULT_SITE }) {
         <MotionRow />
         <div className="m-row"><span><b>Things to look for</b><small>Tap labels on the Sun, moons, towers and sky</small></span><button className="seg-btn" onClick={() => { setCurious(!curious); setCard(null); setActions(false) }}>{curious ? 'Hide' : 'Show'}</button></div>
         <SoundRow snd={snd} world="jupiter" />
-        <div className="m-row"><span><b>Music</b></span><MusicButton /></div>
+        <MusicRow />
         <div className="m-row"><span><b>Sleep timer</b></span><SleepButton on={sleep.active} onClick={() => { setActions(false); setSleepOpen(true) }} /></div>
         <div className="m-row"><span><b>Night mode</b></span><NightButton /></div>
         <div className="m-row"><span><b>Face the Sun</b></span><button className="seg-btn" onClick={() => { faceSun(); setActions(false) }}>Face</button></div>

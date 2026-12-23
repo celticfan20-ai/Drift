@@ -4,7 +4,7 @@ import { SCAPES } from './scapes.js'
 import { isAirless } from './worlds.js'
 import { IconSound } from '../ui/Icons.jsx'
 import { startLoop } from '../lib/perf/power.js'
-import { onSoundVolume, effectiveSound } from '../lib/audio/musicStore.js'
+import { onSoundVolume, effectiveSound, setSceneSound } from '../lib/audio/musicStore.js'
 
 const KEY = 'drift.sound', SUIT = 'drift.sound.suit' // the suit hum on airless worlds is its own choice: switching it off keeps the wind elsewhere
 const read = (k) => { try { return localStorage.getItem(k) } catch { return null } }
@@ -64,6 +64,8 @@ export function useSound({ scape, state, getListener, sleepGain = 1 }) {
   // the user's Sound volume (and the music/sound balance)
   useEffect(() => onSoundVolume((v) => engineRef.current?.setUserVolume(v)), [])
   useEffect(() => { if (on) engineRef.current?.setUserVolume(effectiveSound()) }, [on])
+
+  useEffect(() => { if (!on) return undefined; setSceneSound(scape); return () => setSceneSound(null) }, [on, scape]) // the music makes room
 
   // ... and keep the soundscape in step with the sky and with where you look
   useEffect(() => { if (on) engineRef.current?.update(state) }, [on, state])

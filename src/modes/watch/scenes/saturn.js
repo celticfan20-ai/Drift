@@ -83,7 +83,7 @@ export default class SaturnScene {
     const a = Math.abs(this.h), hs = a >= 100 ? `${Math.round(a / 100) * 100} km` : a >= 1 ? `${Math.round(a)} km` : `${Math.max(1, Math.round(a * 1000))} m`, side = this.h > 0 ? 'sunlit' : 'dark', part = partOf(this.r)
     const title = a < 0.009 ? `Inside ${part}` : this.h > 0 ? `Over ${part}` : `Behind ${part}`
     return { title, light: a < 0.009 ? 'Among the ice' : this.h > 0 ? 'The sunlit side' : 'The side the Sun shines through', line: `${hs.replace(/\B(?=(\d{3})+(?!\d))/g, ',')} from the rings, ${side} side, moving with them at ${ringSpeed(this.r).toFixed(1)} km/s`,
-      realNote: 'Real speed: you keep pace with the ice, so it only drifts and turns.', fastNote: 'Sped up: the path and its pace are made up. No spacecraft could fly this.', sunLat: this.F.sunLat }
+      realNote: 'Real speed: you keep pace with the ice, so it only drifts and turns.', fastNote: 'Sped up: the path and its pace are made up. No spacecraft could fly this.', sunLat: this.F.sunLat, sun: { el: this.h > 0 ? 22 * Math.tanh(this.h / 300) : 14 * Math.tanh(this.h / 300) } }
   }
   dispose() { this.ac.abort(); this.stage.dispose() }
 }

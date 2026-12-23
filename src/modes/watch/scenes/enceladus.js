@@ -78,7 +78,7 @@ export default class EnceladusScene {
   readout() {
     if (!this.K) return null
     const later = this.next && !this.next.active, e = -this.K.lat
-    return { title: this.K.lit < 0.02 ? 'In Saturn’s shadow' : this.sep < 48 ? 'The jets, with Saturn behind' : 'The jets of Enceladus', light: this.K.lit < 0.02 ? 'The Sun is behind Saturn' : `Sun ${Math.abs(Math.round(e))}° ${e > 0 ? 'up' : 'below'} at the south pole`, date: this.clock.now(), line: `${Math.round(this.alt)} km over the ice, near the south pole`,
+    return { title: this.K.lit < 0.02 ? 'In Saturn’s shadow' : this.sep < 48 ? 'The jets, with Saturn behind' : 'The jets of Enceladus', sun: this.K.lit < 0.02 ? { el: -20 } : { el: e, rising: (this.climbs ??= sky(new Date(this.clock.now().getTime() + 30 * 864e5)).lat < this.K.lat) }, light: this.K.lit < 0.02 ? 'The Sun is behind Saturn' : `Sun ${Math.abs(Math.round(e))}° ${e > 0 ? 'up' : 'below'} at the south pole`, date: this.clock.now(), line: `${Math.round(this.alt)} km over the ice, near the south pole`,
       realNote: later ? 'Real speed, at the next time the Sun stands beside Saturn.' : 'Real speed. The Sun and Saturn as they are right now.', fastNote: later ? 'Time is sped up 10 times, at the next time the Sun stands beside Saturn.' : 'Time is sped up 10 times, starting from now.' }
   }
   dispose() { this.ac.abort(); this.stage.dispose() }

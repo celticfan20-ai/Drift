@@ -152,7 +152,7 @@ export default class IssScene {
     const light = lv > 6 ? 'Daylight' : lv > -0.3 ? 'The Sun is on the horizon' : g.sunAlt > -30 ? 'Twilight on the horizon' : 'Night'
     const line = `${Math.round(g.alt)} km up, ${g.speed.toFixed(1)} km/s${pl?.region ? `, ${pl.region}` : ''}`
     const est = this.track.source === 'estimate' ? ' The track is an estimate carried forward from NASA’s last file.' : ''
-    return { line, realNote: `Live: where the station is now.${est}`, fastNote: `Time is sped up 5 times, starting from where the station is now.${est}`, title: pl ? `Over ${pl.name}` : 'Above Earth', sub: pl?.region || '', light, facts: { alt: g.alt, speed: g.speed, lat: g.lat, lon: g.lon }, source: this.track.source, created: this.track.track.created, date }
+    return { line, realNote: `Live: where the station is now.${est}`, fastNote: `Time is sped up 5 times, starting from where the station is now.${est}`, title: pl ? `Over ${pl.name}` : 'Above Earth', sub: pl?.region || '', light, facts: { alt: g.alt, speed: g.speed, lat: g.lat, lon: g.lon }, sun: { el: lv }, source: this.track.source, created: this.track.track.created, date }
   }
   async jump() { this.stage.fixed = true; const t0 = performance.now(); await new Promise((f) => setTimeout(f, 300)); while (!this.stage.dead && !(this.dayT.complete && this.litT.complete) && performance.now() - t0 < 6000) await new Promise((f) => setTimeout(f, 60)); this.stage.fixed = false }
   dispose() { this.ac.abort(); this.stage.dispose() }

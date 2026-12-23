@@ -10,7 +10,7 @@ import { IconMore, IconSound } from '../../ui/Icons.jsx'
 import TopBar from '../../ui/layout/TopBar.jsx'
 import { Sheet } from '../../ui/layout/Sheet.jsx'
 import { setMusicSleep, stopMusicQuiet, startMusic, getMusicState } from '../../lib/audio/musicStore.js'
-import { MusicButton } from '../../ui/MusicButton.jsx'
+import { MusicRow } from '../../ui/MusicButton.jsx'
 
 import { IconButton, NightButton, useIdle, SheetGrab, Section, Readout } from '../../ui/Chrome.jsx'
 import { formatAltitude, formatTemp, formatWind, L, useUnits } from '../../lib/units.js'
@@ -167,7 +167,7 @@ export default function JupiterView() {
         <div className="m-row"><span><b>Things to look for</b></span><button className="seg-btn" onClick={() => { setCurious(!curious); setSheet(curious ? 'closed' : 'open'); setActions(false) }}>{curious ? 'Hide' : 'Show'}</button></div>
         <div className="m-row"><span><b>Sound</b></span><IconButton label={snd.on ? 'Sound off' : 'Sound on'} on={snd.on} onClick={snd.toggle}><IconSound off={!snd.on} /></IconButton></div>
         <div className="m-row"><span><b>Tilt to look</b></span><button className="seg-btn" onClick={() => { toggleTilt(); setActions(false) }}>{tiltOn ? 'Turn off' : 'Turn on'}</button></div>
-        <div className="m-row"><span><b>Music</b></span><MusicButton /></div>
+        <MusicRow />
         <div className="m-row"><span><b>Sleep timer</b></span><SleepButton on={sleep.active} onClick={() => { setActions(false); setSleepOpen(true) }} /></div>
         <div className="m-row"><span><b>Night mode</b></span><NightButton /></div>
       </Sheet>
