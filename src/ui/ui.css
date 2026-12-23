@@ -11,7 +11,8 @@
 .music-row { display: grid; grid-template-columns: 64px 1fr; align-items: center; gap: var(--sp-3); font-size: var(--fs-14); color: var(--text-2); }
 .music-row input[type=range] { width: 100%; min-height: 32px; accent-color: var(--accent); }
 .music-ends { display: flex; justify-content: space-between; font-size: var(--fs-12); color: var(--text-3, var(--text-2)); margin-top: -6px; }
-.music-hint { position: fixed; left: 50%; bottom: calc(var(--safe-bottom) + 112px - var(--vp-short, 0px)); transform: translateX(-50%); display: inline-flex; align-items: center; gap: var(--sp-2); padding: 10px 18px; min-height: 44px; border-radius: var(--r-pill); font-size: var(--fs-14); color: var(--text-1); animation: music-hint-life 7s var(--ease) both; z-index: 60; }
+.music-hint { width: max-content; max-width: calc(100vw - 2 * var(--gutter)); position: fixed; left: 50%; bottom: calc(var(--safe-bottom) + 112px - var(--vp-short, 0px)); transform: translateX(-50%); display: inline-flex; align-items: center; gap: var(--sp-2); padding: 10px 18px; min-height: 44px; border-radius: var(--r-pill); font-size: var(--fs-14); color: var(--text-1); animation: music-hint-life 7s var(--ease) both; z-index: 60; }
+body:has(.sheet-wrap, .psheet.half, .psheet.full, .globe-sheet-wrap) .music-hint { visibility: hidden; } /* never on top of an open sheet */
 @keyframes music-hint-life { 0% { opacity: 0; transform: translate(-50%, 6px); } 12% { opacity: 1; transform: translate(-50%, 0); } 78% { opacity: 1; } 100% { opacity: 0; } }
 
 /* new-version pill (shown inside immersive scenes only) */

@@ -165,7 +165,7 @@ export default function StationMode({ siteId = DEFAULT_SITE }) {
       <SleepVeil fade={sleep.fade} done={sleep.done} onWake={sleep.cancel} />
 
       <PeekSheet state={sheet} setState={setSheetRaw} label="Conditions"
-        peek={<><PreviewBar p={pv} /><ConditionsStrip body="jupiter" site={cdSite} date={pv.on ? d : undefined} className="st-cd" /><div className="v-time t-mono">{site.short} <span className="v-dot">·</span> {info ? `${clock12(info.lst)} local` : '…'} <span className="v-dot">·</span> {info ? lightWord(info.el) : ''}</div></>}>
+        peek={<><PreviewBar p={pv} /><ConditionsStrip body="jupiter" site={cdSite} date={pv.on ? d : undefined} className="st-cd" /><div className="v-time t-mono">{site.short} <span className="v-dot">·</span> {info ? lightWord(info.el) : ''}</div></>}>
         {sky && d && (
           <div className="v-body">
             <ConditionsCard body="jupiter" site={cdSite} date={pv.on ? d : undefined} />
