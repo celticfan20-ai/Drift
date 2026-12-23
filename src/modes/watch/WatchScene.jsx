@@ -6,6 +6,7 @@ import { IconInfo, IconMusic, IconRecenter } from '../../ui/Icons.jsx'
 import { SceneLoading } from '../../ui/SceneLoading.jsx'
 import { SoundEngine } from '../../audio/engine.js'
 import { stopMusicQuiet } from '../../lib/audio/musicStore.js'
+import { now } from '../../lib/astro/clock.js'
 import { WatchClock } from './clock.js'
 import { makePad } from './pad.js'
 import './watch.css'
@@ -51,6 +52,8 @@ export default function WatchScene({ scene: W }) {
     if (Math.abs(jump) > 5000 && api.current?.jump) { setCover(true); await api.current.jump(); setCover(false); setOut(api.current?.readout() ?? null) }
   }, [W])
   const covered = async (f) => { setCover(true); try { await f() } finally { setCover(false); setMoved(false); setOut(api.current?.readout() ?? null) } }
+  const [view, setView] = useState(() => new URLSearchParams(location.search).get('view') || W.views?.[0].id)
+  const pickView = (v) => { setView(v.id); covered(() => api.current?.view?.(v.id)) }
   const pickEpoch = (e) => { if (e.id === epoch) return; setEpoch(e.id); clock.current.setEpoch(e.id, e.at); covered(() => api.current?.again?.()) }
   const recenter = () => { api.current?.stage.look.recenter(); setMoved(false) }
   const togglePad = async () => {
@@ -59,7 +62,7 @@ export default function WatchScene({ scene: W }) {
   }
 
   const real = speed === 'real'
-  const time = out?.date ? out.date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : ''
+  const time = out?.date ? out.date.toLocaleTimeString([], { ...(Math.abs(out.date - now()) > 72e6 && { weekday: 'long' }), hour: 'numeric', minute: '2-digit' }) : ''
   return (
     <div className={`w-root ${hidden ? 'calm' : ''}`}>
       <div className="w-host" ref={host} aria-label={W.name} role="img" />
@@ -74,6 +77,7 @@ export default function WatchScene({ scene: W }) {
             <p className="w-sub t-mono">{out?.line}</p>
             <p className="w-speed">{real ? (out?.realNote || 'Real speed, right now.') : (out?.fastNote || `Time is sped up ${W.rate} times.`)}{W.clocked && time && epoch === 'now' ? ` Showing ${time}, your time.` : ''}</p>
           </div>
+          {W.views && <div className="w-row"><div className="seg w-seg" role="group" aria-label="What to see">{W.views.map((v) => <button key={v.id} className={view === v.id ? 'on' : ''} aria-pressed={view === v.id} onClick={() => pickView(v)}>{v.label}</button>)}</div></div>}
           {(W.epochs || W.again) && <div className="w-row">
             {W.epochs && <div className="seg w-seg" role="group" aria-label="Day">{W.epochs.map((e) => <button key={e.id} className={epoch === e.id ? 'on' : ''} aria-pressed={epoch === e.id} onClick={() => pickEpoch(e)}>{e.label}</button>)}</div>}
             <span className="w-gap" />

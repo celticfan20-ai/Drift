@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-23 — Watch, stage 4: Jupiter up close, geysers of Enceladus (v0.15.0)
+- `/watch/jupiter`: 14,000 km over the clouds. Cassini map PIA07782 with swirls grown along the map's own flow (`scripts/build-jupiter-tiles.py`, 8 MB of tiles, only those in view are loaded). Storms, Aurora, and Moon shadow, which jumps to the next real shadow when there is none and says when.
+- `/watch/enceladus`: the jets stand on the real tiger stripes, traced on Cassini map PIA18435 (`scripts/build-enceladus.py`). "Beside Saturn" goes to the next time the Sun comes out from behind Saturn.
+- Computed and tested: Jupiter's spin, Sun, moons, shadows (`bodyframe.js`, `moonshadows.js`), Enceladus' turn, Saturn and eclipses in its sky (`enceladus.js`).
+- Not real, and labelled: the orbits, detail under about 125 km on Jupiter, aurora shape, lightning, each jet's shape. Not checked: a real iPhone.
+
 ## 2026-12-23 — Watch, stage 3: Earthrise (v0.14.0)
 - `/watch/moon`: a 100 km orbit over NASA's LRO heights (474 m) and colour, ray marched with real shadows (`scenes/moonShader.js`, tiles from `scripts/build-moon-tiles.py`, lossless heights because lossy ones showed lines under a low Sun). About 29 MB in the app, only the tiles in view are loaded.
 - Earth's phase, size, libration and rotation and the Sun's place are computed (`lib/astro/moonframe.js`, tested). The orbit runs east or west, whichever edge is better lit.

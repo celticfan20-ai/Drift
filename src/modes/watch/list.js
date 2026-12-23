@@ -35,5 +35,29 @@ export const WATCH = [
       ['Apollo 8', 'The 1968 choice shows the sky at 16:38 UTC on 24 December 1968, about when Bill Anders took “Earthrise”.'],
     ],
   },
+  {
+    id: 'jupiter', name: 'Jupiter up close', world: 'Jupiter', card: 'Low over the storms, then round to the aurora on the night side.', rate: 10, clocked: true,
+    views: [{ id: 'day', label: 'Storms' }, { id: 'night', label: 'Aurora' }, { id: 'shadow', label: 'Moon shadow' }],
+    load: () => import('./scenes/jupiter.js'),
+    credit: 'Clouds: Cassini map PIA07782, NASA/JPL/Space Science Institute, with added detail.',
+    about: [
+      ['Computed', 'Where the Sun stands, how Jupiter is turned, where its four big moons are, and the shadows they drop on the clouds. If there is no shadow now, “Moon shadow” takes you to the next real one and says when it is.'],
+      ['Approximate', 'Where the Great Red Spot is today, from its measured drift. It can be off by several degrees.'],
+      ['Real, not live', 'The bands, storms and colours are Cassini’s map from December 2000. Colours are a little stronger than the eye would see. The other clouds have moved since.'],
+      ['Artistic', 'Swirls finer than about 125 km are grown from the map by following its flow, in the style of Juno’s close-ups. The orbit is made up. The aurora sits on its real ovals but its shape and flicker are invented, and it is brightened a lot. Lightning is invented too, placed mostly toward the poles, where Juno found it.'],
+    ],
+  },
+  {
+    id: 'enceladus', name: 'Geysers of Enceladus', world: 'Enceladus', card: 'Jets of ice lit from behind by the Sun, with Saturn rising past them.', rate: 10, clocked: true,
+    views: [{ id: 'saturn', label: 'Beside Saturn' }, { id: 'now', label: 'Right now' }],
+    load: () => import('./scenes/enceladus.js'),
+    credit: 'Ice: Cassini map PIA18435, NASA/JPL/Space Science Institute/LPI. Saturn and rings: NASA/JPL/Space Science Institute.',
+    about: [
+      ['Computed', 'How Enceladus is turned, where the Sun stands, and Saturn’s size, light and position in its sky. The rings really are a hairline: Enceladus circles in the same flat sheet. “Beside Saturn” goes to the next time the Sun comes out from behind Saturn, and says when.'],
+      ['Real, not live', 'The ground is Cassini’s map. The jets stand on the four big cracks near the south pole, the “tiger stripes”, where Cassini saw about a hundred.'],
+      ['Typical', 'How tall and bright the jets are. They really change as Enceladus goes round, and nobody is measuring them today.'],
+      ['Artistic', 'Each jet’s shape and drifting streaks, ridges too small for the map, and the camera’s path. The dark ground and Saturn’s night side are brightened.'],
+    ],
+  },
 ]
 export const watchScene = (id) => WATCH.find((s) => s.id === id) || null
