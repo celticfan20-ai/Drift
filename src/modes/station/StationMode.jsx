@@ -14,7 +14,8 @@ import { StationScene } from './StationScene.js'
 import { STATION_SITES, DEFAULT_SITE } from './sites.js'
 import { SPOTS } from './spots.js'
 import { formatAltitude, formatDistance, formatTemp, formatWind, L, useUnits } from '../../lib/units.js'
-import { lstLabel, lightWord, nextSunEclipse, atmosphereAt, zonalWind, lightVsEarth, earthDist, sunDistKm } from '../../lib/astro/station.js'
+import { lightWord, nextSunEclipse, atmosphereAt, zonalWind, lightVsEarth, earthDist, sunDistKm } from '../../lib/astro/station.js'
+import { clock12 } from '../../lib/conditions/util.js'
 import { MOONS } from '../../lib/astro/jovian.js'
 import { SceneLoading, useSceneLoaded } from '../../ui/SceneLoading.jsx'
 import './station.css'
@@ -135,7 +136,7 @@ export default function StationMode({ siteId = DEFAULT_SITE }) {
       <TopBar onBack={() => navigate('/')} right={<><IconButton label="Recenter the view" onClick={() => sceneRef.current?.recenter()}><IconRecenter /></IconButton><IconButton label="Station options" on={actions} onClick={() => setActions(true)}><IconMore /></IconButton></>}>
         <h1 className="tb-title t-display">Station · Jupiter</h1>
       </TopBar>
-      {info && loaded && info.el < -3 && <p className="st-cap">Exposure-adapted — real night here is near-dark.</p>}
+      {info && loaded && info.el < -3 && <p className="st-cap">Exposure-adapted: real night here is near-dark.</p>}
       <Sheet open={actions} onClose={() => setActions(false)} title="Station">
         <PreviewRow p={pv} onOpen={() => { setActions(false); setSheet('closed') }} />
         <MotionRow />
@@ -164,13 +165,13 @@ export default function StationMode({ siteId = DEFAULT_SITE }) {
       <SleepVeil fade={sleep.fade} done={sleep.done} onWake={sleep.cancel} />
 
       <PeekSheet state={sheet} setState={setSheetRaw} label="Conditions"
-        peek={<><PreviewBar p={pv} /><ConditionsStrip body="jupiter" site={cdSite} date={pv.on ? d : undefined} className="st-cd" /><div className="v-time t-mono">{site.short} <span className="v-dot">·</span> {info ? `${lstLabel(info.lst)} local` : '…'} <span className="v-dot">·</span> {info ? lightWord(info.el) : ''}</div></>}>
+        peek={<><PreviewBar p={pv} /><ConditionsStrip body="jupiter" site={cdSite} date={pv.on ? d : undefined} className="st-cd" /><div className="v-time t-mono">{site.short} <span className="v-dot">·</span> {info ? lightWord(info.el) : ''}</div></>}>
         {sky && d && (
           <div className="v-body">
             <ConditionsCard body="jupiter" site={cdSite} date={pv.on ? d : undefined} />
             <Section title="Here">
               <Readout label="Place" tag="TYPICAL" sub={L(site.blurb)}>{site.name} · {nf1.format(site.lat)}°N</Readout>
-              <Readout label="Height" tag="ESTIMATED" sub="You hover a few kilometres above the ammonia cloud tops. Jupiter has no ground, so heights count up from where the pressure is 1 bar.">
+              <Readout label="Height" tag="ESTIMATED" sub="You hover a little way above the ammonia cloud tops. Jupiter has no ground, so heights count up from where the pressure is 1 bar.">
                 <span className="t-mono">+{formatAltitude(site.altKm)}</span> above the 1-bar level
               </Readout>
               <Readout label="Air" tag="TYPICAL" sub="A Galileo-probe-like profile, not a live reading from this spot.">
@@ -182,7 +183,7 @@ export default function StationMode({ siteId = DEFAULT_SITE }) {
             </Section>
             <Section title="Sky now">
               <Readout label="Local solar time" tag="LIVE" sub="Jupiter's day is 9 h 55 min. This clock runs 24 equal hours across it, from System III rotation and the real Sun.">
-                <span className="t-mono">{lstLabel(sky.lst)}</span> · {lightWord(sky.sun.el)}
+                <span className="t-mono">{clock12(sky.lst)}</span> · {lightWord(sky.sun.el)}
               </Readout>
               <Readout label="Sun" tag="LIVE" sub={`Elevation ${nf1.format(sky.sun.el)}°, azimuth ${nf0.format(sky.sun.az)}°. It is ${nf2.format(sky.sun.radiusDeg * 2)}° across, a fifth of its width over Earth.${rsTxt ? ` ${rsTxt}.` : ''}`}>
                 {sky.sun.el > -1 ? `${nf0.format(Math.max(0, sky.sun.el))}° above the horizon` : 'Below the horizon'}

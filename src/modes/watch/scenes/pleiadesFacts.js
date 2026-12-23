@@ -2,7 +2,7 @@
 export const FACTS = [
   { name: 'Alcyone', fact: 'The brightest of them. It spins so fast that it throws off a ring of gas around its middle.' },
   { name: 'Atlas', fact: 'The father of the Seven Sisters. Really two hot stars, circling each other every 291 days.' },
-  { name: 'Electra', fact: 'It turns at 180 km a second or more at its equator. Our Sun manages 2.' },
+  { name: 'Electra', fact: 'It turns at 180 km a second or more at its equator. Our Sun manages 2 km.' },
   { name: 'Maia', fact: 'In the myth, the eldest sister and mother of Hermes. The dust around it was found on a photograph in 1885.' },
   { name: 'Merope', fact: 'It lights the brightest dust in the cluster. In the myth she married a mortal, Sisyphus.' },
   { name: 'Taygeta', fact: 'Its distance is the least certain here: Gaia’s raw figure is about 100 light years nearer than the cluster.' },

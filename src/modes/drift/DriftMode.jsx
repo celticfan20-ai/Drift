@@ -10,7 +10,7 @@ import { MusicButton } from '../../ui/MusicButton.jsx'
 import { IconButton, NightButton } from '../../ui/Chrome.jsx'
 import { formatAltitude, formatTemp, formatWind, L, useUnits } from '../../lib/units.js'
 import './drift.css'
-import { startLoop } from '../../lib/perf/power.js'
+import { startLoop, useCover } from '../../lib/perf/power.js'
 
 const HOTSPOT_IDS = ['sun', 'storm', 'grs', 'below', 'above']
 const SESSION_HOLD = 150 // seconds to rest at each station during the guided descent
@@ -51,6 +51,8 @@ export default function DriftMode() {
   useEffect(() => { if (!soundOn) return undefined; setSceneSound('jupiter'); return () => setSceneSound(null) }, [soundOn])
   const music = useMusicState()
   useEffect(() => { setMusicSleep(dim, dim ? WIND_DOWN / 4 : 2); return () => setMusicSleep(0) }, [dim])
+
+  useCover(dim > 0 && !session, 0) // the guided descent has ended in the dark: stop drawing until a tap wakes it
 
   // scene lifecycle
   useEffect(() => {

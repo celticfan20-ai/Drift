@@ -71,12 +71,12 @@ export function startUpdateWatcher() {
   if (started || typeof window === 'undefined') return
   started = true
   const vis = () => document.visibilityState === 'visible'
-  const go = () => { if (vis()) checkForUpdate() }
+  const go = () => { if (vis() && Date.now() - state.checkedAt > 60000) checkForUpdate() } // unlocking the phone fires several of these at once
   go()
   document.addEventListener('visibilitychange', go)
   window.addEventListener('pageshow', go) // includes bfcache restores
   window.addEventListener('focus', go)
-  setInterval(go, 60000)
+  setInterval(go, 5 * 60000)
 }
 
 // immersive = a full-screen scene where an automatic reload would interrupt something

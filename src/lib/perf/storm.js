@@ -3,7 +3,7 @@
 // one-tap iPhone test in /perf and the headless CI test (scripts/switch-storm.mjs).
 import { navigate } from '../router.js'
 import { getErrors, clearErrors } from '../errors.js'
-import { stats, memory } from '../gl/index.js'
+import { stats, memory } from '../gl/contexts.js'
 
 import { scenes } from '../../appRoutes.js'
 

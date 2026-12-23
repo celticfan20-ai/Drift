@@ -3,7 +3,7 @@
 import * as THREE from 'three'
 import { createRenderer } from '../../lib/gl/index.js'
 import { STARS } from '../../lib/astro/stars.data.js'
-import { pixelCap, onVisibility, isSaver, getFpsCap, getPowerMode } from '../../lib/perf/power.js'
+import { pixelCap, onVisibility, isSaver, sceneFps, getPowerMode } from '../../lib/perf/power.js'
 import { JupiterFluff, fluffFade } from './jupiterFluff.js'
 import {
   toVec3, fromVec3, tileBounds, ancestorRect, tileUrl, levelForView, minDistFor, sunDirection, approxMoonSun,
@@ -728,7 +728,7 @@ export class GlobeScene {
     const moving = this.flight || performance.now() - this.moving < 400 || Math.abs(this.vel.x) > 1e-4 || Math.abs(this.vel.y) > 1e-4
     let dt = now - last
     const close = (this._detailK || 0) > 0.5
-    if (!this.world?.jupiter || !((close && moving) || this.liveOn) || dt <= 0 || dt > 2000) { this._slow = 0; return }
+    if (sceneFps() < 30 || !this.world?.jupiter || !((close && moving) || this.liveOn) || dt <= 0 || dt > 2000) { this._slow = 0; return }
     dt = Math.min(dt, 200) // a very slow frame still counts as slow, but a single stall does not
     this._ema = this._ema ? this._ema * 0.9 + dt * 0.1 : dt
     if (this._ema > 42 && this.dpr > 1.3) { if (++this._slow > 20) { this.dprAdapt = Math.max(0.5, (this.dprAdapt || 1) * 0.8); this._ema = 33; this._slow = 0 } } else this._slow = 0
@@ -746,7 +746,8 @@ export class GlobeScene {
     if (this.disposed || this.hidden) return
     const live = this.liveOn
     const active = this.flight || Math.abs(this.vel.x) > 1e-4 || Math.abs(this.vel.y) > 1e-4 || this.fading || live
-    const cap = performance.now() - this.moving < 600 || active ? 1000 / Math.min(30, getFpsCap()) : 0 // 30 fps while moving (20 in battery saver)
+    const fps = Math.min(30, sceneFps()) // 30 fps while moving, 20 in battery saver, a few under a sheet
+    const cap = performance.now() - this.moving < 600 || active ? 1000 / fps : 0
     if (now - this.lastDraw < cap - 2) { this._raf = requestAnimationFrame((t) => this._tick(t)); return }
     const dt = Math.min((now - (this.lastDraw || now - 16)) / 1000, 0.1)
     this.lastDraw = now

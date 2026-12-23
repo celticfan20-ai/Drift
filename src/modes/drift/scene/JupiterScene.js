@@ -6,7 +6,7 @@ import { IceParticles } from './particles.js'
 import { STATIONS, SUN_DEG_PER_SEC, SUN_START_DEG } from '../jupiter.js'
 import { sunAtSite } from '../../../lib/astro/site.js'
 import { now as astroNow } from '../../../lib/astro/clock.js'
-import { startLoop, pixelCap, isSaver, isLow, getFpsCap, getPowerMode } from '../../../lib/perf/power.js'
+import { startLoop, pixelCap, isSaver, isLow, getFpsCap, sceneFps, getPowerMode } from '../../../lib/perf/power.js'
 import { probe } from '../../../lib/perf/probe.js'
 import { makeNoiseTextures, makeBlueNoise } from './noiseTex.js'
 
@@ -652,12 +652,14 @@ export class JupiterScene {
   // Walk the cloud tiers first (fewer steps, smaller buffer); only then give up pixel ratio.
   // Recover in the opposite order after two good windows in a row.
   _adaptQuality(dt) {
+    const want = sceneFps() // lower on purpose under a sheet or at rest: start counting afresh, never judge one rate by another
+    if (want !== this._want) { this._want = want; this.frameTimes = []; return }
     this.frameTimes.push(dt)
     if (this.frameTimes.length < 90) return
     const avg = this.frameTimes.reduce((a, b) => a + b, 0) / this.frameTimes.length
     this.frameTimes = []
     // thresholds are relative to the frame rate we are aiming for (30 by default, not 60)
-    const target = 1 / getFpsCap()
+    const target = 1 / (want === 24 ? 20 : want) // on a 60 Hz screen a cap of 24 lands on 20: that is not slowness
     const maxPr = pixelCap(this._prBase())
     const minTier = this._minTier()
     const t = performance.now()

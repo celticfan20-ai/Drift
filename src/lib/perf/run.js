@@ -4,7 +4,7 @@
 import { useSyncExternalStore } from 'react'
 import { navigate } from '../router.js'
 import { scenes } from '../../appRoutes.js'
-import { stats } from '../gl/index.js'
+import { stats } from '../gl/contexts.js'
 import { activeSounds, testAudio } from '../../audio/engine.js'
 import { getUnits, setUnits } from '../units.js'
 import { conditions } from '../conditions/index.js'

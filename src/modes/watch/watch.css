@@ -30,6 +30,8 @@
 
 /* names over a star field: they follow the picture, and the fixed ones hide with the controls */
 .w-names { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+/* names never cross the caption or the top buttons while those are showing */
+.w-root:not(.calm) .w-names { -webkit-mask-image: linear-gradient(transparent 90px, #000 130px, #000 58%, transparent 70%); mask-image: linear-gradient(transparent 90px, #000 130px, #000 58%, transparent 70%); }
 .w-name { position: absolute; left: 0; top: 0; font-size: var(--fs-12); color: var(--text-1); text-shadow: 0 0 6px #000, 0 0 2px #000; transition: opacity var(--dur-3) var(--ease); white-space: nowrap; }
 .w-name:not(.pick) { opacity: .72; margin-left: -2.4em; } .w-root.calm .w-name:not(.pick) { opacity: 0 !important; }
 .w-name.pick { width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; box-shadow: 0 0 0 1px rgba(255,255,255,.5); font-size: 0; }

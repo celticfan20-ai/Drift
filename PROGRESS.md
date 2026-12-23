@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-23: Audit, cooler and lighter (v0.21.1)
+- `src/lib/perf/power.js`: `useCover` (a sheet lies over the scene: 8 fps; sleep timer over: 0) and a rest rate (20 fps after a minute without a touch, not in the 60 mode). `sceneFps()` is the rate right now: anything that steps quality down on slow frames must compare with it, not with `getFpsCap()`.
+- `src/lib/gl/contexts.js` holds the context bookkeeping without Three.js. The first screen must import that, never `gl/index.js`, or Three.js is back in the first download.
+- API routes have one overall deadline each (mars-latest 24 s, iss 8 s). `vercel.json`: pictures are kept an hour, a missing file is a real 404.
+- Watch texts are written in metric and shown through `L()`. `units.test.js` checks them.
+- Findings in `AUDIT.md`, plain summary in `REPORT.md`, ideas in `IDEAS.md`. Not checked on a real iPhone.
+
 ## v0.21.0: Watch the Pleiades
 
 - Views Stay, Stand there (imagined world at HD 23514), My sky, and a Journey button. Maths in `src/lib/astro/pleiades.js`, scene in `src/modes/watch/scenes/pleiades*.js`.

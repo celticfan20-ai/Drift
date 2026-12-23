@@ -77,3 +77,15 @@ describe('units: no hard-coded metric strings in UI components', () => {
     expect(hits).toEqual([])
   })
 })
+
+// Watch, the worlds and the station spots are written in metric; every number in them must turn into US units.
+describe('units: the written texts convert', () => {
+  it('leaves no metric amount in US mode', async () => {
+    const mods = [await import('../modes/watch/list.js'), await import('../modes/watch/scenes/pleiadesFacts.js'), await import('../modes/globe/worlds.js'), await import('../modes/station/spots.js')]
+    const texts = [], seen = new Set()
+    const dig = (v) => { if (typeof v === 'string') texts.push(v); else if (v && typeof v === 'object' && !seen.has(v)) { seen.add(v); Object.values(v).forEach(dig) } }
+    mods.forEach((m) => dig({ ...m }))
+    const left = texts.map((t) => localizeText(t, us)).filter((t) => !/^\/|^https?:/.test(t) && /(\d|\bof|few)\s?(km|kilomet(re|er)s?|metres|meters|m|km\/s|km\/h|°C)\b(?!\/s²)/.test(t))
+    expect(texts.length).toBeGreaterThan(50); expect(left).toEqual([])
+  })
+})

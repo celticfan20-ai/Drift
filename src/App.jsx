@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useRef, useState } from 'react'
 import ErrorBoundary from './ui/ErrorBoundary.jsx'
 import { lazyRetry as lazy } from './lib/lazyRetry.js'
-import { whenReleased, onGLEvent } from './lib/gl/index.js'
+import { whenReleased, onGLEvent } from './lib/gl/contexts.js'
 import { installGlobalErrorLog } from './lib/errors.js'
 import { startUpdateWatcher, useUpdate, isImmersive, reloadNow } from './lib/version.js'
 import UpdatePill from './ui/UpdatePill.jsx'

@@ -7,6 +7,7 @@ import { SceneLoading } from '../../ui/SceneLoading.jsx'
 import { MusicRow } from '../../ui/MusicButton.jsx'
 import { useMusicState, musicSupported, stopMusicQuiet, restoreMusic, toggleMusic, setMusicView, musicLabel } from '../../lib/audio/musicStore.js'
 import { now } from '../../lib/astro/clock.js'
+import { L, useUnits } from '../../lib/units.js'
 import { WatchClock } from './clock.js'
 import './watch.css'
 
@@ -20,6 +21,7 @@ export default function WatchScene({ scene: W }) {
   const [speed, setSpeed] = useState(() => (new URLSearchParams(location.search).get('speed') || read(SPEED)) === 'real' ? 'real' : 'relaxed')
   const [loaded, setLoaded] = useState(false), [failed, setFailed] = useState(false), [cover, setCover] = useState(false)
   const [info, setInfo] = useState(false), [moved, setMoved] = useState(false), [out, setOut] = useState(null)
+  useUnits() // the scenes write metric; L() shows it in the units chosen in More
   const mu = useMusicState(), music = mu.playing
   const idle = useIdle(4500, info || !loaded || failed, true), hidden = idle
   const [epoch, setEpoch] = useState(() => W.epochs?.find((e) => e.id === new URLSearchParams(location.search).get('epoch'))?.id || 'now')
@@ -76,7 +78,7 @@ export default function WatchScene({ scene: W }) {
       {loaded && !failed && (out?.skipTo || out?.note || out?.card) && (
         <div className="w-note" role="status">
           {out.skipTo && <b>Skipping ahead to {out.skipTo.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</b>}
-          {out.card && <b>{out.card.name}</b>}{out.card && <span>{out.card.fact}</span>}
+          {out.card && <b>{out.card.name}</b>}{out.card && <span>{L(out.card.fact)}</span>}
           {out.note && <span>{out.note}</span>}
         </div>
       )}
@@ -85,7 +87,7 @@ export default function WatchScene({ scene: W }) {
           <div className="w-text" aria-live="off">
             {out?.light && <div className="t-eyebrow w-light">{out.light}</div>}
             <h1 className="w-title t-display">{out?.title || W.name}</h1>
-            <p className="w-sub t-mono">{out?.line}</p>
+            <p className="w-sub t-mono">{L(out?.line)}</p>
             <p className="w-speed">{out?.still ? out.still : real ? (out?.realNote || 'Real speed, right now.') : (out?.fastNote || `Time is sped up ${W.rate} times.`)}{W.clocked && time && epoch === 'now' ? ` Showing ${time}, your time.` : ''}</p>
           </div>
           {W.views && <div className="w-row"><div className="seg w-seg" role="group" aria-label="What to see">{W.views.map((v) => <button key={v.id} className={!out?.flying && view === v.id ? 'on' : ''} aria-pressed={!out?.flying && view === v.id} onClick={() => pickView(v)}>{v.label}</button>)}</div></div>}
@@ -105,9 +107,9 @@ export default function WatchScene({ scene: W }) {
       )}
       <Sheet open={info} onClose={() => setInfo(false)} title={W.name}>
         <MusicRow remember={false} />
-        <dl className="w-about">{(out?.about || W.about).map(([k, t]) => <div key={k}><dt className={`w-tag ${k.split(' ')[0].toLowerCase()}`}>{k}</dt><dd>{t}</dd></div>)}</dl>
+        <dl className="w-about">{(out?.about || W.about).map(([k, t]) => <div key={k}><dt className={`w-tag ${k.split(' ')[0].toLowerCase()}`}>{k}</dt><dd>{L(t)}</dd></div>)}</dl>
         {W.stories && <><h3 className="w-h">Stories</h3><dl className="w-about">{W.stories.map(([k, t]) => <div key={k}><dt className="w-tag">{k}</dt><dd>{t}</dd></div>)}</dl></>}
-        {out?.more && <p className="w-more">{out.more}</p>}
+        {out?.more && <p className="w-more">{L(out.more)}</p>}
         {info && api.current?.stage?.sharpness && <Sharpness stage={api.current.stage} />}
         <p className="w-more">Space is silent. The music button plays calm music made by the app, which follows this world and the light in the picture: it is not a sound from space.</p>
         <p className="w-more">Drag to look around, pinch to zoom. The view stays where you leave it until you tap Recenter.</p>

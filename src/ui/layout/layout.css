@@ -38,6 +38,8 @@ html, body { overflow-x: hidden; max-width: 100%; }
   background-image: radial-gradient(1px 1px at 12% 14%, #f1e9da 50%, transparent 51%), radial-gradient(1px 1px at 83% 8%, #f1e9da 50%, transparent 51%), radial-gradient(1.2px 1.2px at 46% 31%, #f1e9da 50%, transparent 51%), radial-gradient(1px 1px at 91% 44%, #f1e9da 50%, transparent 51%), radial-gradient(1px 1px at 6% 58%, #f1e9da 50%, transparent 51%), radial-gradient(1.2px 1.2px at 68% 72%, #f1e9da 50%, transparent 51%);
   mask-image: linear-gradient(#000, transparent 80%); -webkit-mask-image: linear-gradient(#000, transparent 80%); }
 .screen-col { position: relative; max-width: 560px; margin: 0 auto; min-height: 100%; padding: calc(var(--safe-top) + 12px) max(var(--gutter), var(--safe-right)) var(--sp-6) max(var(--gutter), var(--safe-left)); }
+.shell[data-dock='false'] .screen { height: var(--app-h); } /* no dock here: use the whole height */
+.shell[data-dock='false'] .screen-col { padding-bottom: calc(var(--safe-bottom) + var(--sp-6)); }
 .screen-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--sp-3); margin-bottom: var(--sp-5); }
 .screen-title { margin: 0; font-size: var(--fs-56); line-height: var(--lh-56); letter-spacing: var(--ls-56); font-weight: 400; }
 .screen-lede { margin: var(--sp-2) 0 0; font-size: var(--fs-16); color: var(--muted); max-width: 32ch; }
@@ -52,7 +54,7 @@ html, body { overflow-x: hidden; max-width: 100%; }
 
 /* ---- modal sheet ---- */
 .sheet-wrap { position: fixed; left: 0; right: 0; top: 0; height: var(--app-h); z-index: 80; background: rgba(2, 3, 8, 0.55); display: flex; align-items: flex-end; animation: fade var(--dur-2) var(--ease) both; }
-.sheet { position: relative; width: 100%; max-width: 560px; margin: 0 auto; max-height: 86vh; max-height: 86dvh; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; background: rgba(12, 13, 19, 0.98); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); border: 1px solid var(--hairline); border-bottom: 0; border-radius: var(--r-3) var(--r-3) 0 0; padding: 0 max(var(--gutter), var(--safe-left)) calc(var(--safe-bottom) + var(--sp-5)) max(var(--gutter), var(--safe-right)); animation: sheet-up var(--dur-2) var(--ease) both; color: var(--text-1); }
+.sheet { position: relative; width: 100%; max-width: 560px; margin: 0 auto; max-height: 86vh; max-height: 86dvh; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; background: rgba(12, 13, 19, 0.98); border: 1px solid var(--hairline); border-bottom: 0; border-radius: var(--r-3) var(--r-3) 0 0; padding: 0 max(var(--gutter), var(--safe-left)) calc(var(--safe-bottom) + var(--sp-5)) max(var(--gutter), var(--safe-right)); animation: sheet-up var(--dur-2) var(--ease) both; color: var(--text-1); }
 @keyframes sheet-up { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
 .sheet-handle { display: flex; justify-content: center; align-items: center; width: 100%; height: var(--tap); position: sticky; top: 0; z-index: 1; }
 .sheet-handle span, .psheet-handle span { width: 40px; height: 4px; border-radius: 2px; background: var(--hairline-strong); }
@@ -67,8 +69,8 @@ html, body { overflow-x: hidden; max-width: 100%; }
 .seg button { min-width: var(--tap); min-height: var(--tap); padding: 0 10px; border-radius: var(--r-pill); font-size: var(--fs-12); color: var(--text-2); text-transform: capitalize; }
 .seg button.on { background: color-mix(in srgb, var(--brand) 18%, transparent); color: var(--brand); }
 
-/* ---- peek sheet on immersive scenes: peek / half / full ---- */
-.psheet { position: absolute; z-index: 6; left: 0; right: 0; bottom: var(--ps-bottom, 0); max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; background: rgba(10, 11, 16, 0.82); -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px); border: 1px solid var(--hairline); border-bottom: 0; border-radius: var(--r-3) var(--r-3) 0 0; color: var(--text-1); transition: max-height var(--dur-2) var(--ease); max-height: 92px; overflow: hidden; padding: 0 max(var(--gutter), var(--safe-left)); }
+/* ---- peek sheet on immersive scenes: peek / half / full. No blur: it would be worked out again for every frame of the moving scene. ---- */
+.psheet { position: absolute; z-index: 6; left: 0; right: 0; bottom: var(--ps-bottom, 0); max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; background: rgba(10, 11, 16, 0.92); border: 1px solid var(--hairline); border-bottom: 0; border-radius: var(--r-3) var(--r-3) 0 0; color: var(--text-1); transition: max-height var(--dur-2) var(--ease); max-height: 92px; overflow: hidden; padding: 0 max(var(--gutter), var(--safe-left)); }
 .psheet.half { max-height: 52dvh; max-height: 52vh; max-height: 52dvh; }
 .psheet.full { max-height: 86vh; max-height: 86dvh; }
 .psheet.peek { padding-bottom: 0; }
