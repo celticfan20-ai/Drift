@@ -131,7 +131,7 @@ export const WORLDS = {
       { id: 'tvashtar', name: 'Tvashtar', lat: 62, lon: -121, rank: 3, text: 'A volcano that once blasted a curtain of lava 25 km high.', num: '25 km lava fountain seen in 2007' },
     ],
     tour: ['loki', 'pele', 'prometheus'],
-    tourCaptions: { loki: 'Loki Patera, a lava lake a couple of hundred kilometres wide.', pele: 'Pele\'s plume reaches farther above the surface than the height of Everest ten times over.', prometheus: 'Prometheus has been erupting since Voyager first saw it.' },
+    tourCaptions: { loki: 'Loki Patera, a lava lake about 200 km wide.', pele: 'Pele\'s plume reaches farther above the surface than the height of Everest ten times over.', prometheus: 'Prometheus has been erupting since Voyager first saw it.' },
   },
   europa: {
     id: 'europa', name: 'Europa', radiusKm: 1560.8, sunBody: null, orbitDays: 3.551181, sunAu: 5.2,

@@ -230,6 +230,8 @@ const RULES = [
     const join = sep === 'and' ? ' and ' : sep === 'to' ? ' to ' : '–'
     return pa[1] === pb[1] ? `${pa[0]}${join}${pb[0]} ${pb[1]}` : `${pa.join(' ')}${join}${pb.join(' ')}`
   }],
+  // loose amounts in words: "tens of kilometres", "a few kilometres"
+  [/\b((?:tens|hundreds|thousands) of|a few) kilomet(?:re|er)s\b/g, (m, a) => `${a} miles`],
   // metres (heights, depths, sizes)
   [new RegExp(`(${S})(${N})(?:\\s*(to|–)\\s*(${N}))?\\s?(?:m|metres|meters)\\b(?![/²])(?:\\s*\\([^)]*\\b(?:ft|feet)\\))?`, 'g'), (m, s1, a, sep, b) => {
     const one = (sg, x) => altitudeParts(pn(sg, x) / 1000, { system: 'us', sig: sigOf(x) })

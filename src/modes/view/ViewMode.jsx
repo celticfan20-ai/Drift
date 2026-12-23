@@ -243,7 +243,7 @@ export default function ViewMode({ placeId }) {
         <div className="tb-sub t-mono">{lm.text12} <span className="v-dot">·</span> {sun.state}</div>
         {place.photo && <div className="v-modes" role="group" aria-label="View">{[['3d', '3D'], ['photo', 'Photo']].map(([id, label]) => <button key={id} aria-pressed={mode === id} onClick={() => pickMode(id)}>{label}</button>)}</div>}
         {photo && <div className="v-cap">{PHOTO.credit}</div>}
-        {!photo && sun.alt < -9 && <div className="v-cap">Exposure-adapted — real night here is near-dark.</div>}
+        {!photo && sun.alt < -9 && <div className="v-cap">Exposure-adapted: real night here is near-dark.</div>}
         {transit && <div className="v-event glass">{transit.name} is crossing the Sun <span className="v-event-tag t-mono">MODELLED</span></div>}
       </TopBar>
       <Sheet open={actions} onClose={() => setActions(false)} title={place.name}>
