@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
 import { probe } from './probe.js'
 
 // Power settings and the one frame loop every WebGL scene uses.
@@ -26,6 +26,36 @@ export function setPowerMode(m) {
   subs.forEach((f) => f())
 }
 export const usePowerMode = () => useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f) }, getPowerMode, getPowerMode)
+
+// ---------- drawing less when nobody is looking closely ----------
+//  - a sheet over the scene: it shows through a dark veil, so a few frames a second are enough
+//  - the sleep timer has run out: nothing needs drawing at all (rate 0)
+//  - nobody has touched the phone for a minute: from 30 to 20 frames (on a 60 Hz screen nothing in between is steady)
+export const COVERED_FPS = 8
+const REST_FPS = 20, REST_MS = 60000, TUNE_MS = 800
+/** Pure: how many frames a second a scene may draw. `covers`: rates asked for by whatever lies on top. */
+export function quietFps(fps, { covers = [], sinceTouch = 0, sinceTune = Infinity, rest = true } = {}) {
+  let f = fps
+  // while a slider in the sheet is moving, the picture answers at full speed
+  for (const c of covers) if (c === 0 || sinceTune > TUNE_MS) f = Math.min(f, c)
+  return rest && fps === 30 && sinceTouch > REST_MS ? Math.min(f, REST_FPS) : f
+}
+const covers = new Map()
+let touchedAt = 0, tunedAt = -1e9
+/** Something lies over the scene: draw at most `fps` until the returned function is called. 0 = hold the last picture. */
+export function coverScenes(fps = COVERED_FPS) { const k = {}; covers.set(k, fps); return () => covers.delete(k) }
+export const useCover = (on, fps = COVERED_FPS) => useEffect(() => (on ? coverScenes(fps) : undefined), [on, fps])
+/** The rate scenes should run at right now. Quality steps must compare frame times with this, not with getFpsCap(). */
+export function sceneFps() {
+  if (probe.rec) return FPS[mode] // a performance test measures the plain rate
+  const t = performance.now()
+  return quietFps(FPS[mode], { covers: covers.values(), sinceTouch: t - touchedAt, sinceTune: t - tunedAt })
+}
+if (typeof window !== 'undefined') {
+  const o = { passive: true, capture: true }, touched = () => { touchedAt = performance.now() }
+  for (const e of ['pointerdown', 'pointermove', 'keydown', 'wheel']) window.addEventListener(e, touched, o)
+  window.addEventListener('input', () => { tunedAt = touchedAt = performance.now() }, o)
+}
 
 /** Max device-pixel ratio for a 3D canvas: about 1.5-2x is plenty; the UI around it stays sharp. */
 export const pixelCap = (base = 1.5) => Math.min(window.devicePixelRatio || 1, isSaver() ? Math.min(base, 1.1) : isLow() ? Math.min(base, 1.15) : base)
@@ -56,8 +86,8 @@ export function startLoop(render, opts = {}) {
   let dead = false
   const tick = (now) => {
     raf = requestAnimationFrame(tick)
-    const cap = Math.min(getFpsCap(), opts.fps?.() ?? 1e9)
-    if (now - last < 1000 / cap - 3) return
+    const cap = Math.min(sceneFps(), opts.fps?.() ?? 1e9)
+    if (cap <= 0 || now - last < 1000 / cap - 3) return
     last = now
     if (opts.skip?.()) return // nothing on screen changed: no draw, no recorded frame
     if (opts.gl) probe.frameBegin(now, opts.gl) // only scene loops are recorded, not overlay loops

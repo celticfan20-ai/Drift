@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { IconMoon } from '../ui/Icons.jsx'
+import { useCover } from '../lib/perf/power.js'
 
 export const SLEEP_FADE_MS = 4 * 60 * 1000 // the last four minutes are the fade
 export const SLEEP_OPTIONS = [15, 30, 60]
@@ -23,7 +24,8 @@ export function useSleepTimer() {
 
   useEffect(() => {
     if (!timer) return
-    const id = setInterval(() => setNow(Date.now()), 250)
+    // twice a second is smooth (the veil glides over 1.6 s), and once it is over there is nothing left to count
+    const id = setInterval(() => { const t = Date.now(); setNow(t); if (t >= timer.endAt) clearInterval(id) }, 500)
     return () => clearInterval(id)
   }, [timer])
   useEffect(() => () => cancelAnimationFrame(raf.current), [])
@@ -42,6 +44,7 @@ export function useSleepTimer() {
 // A veil over everything that dims the screen as the fade rises. Never fully black, nothing flashes:
 // opacity glides with a CSS transition on top of the eased value.
 export function SleepVeil({ fade, done, onWake }) {
+  useCover(!!done, 0) // asleep: hold the last, almost dark picture and let the phone cool
   return (
     <div className={`sleep-veil ${done ? 'done' : ''}`} style={{ opacity: fade * 0.93 }} onPointerDown={done ? onWake : undefined} />
   )

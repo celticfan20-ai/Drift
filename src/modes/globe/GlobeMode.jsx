@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCover } from '../../lib/perf/power.js'
 import { GlobeScene } from './GlobeScene.js'
 import { WORLDS, WORLD_ORDER, getWorld } from './worlds.js'
 import { sunDirection, approxMoonSun, subSolar, localSolarHours, angDist } from './geo.js'
@@ -122,7 +123,7 @@ export default function GlobeMode({ bodyId }) {
           }
           if (sc.liveOn && clockRef.current) {
             const t = sc.simMs, d = new Date(t)
-            clockRef.current.textContent = d.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', ...(sc.speed > 1 ? { second: '2-digit' } : {}) })
+            clockRef.current.textContent = d.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', ...(sc.speed > 1 ? { second: '2-digit' } : {}) })
             const ed = evData.current
             if (t > ed.from + 48 * 3600000 || t < ed.from - 60000 || !ed.list.length) { ed.from = t; ed.list = jovianEvents(d, 120, { stepMin: 4 }) }
             const nx = ed.list.find((e) => (e.end || e.start) > t)
@@ -344,6 +345,7 @@ export default function GlobeMode({ bodyId }) {
 
   const noteChip = [status.failed && 'Tiles failed to load: showing the low-resolution map only.', status.pending && 'Texture pending: this is a procedural placeholder, not a real map.', world.note].filter(Boolean).join(' ')
 
+  useCover(!!sheet) // facts or credits lie over the globe
   return (
     <div className={`globe ${ui ? '' : 'quiet'}`} data-world={id}>
       {debug && <pre className="globe-debug" ref={debugRef} />}

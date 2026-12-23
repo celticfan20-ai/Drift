@@ -1,7 +1,9 @@
 import { useEffect, useRef } from 'react'
+import { useCover } from '../../lib/perf/power.js'
 
 /** Modal bottom sheet (More, a world's conditions). Backdrop tap, handle tap or Escape closes it. */
 export function Sheet({ open, onClose, title, children, label }) {
+  useCover(!!open) // the scene behind shows only faintly: draw it slowly
   useEffect(() => {
     if (!open) return undefined
     const k = (e) => { if (e.key === 'Escape') onClose?.() }
@@ -26,6 +28,7 @@ export function Sheet({ open, onClose, title, children, label }) {
  */
 export function PeekSheet({ state, setState, peek, children, bottom = 0, label = 'Conditions' }) {
   const y0 = useRef(null)
+  useCover(state === 'full')
   const next = { peek: 'half', half: 'full', full: 'peek' }
   return (
     <section className={`psheet ${state}`} style={{ '--ps-bottom': typeof bottom === 'number' ? `${bottom}px` : bottom }} aria-label={label}>
