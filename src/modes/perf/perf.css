@@ -72,3 +72,19 @@
 .perf-row small.perf-ok, .perf-row small.perf-bad { margin-top: 1px; }
 .perf-legacy { padding-top: var(--sp-2); }
 .perf-grid .suite:last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+/* Quick test */
+.quick-bar { position: fixed; z-index: 90; left: 12px; right: 12px; top: calc(var(--safe-top) + 8px); max-width: 520px; margin: 0 auto; padding: 8px 12px; border-radius: 14px; font-size: 12px; }
+.quick-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.quick-row span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.quick-row button { min-height: 44px; min-width: 64px; border-radius: 22px; border: 1px solid rgba(255,255,255,.3); }
+.quick-bar progress { display: block; width: 100%; height: 4px; accent-color: #e8a36b; }
+.perf-head { margin: 0; font-size: 40px; } .perf-head.bad { color: #ff9a86; } .perf-head.good { color: #8fe0a8; }
+.perf-h2 { margin: 0 0 4px; }
+.perf-sub { margin: 2px 0; font-size: 12px; opacity: .8; }
+.perf-btn.wide { width: 100%; margin-top: 8px; }
+.perf-problems { list-style: none; padding: 0; margin: 12px 0; }
+.perf-problems li { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-top: 1px solid rgba(255,255,255,.12); font-size: 13px; line-height: 1.4; }
+.perf-problems li span { min-width: 0; overflow-wrap: anywhere; }
+.perf-problems img { width: 48px; border-radius: 6px; flex: none; }
+.perf-pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 11px; user-select: text; -webkit-user-select: text; }

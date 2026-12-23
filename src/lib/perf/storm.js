@@ -5,8 +5,9 @@ import { navigate } from '../router.js'
 import { getErrors, clearErrors } from '../errors.js'
 import { stats, memory } from '../gl/index.js'
 
-export const BODIES = ['mars', 'moon', 'venus', 'mercury', 'io', 'europa', 'titan', 'jupiter', 'saturn']
-export const ROUTES = ['/', '/drift', '/station', ...BODIES.map((b) => `/globe/${b}`), '/view/jezero', '/view/gale', '/view/jupiter', '/now', '/worlds', '/weather', '/drift-lab', '/perf']
+import { scenes } from '../../appRoutes.js'
+
+export const ROUTES = [...new Set(scenes('full').filter((s) => !s.tap).map((s) => s.path.split('?')[0])), '/perf']
 export const IPHONE_N = 150
 
 // small deterministic PRNG so a failing run can be replayed

@@ -113,3 +113,5 @@
 .globe-ctl .globe-live, .globe-ctl .globe-exag { position: static; inset: auto; background: none; border: 0; box-shadow: none; padding: 0; backdrop-filter: none; -webkit-backdrop-filter: none; }
 .globe-ctl .globe-live { flex: 1 1 100%; }
 .globe-ctl .globe-exag { flex: 1; justify-content: center; }
+/* the note and search box keep the side gutters (the top bar removed the header's padding) */
+.globe-top > .globe-note, .globe-top > .globe-search { margin-left: max(var(--gutter), var(--safe-left)); margin-right: max(var(--gutter), var(--safe-right)); }

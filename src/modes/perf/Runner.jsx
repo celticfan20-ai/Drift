@@ -1,23 +1,14 @@
-import { useState } from 'react'
-import { loadPlan } from '../../lib/perf/plan.js'
-import { loadRun } from '../../lib/perf/session.js'
-import LegacyRunner from './LegacyRunner.jsx'
-import PlanRunner from './PlanRunner.jsx'
+import { stopRun, useRun } from '../../lib/perf/run.js'
+import './perf.css'
 
-// Mounted once at the top of the app. Picks what (if anything) is running. With nothing running it
-// renders nothing and holds no timers or listeners, so normal use pays nothing for the lab.
-const planActive = () => {
-  try {
-    const plan = loadPlan()
-    if (!plan || plan.status !== 'running') return false
-    const step = plan.steps[plan.idx]
-    return !!step && new URLSearchParams(window.location.search).get('perftest') === step.testId
-  } catch { return false }
-}
-
+// Lives once at the top of the app: the progress bar and Stop button while a test is running, nothing otherwise.
 export default function Runner() {
-  const [kind] = useState(() => { try { return planActive() ? 'plan' : loadRun()?.status === 'running' ? 'legacy' : null } catch { return null } })
-  if (kind === 'plan') return <PlanRunner />
-  if (kind === 'legacy') return <LegacyRunner />
-  return null
+  const s = useRun()
+  if (!s) return null
+  return (
+    <div className="quick-bar glass t-mono" role="status">
+      <div className="quick-row"><span>{s.label}</span><button onClick={stopRun} aria-label="Stop test">Stop</button></div>
+      <progress max={s.n} value={s.i} aria-label="Test progress" />
+    </div>
+  )
 }

@@ -11,6 +11,14 @@ import { setListener } from './synth.js'
 let shared = null
 const active = new Set() // engines that are sounding, or still fading out
 const wake = (ctx) => Promise.race([ctx.resume().then(() => ctx.state === 'running', () => false), new Promise((r) => setTimeout(() => r(ctx.state === 'running'), 700))]) // iOS may never answer when it wants a tap
+/** Quick test: scene sound engines still sounding (or fading). */
+export const activeSounds = () => active.size
+let muted = false
+/** Quick test: from the Start tap, unlock audio and keep it silent (sound still "plays", so leaks are caught). */
+export function testAudio(on) {
+  muted = on
+  try { if (on && SoundEngine.supported()) { shared ||= new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'playback' }); wake(shared) } } catch { /* no audio */ }
+}
 const settle = () => { if (shared && !active.size) shared.suspend?.().catch?.(() => {}) }
 
 /** iPhone: web audio obeys the ring/silent switch unless the page says it is playing media (iOS 16.4 and later). The user asked for sound, so say so. */
@@ -39,7 +47,7 @@ export class SoundEngine {
     this.trim = ctx.createGain(); this.trim.gain.value = 0.9 * (this.userVol ?? 1)
     this.sleepGain = ctx.createGain(); this.sleepGain.gain.value = this.sleepVal
     this.fadeGain = ctx.createGain(); this.fadeGain.gain.value = 0
-    this.out = ctx.createGain(); this.out.gain.value = 0.8
+    this.out = ctx.createGain(); this.out.gain.value = muted ? 0 : 0.8
     this.fadeGain.connect(this.sleepGain).connect(this.trim).connect(this.limiter).connect(this.out).connect(ctx.destination)
     // a locked screen or background tab must not keep sounding: fade, then pause
     this._unVis = onVisibility((hidden) => { if (!this.ctx || !this.playing) return; if (hidden) this.ctx.suspend?.(); else this.nudge() })

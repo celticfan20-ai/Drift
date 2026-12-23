@@ -1,7 +1,7 @@
 {
   "name": "drift",
   "private": true,
-  "version": "0.10.0",
+  "version": "0.11.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -9,7 +9,8 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "vitest run",
-    "perf:ci": "node scripts/perf-ci.mjs && node scripts/switch-storm.mjs --skip=drift",
+    "perf:ci": "node scripts/perf-ci.mjs",
+    "perf:ci:full": "node scripts/perf-ci.mjs --full && node scripts/switch-storm.mjs --skip=drift",
     "storm": "node scripts/switch-storm.mjs",
     "test:dock": "node scripts/dock-gap.mjs"
   },

@@ -180,7 +180,7 @@ export function domChecks({ thumb } = {}) {
   const items = []
   for (const el of root.querySelectorAll('*')) {
     if (items.length >= 80) break
-    if (!el.childNodes.length || !visible(el) || el.closest('.perf-pill')) continue
+    if (!el.childNodes.length || !visible(el) || el.closest('.perf-pill, .quick-bar')) continue
     const own = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join(' ').trim()
     if (own.length < 2) continue
     const cs = getComputedStyle(el)
@@ -195,7 +195,7 @@ export function domChecks({ thumb } = {}) {
   const insets = safeInsets()
   const els = []
   for (const el of root.querySelectorAll('button, a, input, select, [role=button], h1, h2, .v-place, .v-time')) {
-    if (!visible(el) || el.closest('.perf-pill')) continue
+    if (!visible(el) || el.closest('.perf-pill, .quick-bar')) continue
     const r = el.getBoundingClientRect(), cs = getComputedStyle(el), hr = hitRect(el)
     const sc = inHScroll(el) // inside a sideways-scrolling strip: off-screen items are not overflow
     const tap = /^(BUTTON|A|INPUT|SELECT)$/.test(el.tagName) || el.getAttribute('role') === 'button'

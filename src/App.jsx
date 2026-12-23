@@ -7,6 +7,7 @@ import { startUpdateWatcher, useUpdate, isImmersive, reloadNow } from './lib/ver
 import UpdatePill from './ui/UpdatePill.jsx'
 import { usePath, navigate } from './lib/router.js'
 import { weatherRoute } from './ui/layout/routes.js'
+import { matchRoute, scenes } from './appRoutes.js'
 import Home from './home/Home.jsx'
 import AppShell from './ui/layout/AppShell.jsx'
 import Worlds from './ui/layout/Worlds.jsx'
@@ -31,32 +32,35 @@ const Weather = lazy(() => import('./ui/layout/Weather.jsx'))
 const WorldWeather = lazy(() => import('./ui/layout/WorldWeather.jsx'))
 const GlobeMode = lazy(() => import('./modes/globe/GlobeMode.jsx'))
 
-// /  = Home   /view/:placeId = View mode   /drift = Drift mode   /now = Right now   /weather/:world = a world's weather
+// What each route in appRoutes.js shows (path, second path segment).
+const SCREENS = {
+  home: () => <Home />,
+  worlds: () => <Worlds />,
+  now: () => <NowMode />,
+  weather: () => <Weather />,
+  worldWeather: (path) => <WorldWeather world={weatherRoute(path)?.world} />,
+  jupiterView: () => <JupiterView />,
+  view: (path, id) => <ViewMode key={id} placeId={id} />,
+  globe: (path, id) => <GlobeMode bodyId={id || 'mars'} />,
+  stand: (path, id) => <StandMode key={path} world={id} />,
+  station: (path, id) => <StationMode siteId={id === 'jupiter' || !id ? undefined : id} />,
+  drift: () => <DriftMode />,
+  driftLab: () => <LabMode />,
+  style: () => <StylePage />,
+  perf: () => <PerfScreen />,
+}
+
 export default function App() {
   const path = usePath().replace(/\/+$/, '') || '/'
   const { ready } = useUpdate()
   useEffect(() => { startUpdateWatcher() }, [])
   // a newer build exists: reload on Home / any calm screen, never inside a scene
-  useEffect(() => { if (ready && !isImmersive(path)) reloadNow() }, [ready, path])
+  useEffect(() => { if (ready && !isImmersive(path) && !window.__quickTest) reloadNow() }, [ready, path])
   // an unknown /weather/:world goes back to the Weather list
   const wx = weatherRoute(path)
   useEffect(() => { if (wx?.redirect) navigate(wx.redirect, { replace: true }) }, [wx?.redirect])
-  let page
-  const view = path.match(/^\/view\/([\w-]+)$/)
-  if (view && view[1] === 'jupiter') page = <JupiterView />
-  else if (view) page = <ViewMode key={view[1]} placeId={view[1]} />
-  else if (/^\/globe(\/[\w-]+)?$/.test(path)) page = <GlobeMode bodyId={path.split('/')[2] || 'mars'} />
-  else if (/^\/station(\/[\w-]+)?$/.test(path)) page = <StationMode siteId={path.split('/')[2] === 'jupiter' || !path.split('/')[2] ? undefined : path.split('/')[2]} />
-  else if (/^\/stand\/[\w-]+$/.test(path)) page = <StandMode key={path} world={path.split('/')[2]} />
-  else if (path === '/drift') page = <DriftMode />
-  else if (path === '/worlds') page = <Worlds />
-  else if (path === '/weather' || wx?.redirect) page = <Weather />
-  else if (wx?.world) page = <WorldWeather world={wx.world} />
-  else if (path === '/now') page = <NowMode />
-  else if (path === '/drift-lab') page = <LabMode />
-  else if (path === '/style') page = <StylePage />
-  else if (path === '/perf') page = <PerfScreen />
-  else page = <Home />
+  const route = matchRoute(path)
+  const page = (wx?.redirect ? SCREENS.weather : SCREENS[route?.id] || SCREENS.home)(path, path.split('/')[2])
   // Strictly sequential mode switching: the old page unmounts (disposes its renderer, audio, rAF),
   // we wait until its GL context is really gone, and only then mount the latest target.
   // Taps in between just move the target: intermediate screens are never mounted.
@@ -68,7 +72,7 @@ export default function App() {
     const q = new URLSearchParams(location.search)
     if (q.has('audit') || q.has('debug')) import('./lib/perf/detectors.js').then((m) => { window.__domChecks = m.domChecks })
     if (q.has('glfail')) window.__glFail = Number(q.get('glfail')) || 1
-    if (q.has('storm')) import('./lib/perf/storm.js').then((m) => m.runStorm({ n: Number(q.get('storm')) || 150, seed: Number(q.get('seed')) || 1, finalRoute: q.get('final') || '/station', routes: q.get('skip') ? m.ROUTES.filter((r) => !q.get('skip').split(',').some((k) => r.includes(k))) : m.ROUTES }))
+    if (q.has('storm')) import('./lib/perf/storm.js').then((m) => m.runStorm({ n: Number(q.get('storm')) || 150, seed: Number(q.get('seed')) || 1, finalRoute: q.get('final') || '/station', routes: [...new Set(scenes('full').filter((x) => !x.tap).map((x) => x.path.split('?')[0]))].filter((r) => !(q.get('skip') || '').split(',').some((k) => k && r.includes(k))) }))
   }, [])
   useEffect(() => {
     if (first.current) { first.current = false; return }
