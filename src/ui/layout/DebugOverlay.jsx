@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { BUILD, buildLabel } from '../../lib/version.js'
-import { stats } from '../../lib/gl/index.js'
+import { stats } from '../../lib/gl/contexts.js'
 import { readEnvInsets, viewportState } from '../../lib/viewport.js'
 
 // ?debug: a mono text block (build, route, raw env() safe-area insets and the values the app uses, innerHeight,
