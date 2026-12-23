@@ -1,5 +1,0 @@
-Drift 0.11.0 (466b202) · Quick test
-headless · 393x852 @1x · browser tab
-2026-12-23 02:32 UTC · 1/1 screens in 2s
-PASS
-Memory: 10 → 10 MB

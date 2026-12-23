@@ -28,3 +28,4 @@ dist
 render/out/
 __pycache__/
 render/cache/
+docs/perf/latest.txt
