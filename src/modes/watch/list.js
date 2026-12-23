@@ -22,5 +22,18 @@ export const WATCH = [
       ['Artistic', 'The path. No spacecraft could glide like this. The dark side is shown brighter, as a longer exposure would. Saturn’s small cloud detail is invented over its real colours. Moons are not drawn.'],
     ],
   },
+  {
+    id: 'moon', name: 'Earthrise', world: 'the Moon', card: 'Home comes up over the Moon, in the phase it has right now.', rate: 5, clocked: true, again: 'Next Earthrise',
+    epochs: [{ id: 'now', label: 'Today' }, { id: 'apollo8', label: 'Apollo 8, 1968', at: '1968-12-24T16:38:00Z' }],
+    load: () => import('./scenes/moon.js'),
+    credit: 'Moon: NASA LRO heights and colour (CGI Moon Kit). Earth: NASA Blue Marble.',
+    about: [
+      ['Real now', 'Earth’s phase, size, place in the sky and which side faces you, and where the Sun stands over the ground. Around full Moon, Earth is almost dark from here.'],
+      ['Measured', 'The ground: heights every 474 m from the laser on NASA’s Lunar Reconnaissance Orbiter, and colour from its camera. Shadows are worked out from those heights.'],
+      ['Typical', 'Craters smaller than about a kilometre are generated. Earth’s clouds are a real NASA picture, but not from this day.'],
+      ['Artistic', 'The orbit: 100 km up near the equator, much like Apollo, flown in whichever direction has better light on the ground. The camera zooms in as Earth rises. Night scenes are brightened.'],
+      ['Apollo 8', 'The 1968 choice shows the sky at 16:38 UTC on 24 December 1968, about when Bill Anders took “Earthrise”.'],
+    ],
+  },
 ]
 export const watchScene = (id) => WATCH.find((s) => s.id === id) || null

@@ -21,7 +21,8 @@ export default function WatchScene({ scene: W }) {
   const [loaded, setLoaded] = useState(false), [failed, setFailed] = useState(false), [cover, setCover] = useState(false)
   const [info, setInfo] = useState(false), [moved, setMoved] = useState(false), [music, setMusic] = useState(false), [out, setOut] = useState(null)
   const idle = useIdle(4500, info || !loaded || failed, true), hidden = idle
-  clock.current ||= new WatchClock(speed === 'real' ? 1 : W.rate)
+  const [epoch, setEpoch] = useState(() => W.epochs?.find((e) => e.id === new URLSearchParams(location.search).get('epoch'))?.id || 'now')
+  if (!clock.current) { clock.current = new WatchClock(speed === 'real' ? 1 : W.rate); const e = W.epochs?.find((x) => x.id === epoch); if (e?.at) clock.current.setEpoch(e.id, e.at) }
 
   useEffect(() => {
     let dead = false, inst = null, timer = 0, last = performance.now()
@@ -49,6 +50,8 @@ export default function WatchScene({ scene: W }) {
     const jump = clock.current.setRate(s === 'real' ? 1 : W.rate)
     if (Math.abs(jump) > 5000 && api.current?.jump) { setCover(true); await api.current.jump(); setCover(false); setOut(api.current?.readout() ?? null) }
   }, [W])
+  const covered = async (f) => { setCover(true); try { await f() } finally { setCover(false); setMoved(false); setOut(api.current?.readout() ?? null) } }
+  const pickEpoch = (e) => { if (e.id === epoch) return; setEpoch(e.id); clock.current.setEpoch(e.id, e.at); covered(() => api.current?.again?.()) }
   const recenter = () => { api.current?.stage.look.recenter(); setMoved(false) }
   const togglePad = async () => {
     pad.current ||= makePad()
@@ -69,8 +72,13 @@ export default function WatchScene({ scene: W }) {
             {out?.light && <div className="t-eyebrow w-light">{out.light}</div>}
             <h1 className="w-title t-display">{out?.title || W.name}</h1>
             <p className="w-sub t-mono">{out?.line}</p>
-            <p className="w-speed">{real ? (out?.realNote || 'Real speed, right now.') : (out?.fastNote || `Time is sped up ${W.rate} times.`)}{W.clocked && time ? ` Showing ${time}, your time.` : ''}</p>
+            <p className="w-speed">{real ? (out?.realNote || 'Real speed, right now.') : (out?.fastNote || `Time is sped up ${W.rate} times.`)}{W.clocked && time && epoch === 'now' ? ` Showing ${time}, your time.` : ''}</p>
           </div>
+          {(W.epochs || W.again) && <div className="w-row">
+            {W.epochs && <div className="seg w-seg" role="group" aria-label="Day">{W.epochs.map((e) => <button key={e.id} className={epoch === e.id ? 'on' : ''} aria-pressed={epoch === e.id} onClick={() => pickEpoch(e)}>{e.label}</button>)}</div>}
+            <span className="w-gap" />
+            {W.again && <button className="w-pill glass" onClick={() => covered(() => api.current?.again?.())}>{W.again}</button>}
+          </div>}
           <div className="w-row">
             <div className="seg w-seg" role="group" aria-label="Speed">{[['real', 'Real'], ['relaxed', 'Relaxed']].map(([k, l]) => <button key={k} className={speed === k ? 'on' : ''} aria-pressed={speed === k} onClick={() => pick(k)}>{l}</button>)}</div>
             <span className="w-gap" />

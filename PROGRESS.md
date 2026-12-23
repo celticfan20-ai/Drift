@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-23 — Watch, stage 3: Earthrise (v0.14.0)
+- `/watch/moon`: a 100 km orbit over NASA's LRO heights (474 m) and colour, ray marched with real shadows (`scenes/moonShader.js`, tiles from `scripts/build-moon-tiles.py`, lossless heights because lossy ones showed lines under a low Sun). About 29 MB in the app, only the tiles in view are loaded.
+- Earth's phase, size, libration and rotation and the Sun's place are computed (`lib/astro/moonframe.js`, tested). The orbit runs east or west, whichever edge is better lit.
+- "Today" or "Apollo 8, 1968", and "Next Earthrise", because around full Moon Earth is only a thin ring of light.
+- Typical: craters under about 1 km, Earth's clouds. Not checked: a real iPhone.
+
 ## 2026-12-23 — Watch, stage 2: Saturn ring ride (v0.13.0)
 - `/watch/saturn`: one continuous path from 15,000 km over the sunlit rings, down between single blocks of ice in the A ring, out on the dark side and back up through the C ring (`scenes/saturn.js`, `scenes/saturnShader.js`).
 - Ring colours, gaps and ringlets are Cassini's natural-colour scan PIA11142, placed by known gap radii; band colours are PIA11141 (`scripts/build-saturn.py`). Opacity uses typical Cassini values.
