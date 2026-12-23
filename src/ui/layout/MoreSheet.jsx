@@ -1,7 +1,7 @@
 import { MotionRow } from '../MotionRow.jsx'
 import { navigate } from '../../lib/router.js'
 import { IconChevron } from '../Icons.jsx'
-import { setNightPref, setNightStrength, useNight } from '../theme.jsx'
+import { setNightPref, setNightScenes, setNightStrength, useNight } from '../theme.jsx'
 import { setPowerMode, usePowerMode } from '../../lib/perf/power.js'
 import { buildLabel, checkForUpdate, reloadNow, useUpdate } from '../../lib/version.js'
 import { Sheet } from './Sheet.jsx'
@@ -29,9 +29,15 @@ export default function MoreSheet({ open, onClose }) {
     <Sheet open={open} onClose={onClose} title="More">
       <h3 className="sheet-h">Settings</h3>
       <div className="m-row">
-        <span><b>Night mode</b><small>Red light for dark rooms · auto after 9 pm</small></span>
+        <span><b>Night mode</b><small>Warm menus and text for dark rooms · auto after 9 pm</small></span>
         <div className="seg" role="group" aria-label="Night mode">
           {['auto', 'on', 'off'].map((p) => <button key={p} className={night.pref === p ? 'on' : ''} onClick={() => setNightPref(p)}>{p}</button>)}
+        </div>
+      </div>
+      <div className="m-row">
+        <span><b>Warm scenes at night too</b><small>{night.scenes ? 'Scenes are tinted: colours are no longer accurate' : 'Scenes keep their true colours'}</small></span>
+        <div className="seg" role="group" aria-label="Warm scenes at night too">
+          {[[false, 'Off'], [true, 'On']].map(([v, l]) => <button key={l} className={night.scenes === v ? 'on' : ''} aria-pressed={night.scenes === v} onClick={() => setNightScenes(v)}>{l}</button>)}
         </div>
       </div>
       <div className="m-row">

@@ -127,13 +127,15 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   border: 1px solid var(--hairline);
 }
 
-/* night veil: multiplies a warm tone over everything incl. WebGL scenes */
+/* night veil: multiplies a warm tone over menus and text screens; scenes only with "Warm scenes at night too" */
 .night-veil {
   position: fixed; left: 0; right: 0; top: 0; height: var(--app-h); z-index: 1000; pointer-events: none;
   background: rgb(255, 120, 60); mix-blend-mode: multiply;
   opacity: 0; transition: opacity var(--dur-3) var(--ease);
 }
 :root[data-night='on'] .night-veil { opacity: calc(0.25 + var(--night-strength) * 0.7); }
+/* over a scene: gone at once, no fade, so its colours are never tinted */
+:root[data-night='on'] .night-veil[data-off] { opacity: 0; transition: none; }
 
 @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
