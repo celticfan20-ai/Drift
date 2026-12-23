@@ -7,7 +7,7 @@ import { makeStars } from '../engine/stars.js'
 import { JUPITER } from './jupiterShader.js'
 import { bodyMatrix, toBody, fromBody, sunFrom } from '../../../lib/astro/bodyframe.js'
 import { MOONS, moonPositionsEqj, grsLonE, grsShift0, JUP_R_KM } from '../../../lib/astro/jovian.js'
-import { shadowsNow, nextShadow } from '../../../lib/astro/moonshadows.js'
+import { shadowsNow, nextShadow, eclipsedNow } from '../../../lib/astro/moonshadows.js'
 import { norm, cross, dot, sub, mul, add, clamp, headingOf } from '../engine/look.js'
 
 const D = Math.PI / 180, V = (a) => new THREE.Vector3(...a), ll = (lat, lon) => [Math.cos(lat * D) * Math.cos(lon * D), Math.cos(lat * D) * Math.sin(lon * D), Math.sin(lat * D)]
@@ -65,6 +65,7 @@ export default class JupiterScene {
     const ax = L.axes(fw, up), ty = Math.tan(L.fov * D / 2), tan = [ty * s.w / s.h, ty]
     u.uP.value.set(...P); u.uR.value.set(...ax.r); u.uU.value.set(...ax.u); u.uF.value.set(...ax.f); u.uTan.value.set(...tan); u.uPx.value = 2 * ty / s.H; u.uSun.value.set(...sun); u.uSunR.value = 695700 / (S.au * 149597870.7); u.uShift.value = this.shift; u.uTime.value = this.t
     this.moons = moonPositionsEqj(date).map((m, i) => { const v = mul(toBody(M, m), JUP_R_KM / RE); u.uMoon.value[i].set(...v, MOONS[i].radiusKm / RE); return v })
+    const dark = eclipsedNow(date); MOONS.forEach((m, i) => { const k = dark.some((e) => e.moon === m.id) ? 0.02 : 1; u.uMoonC.value[i].set(...m.color.map((v) => v ** 1.6 * k)) }) // a moon in Jupiter's shadow goes dark
     // exposure follows the ground ahead
     const seen = norm(add(mul(up, Math.cos(12 * D)), mul(norm(sub(ax.f, mul(up, dot(ax.f, up)))), Math.sin(12 * D)))), se = Math.asin(clamp(dot(seen, sun), -1, 1)) / D, dl = smooth(-5, 5, se)
     const e = dl * clamp(0.62 / Math.max(0.16, Math.sin(Math.max(se, 0) * D) ** 0.8), 0.72, 2.4) + (1 - dl) * (2.4 + 5 * smooth(-4, -16, se)); this.exp = this.exp === undefined ? e : this.exp + (e - this.exp) * (1 - Math.exp(-dt / 2.5)); s.exposure = this.exp; this.night = 1 - dl

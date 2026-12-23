@@ -123,6 +123,7 @@ export default function ViewMode({ placeId }) {
     const q = new URLSearchParams(window.location.search)
     if (q.has('yaw')) v.lookAt(Number(q.get('yaw')), Number(q.get('pitch') || 10))
     if (q.has('debug') || q.has('dbg')) window.__sky = v
+    if (q.get('go') === 'sunset') { const s = sunEvents(place.site, astroNow()).sunset; if (s) pv.set(s.date.getTime() - 4 * 60000 - astroNow().getTime(), 'sunset') } // from Home's "Take me there"
     if (q.has('fov')) { v.fov = v.targetFov = Number(q.get('fov')) * Math.PI / 180 }
     setMode('3d')
     if (q.get('mode') === 'photo' && place.photo) pickMode('photo')

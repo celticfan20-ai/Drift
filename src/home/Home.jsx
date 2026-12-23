@@ -8,6 +8,7 @@ import { TagChip, useConditions, useRoverLatest } from '../ui/ConditionsCard.jsx
 import { MARS_SITES } from '../lib/astro/mars.js'
 import { mergeRoverReadings, isStale } from '../lib/conditions/marsData.js'
 import Screen from '../ui/layout/Screen.jsx'
+import Happening from './Happening.jsx'
 import WatchCards from '../modes/watch/WatchCards.jsx'
 import PlaceArt from './PlaceArt.jsx'
 import { readingText, useUnits } from '../lib/units.js'
@@ -80,6 +81,8 @@ export default function Home() {
       <section className="hp-grid" aria-label="Places on Mars">
         {PLACES.map((p) => <PlaceCard key={p.id} place={p} t={t} />)}
       </section>
+
+      <Happening />
 
       <section aria-label="Watch">
         <div className="wc-head"><h2 className="t-display">Watch</h2><button className="wc-all" onClick={() => navigate('/watch')}>See all <IconArrow /></button></div>

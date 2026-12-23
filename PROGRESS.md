@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-23 — Watch, stage 5: Happening now (v0.16.0)
+- Home lists what is worth watching in the next day, in your local time: moon shadows on Jupiter, moons in eclipse, the space station's next sunrise, the next sunsets at Jezero and Gale, Earth's phase from the Moon (`src/home/Happening.jsx`, `lib/astro/happening.js`).
+- Every row is computed on the phone and tested against the positions it comes from. When nothing qualifies, the row is left out. A station time from an old track says "estimate".
+- "Take me there" opens the Mars place four minutes before that sunset (`?go=sunset`), marked "Preview, not live".
+- Moons in Jupiter's shadow now go dark in the Jupiter scene.
+
 ## 2026-12-23 — Watch, stage 4: Jupiter up close, geysers of Enceladus (v0.15.0)
 - `/watch/jupiter`: 14,000 km over the clouds. Cassini map PIA07782 with swirls grown along the map's own flow (`scripts/build-jupiter-tiles.py`, 8 MB of tiles, only those in view are loaded). Storms, Aurora, and Moon shadow, which jumps to the next real shadow when there is none and says when.
 - `/watch/enceladus`: the jets stand on the real tiger stripes, traced on Cassini map PIA18435 (`scripts/build-enceladus.py`). "Beside Saturn" goes to the next time the Sun comes out from behind Saturn.
