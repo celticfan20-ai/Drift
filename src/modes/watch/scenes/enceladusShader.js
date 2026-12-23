@@ -51,9 +51,13 @@ void main(){
 export const JET_V = `precision highp float; in vec3 position; in vec3 aBase, aDir; in vec4 aJ; uniform vec3 uP,uR,uU,uF; uniform vec2 uTan,uJit; out vec2 vN; flat out vec3 vB,vD; flat out vec4 vJ;
 vec4 pr(vec3 p){ vec3 v=p-uP; return vec4(dot(v,uR)/uTan.x,dot(v,uU)/uTan.y,0.,dot(v,uF)); }
 void main(){ float L=aJ.x*4.2, s=position.y*L; vec3 ax=aBase+aDir*s; vec3 sd=normalize(cross(aDir,ax-uP)); float w=(aJ.y+s*aJ.z)*2.5+.004; vec4 c=pr(ax+sd*position.x*w-aDir*(1.-position.y)*.004); gl_Position= c.w>.02?vec4(c.xy-uJit*c.w,0.,c.w):vec4(9.,9.,9.,1.); vN=c.xy/max(c.w,.02); vB=aBase; vD=aDir; vJ=aJ; gl_Position.z=0.; }`
-export const JET_F = `precision highp float; precision highp sampler2D; in vec2 vN; flat in vec3 vB,vD; flat in vec4 vJ; out vec4 o; uniform vec3 uP,uR,uU,uF,uSun; uniform vec2 uTan,uJit; uniform float uLit,uTime,uGlow,uCount; uniform sampler2D uNoise; uniform vec2 uRes;
+export const JET_F = `precision highp float; precision highp sampler2D; in vec2 vN; flat in vec3 vB,vD; flat in vec4 vJ; out vec4 o; uniform vec3 uP,uR,uU,uF,uSun; uniform vec2 uTan,uJit; uniform float uLit,uFlow,uGlow,uCount; uniform sampler2D uNoise; uniform vec2 uRes;
 void main(){ vec2 q=gl_FragCoord.xy/uRes*2.-1.+uJit; vec3 d=normalize(uF+uR*q.x*uTan.x+uU*q.y*uTan.y); vec3 w=uP-vB; float b=dot(d,vD), D=dot(d,w), E=dot(vD,w), k=max(1e-4,1.-b*b); float s=max(0.,(E-b*D)/k), t=b*s-D; if(t<0.) discard; vec3 A=vB+vD*s, Q=uP+d*t; float wd=vJ.y+s*vJ.z, x=length(Q-A)/wd; if(x>2.6) discard;
   float bb=dot(uP,d), c=dot(uP,uP)-1., g=bb*bb-c; if(g>0.&&-bb-sqrt(g)<t-.004) discard;
-  float side=dot(Q-A,normalize(cross(vD,d)))/wd; vec4 n=texture(uNoise,vec2(side*.045+vJ.w*7.31,s*1.15-uTime*.0007+vJ.w)), m=texture(uNoise,vec2(side*.15+vJ.w*3.7,s*4.6-uTime*.0028)); float st=.45+.75*n.r+.5*(m.b-.5)*exp(-s*3.);
+  float side=dot(Q-A,normalize(cross(vD,d)))/wd; 
+  // the flow: a grain's age for its height. It leaves fast and slows as it climbs, so clumps bunch up and fade on the way. Every jet has its own pace.
+  float h1=fract(vJ.w*17.31), h2=fract(vJ.w*43.7), pace=.058+.042*h1, age=-log(max(.06,1.-s/(vJ.x*4.9))), y=age-uFlow*pace, f=exp(-age*.9);
+  vec4 n=texture(uNoise,vec2(side*.050+vJ.w*7.31,y*1.05+h2)), m=texture(uNoise,vec2(side*.11+vJ.w*3.7,y*1.9+h1)), gr=texture(uNoise,vec2(side*.17+h2*5.,y*1.15-uFlow*.007*h2));
+  float swell=1.+.24*sin(y*3.1+h1*40.)+.12*sin(y*7.3+h2*40.), clump=smoothstep(.34,.66,n.a*.45+n.g*.55), grain=smoothstep(.56,.86,gr.b); float st=swell*((.22+1.25*clump)*(1.+(m.g-.5)*1.5*f)+grain*(.35+.9*clump)*f); st=max(st,.05);
   float sl=dot(A,uSun), lit=sl>0.?1.:smoothstep(.9975,1.0050,length(A-uSun*sl)); float cs=dot(d,uSun); float ph=.030+.012*pow(1.+.66*.66-2.*.66*cs,-1.5);
   float I=(vJ.z>.2?.16:1.)*exp(-x*x)*pow(vJ.y/wd,.80)*(exp(-s/vJ.x)*.85+.15*exp(-s/(vJ.x*2.6)))*st*lit*ph*uGlow*uLit*smoothstep(0.,.0035,s+.001)*(1.-smoothstep(vJ.x*3.2,vJ.x*4.1,s)); o=vec4(mix(vec3(1.,.985,.95),vec3(.72,.86,1.),smoothstep(0.,.5,s))*I,0.); }`

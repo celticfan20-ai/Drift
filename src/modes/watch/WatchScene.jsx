@@ -105,10 +105,18 @@ export default function WatchScene({ scene: W }) {
         <MusicRow remember={false} />
         <dl className="w-about">{(out?.about || W.about).map(([k, t]) => <div key={k}><dt className={`w-tag ${k.split(' ')[0].toLowerCase()}`}>{k}</dt><dd>{t}</dd></div>)}</dl>
         {out?.more && <p className="w-more">{out.more}</p>}
+        {info && api.current?.stage?.sharpness && <Sharpness stage={api.current.stage} />}
         <p className="w-more">Space is silent. The music button plays calm music made by the app, which follows this world and the light in the picture: it is not a sound from space.</p>
         <p className="w-more">Drag to look around, pinch to zoom. The view stays where you leave it until you tap Recenter.</p>
         <p className="w-more">{W.credit}</p>
       </Sheet>
     </div>
   )
+}
+
+/** What the phone is holding at this moment, read from the picture itself. */
+function Sharpness({ stage }) {
+  const [v, set] = useState(() => stage.sharpness())
+  useEffect(() => { const t = setInterval(() => set(stage.sharpness()), 1000); return () => clearInterval(t) }, [stage])
+  return <p className="w-more">Picture right now: {v.w} by {v.h} pixels ({v.out.toFixed(1)}x), built up over several frames drawn at {v.ray.toFixed(1)}x. It softens if the phone falls behind and sharpens again after a calm stretch.</p>
 }

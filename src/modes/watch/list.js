@@ -44,7 +44,7 @@ export const WATCH = [
       ['Computed', 'Where the Sun stands, how Jupiter is turned, where its four big moons are, and the shadows they drop on the clouds. “Shadow” and “Eclipse” open the present or next real one, 45 seconds before it starts, and say when that is. In “Eclipse” a zoomed-in camera shows a moon sliding into Jupiter’s shadow. After half a minute of full shadow, time eases on to just before it comes back out.'],
       ['Approximate', 'Where the Great Red Spot is today, from its measured drift. It can be off by several degrees.'],
       ['Real, not live', 'The bands, storms and colours are Cassini’s map from December 2000. Colours are a little stronger than the eye would see. The other clouds have moved since.'],
-      ['Artistic', 'Swirls finer than about 125 km are grown from the map by following its flow, in the style of Juno’s close-ups. The orbit is made up. The aurora sits on its real ovals but its shape and flicker are invented, and it is brightened a lot. Lightning is invented too: Juno really saw plenty on the night side, mostly toward the poles, but here it is bigger, brighter and always where you are looking. A moon in Jupiter’s shadow is brightened a lot, to a dim coppery grey: by eye it would be almost black. The faint stars behind it are typical, not a real chart.'],
+      ['Artistic', 'Swirls finer than about 125 km are grown from the map by following its flow, in the style of Juno’s close-ups. Up close, the thinnest streaks (under about 40 km) are added on top, drawn along the cloud bands. The orbit is made up. The aurora sits on its real ovals but its shape and flicker are invented, and it is brightened a lot. Lightning is invented too: Juno really saw plenty on the night side, mostly toward the poles, but here it is bigger, brighter and always where you are looking. A moon in Jupiter’s shadow is brightened a lot, to a dim coppery grey: by eye it would be almost black. The faint stars behind it are typical, not a real chart.'],
     ],
   },
   {
@@ -56,7 +56,7 @@ export const WATCH = [
       ['Computed', 'How Enceladus is turned, where the Sun stands, and Saturn’s size, light and position in its sky. The rings really are a hairline: Enceladus circles in the same flat sheet. “Beside Saturn” goes to the next time the Sun comes out from behind Saturn, and says when.'],
       ['Real, not live', 'The ground is Cassini’s map. The jets stand on the four big cracks near the south pole, the “tiger stripes”, where Cassini saw about a hundred.'],
       ['Typical', 'How tall and bright the jets are. They really change as Enceladus goes round, and nobody is measuring them today.'],
-      ['Artistic', 'Each jet’s shape and drifting streaks, ridges too small for the map, and the camera’s path. The dark ground and Saturn’s night side are brightened.'],
+      ['Artistic', 'The flow in the jets is sped up so you can see it, by the same amount in Real and Relaxed: the real spray would take minutes to climb this far. Also each jet’s shape and clumps, ridges too small for the map, and the camera’s path. The dark ground and Saturn’s night side are brightened.'],
     ],
   },
 ]

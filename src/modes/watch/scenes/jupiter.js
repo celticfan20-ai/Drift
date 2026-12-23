@@ -111,7 +111,7 @@ export default class JupiterScene {
     const L = s.look; if (!L.held && !cam) L.basePitch = -DIP - Math.atan(0.36 * Math.tan(L.baseFov * D / 2)) / D
     L.update(dt, target, s.finger); if (!dt || this.snap) { L.auto = target; this.snap = false }
     const ax = L.axes(fw, up), ty = Math.tan(L.fov * D / 2), tan = [ty * s.w / s.h, ty]
-    u.uP.value.set(...P); u.uR.value.set(...ax.r); u.uU.value.set(...ax.u); u.uF.value.set(...ax.f); u.uTan.value.set(...tan); u.uPx.value = 2 * ty / s.H; u.uSun.value.set(...sun); u.uSunR.value = 695700 / (S.au * 149597870.7); u.uShift.value = this.shift; u.uTime.value = this.t
+    u.uP.value.set(...P); u.uR.value.set(...ax.r); u.uU.value.set(...ax.u); u.uF.value.set(...ax.f); u.uTan.value.set(...tan); u.uPx.value = 2 * ty / s.OH; u.uSun.value.set(...sun); u.uSunR.value = 695700 / (S.au * 149597870.7); u.uShift.value = this.shift; u.uTime.value = this.t
     this.moons = moonPositionsEqj(date).map((m, i) => { const v = mul(toBody(M, m), JUP_R_KM / RE); u.uMoon.value[i].set(...v, MOONS[i].radiusKm / RE); return v })
     // exposure follows the ground ahead
     const seen = cam?.aim ? norm(add(cam.aim, up)) : norm(add(mul(up, Math.cos(12 * D)), mul(norm(sub(ax.f, mul(up, dot(ax.f, up)))), Math.sin(12 * D)))), se = Math.asin(clamp(dot(seen, sun), -1, 1)) / D, dl = smooth(-5, 5, se)
@@ -165,7 +165,7 @@ export default class JupiterScene {
     s.blend(this.ev?.kind === 'eclipse' ? this._still() : this.view0); s.glowK = 0.05; s.contrast = 1.18; s.sat = 1.06; s.vig = 0.35
   }
   /** The view for mixing frames in an eclipse: held against the stars and the moon, not the fast-turning planet, so neither smears. */
-  _still() { const v = this.view0, M = this.M, m = this.moons[MOONS.findIndex((x) => x.id === this.ev.moon)]; return { r: fromBody(M, v.r), u: fromBody(M, v.u), f: fromBody(M, v.f), p: fromBody(M, sub(v.p, m)), tan: v.tan } }
+  _still() { const v = this.view0, M = this.M, m = this.moons[MOONS.findIndex((x) => x.id === this.ev.moon)]; return { r: fromBody(M, v.r), u: fromBody(M, v.u), f: fromBody(M, v.f), p: fromBody(M, sub(v.p, m)), tan: v.tan, follow: true } }
   readout() {
     if (!this.pos) return null
     if (this.ev) return this._eventText()

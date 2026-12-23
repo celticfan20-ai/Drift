@@ -65,7 +65,7 @@ export default class MoonScene {
     const target = ex > -14 && ex < 40 ? clamp(headingOf(eVec, fwd, up), -30, 30) : 0
     L.update(dt, target, s.finger); if (!dt) L.auto = target
     const ax = L.axes(fwd, up), ty = Math.tan(L.fov * D / 2), tan = [ty * s.w / s.h, ty]
-    u.uP.value.set(...P); u.uR.value.set(...ax.r); u.uU.value.set(...ax.u); u.uF.value.set(...ax.f); u.uTan.value.set(...tan); u.uPx.value = 2 * ty / s.H; u.uSun.value.set(...sky.sun); u.uSunR.value = sky.sunR; u.uEarth.value.set(...eVec); u.uAng.value = Math.asin(6371 / sky.km)
+    u.uP.value.set(...P); u.uR.value.set(...ax.r); u.uU.value.set(...ax.u); u.uF.value.set(...ax.f); u.uTan.value.set(...tan); u.uPx.value = 2 * ty / s.OH; u.uSun.value.set(...sky.sun); u.uSunR.value = sky.sunR; u.uEarth.value.set(...eVec); u.uAng.value = Math.asin(6371 / sky.km)
     u.uShine.value = 0.055 * sky.lit ** 1.3
     // Earth turned the way it is at this moment: Moon frame -> J2000 -> Earth-fixed
     const g = A.SiderealTime(date) * 15 * D, c = Math.cos(g), sn = Math.sin(g), Q = A.Rotation_EQJ_EQD(date).rot, M = sky.M // Q[i][j]: column form

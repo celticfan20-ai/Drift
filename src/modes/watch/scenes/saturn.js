@@ -64,7 +64,7 @@ export default class SaturnScene {
     L.update(dt, target, s.finger); if (!dt) L.auto = target
     const ax = L.axes([0, 1, 0], [0, 0, 1]), ty = Math.tan(L.fov * D / 2)
     u.uR.value.set(...ax.r); u.uU.value.set(...ax.u); u.uF.value.set(...ax.f); u.uTan.value.set(ty * s.w / s.h, ty); u.uSun.value.set(...sun)
-    u.uRc.value = r; u.uH.value = h; u.uFlip.value = F.flip; u.uTime.value = this.t; u.uIce.value = s.H
+    u.uRc.value = r; u.uH.value = h; u.uFlip.value = F.flip; u.uTime.value = this.t; u.uIce.value = s.OH
     for (let i = 0, T = 65.536; i < 8; i++, T /= 4) { const [c, n, sx, sy] = i < 3 ? [1, 0, 1, 40] : [i === 4 ? 0.951 : 0.927, i === 4 ? 0.309 : 0.375, 1, i < 5 ? 5 : 1.7], f = (v) => v - Math.floor(v); u.uOff.value[i].set(f(r * c / T / sx + i * 0.37), f(r * -n / T / sy + i * 0.61), 0, 0) }
     const m = r * 1000 / 3.6, c = Math.floor(m), drift = this.t * 0.05 / 3.6, dc = Math.floor(drift); u.uCellI.value.set(c % 2048, dc % 2048); u.uCellF.value.set((m - c) * 3.6, (drift - dc) * 3.6, 0)
     this.view = { r: ax.r, u: ax.u, f: ax.f, p: [r, this.t * 0.00005, h], tan: [ty * s.w / s.h, ty] }

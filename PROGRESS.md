@@ -1,5 +1,13 @@
 # Progress
 
+## 2026-12-23 — Streaming jets on Enceladus and a sharper Watch (v0.20.0)
+- Enceladus: clumps and grains climb from the cracks, slow down and fade, each jet at its own pace. The flow has its own clock, the same in Real and Relaxed; the info says it is sped up.
+- All Watch scenes: the picture is now 2.4x (2.5x after a calm stretch, 1.7x at the lowest), built up over several frames that each trace 1.3x (it was 1.6x drawn and shown, up to 2x). `engine/pace.js` decides the level: down after about a second of late frames, back up after 20 calm seconds, waiting longer after each climb that fails. A level change carries the picture over.
+- Frame blending reads the old picture with a sharp filter and holds a world's edge still. A light sharpening that stays within its neighbours. Stars no longer overwrite the distance the blending relies on, which left small nicks in the clouds.
+- Jupiter: the map (about 36 km a pixel) was the limit up close, so thin streaks along the cloud bands are added in the shader and labelled. No aurora work where there can be none.
+- The info sheet says what resolution is held right now.
+- Software-rendered cost is about the same as the old 1.6x, and well under its 2x. Not measured on a real iPhone: speed, heat, and the level it holds.
+
 ## 2026-12-23 — Jupiter eclipses you can see (v0.19.0)
 - A moon in Jupiter's shadow is brightened to a dim coppery grey with its surface readable, each moon by its own amount. The picture says it is brightened. Faint stars (typical, not a chart) stand behind it.
 - After 30 seconds of full shadow, time eases on (6 s, "Skipping ahead to ...") to 12 seconds before the first light returns, at Real or Relaxed speed. Tapping the other speed after that stays at the end.

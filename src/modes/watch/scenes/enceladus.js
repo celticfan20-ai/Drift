@@ -26,7 +26,7 @@ export function jets(count = 74) {
 
 export default class EnceladusScene {
   constructor(host, { clock, params }) {
-    this.clock = clock; this.ac = new AbortController(); this.which = params?.get('view') || 'saturn'; this.t = 0
+    this.clock = clock; this.ac = new AbortController(); this.which = params?.get('view') || 'saturn'; this.t = 0; this.flow = 40 // the spray runs on its own clock, the same in Real and Relaxed
     this.stage = new Stage(host, { look: { pitch: -28, fov: 62, minPitch: -88, maxPitch: 60, sway: { yaw: 3.5, pitch: 1.1, yawT: 127, pitchT: 83 } } })
   }
   async load(onStep) {
@@ -34,7 +34,7 @@ export default class EnceladusScene {
     const [south, tint, band, tau, ring] = await Promise.all([loadTexture(r, '/watch/enceladus/south.webp', { ...o, gray: true }), loadTexture(r, '/watch/enceladus/tint.webp', o), loadTexture(r, '/watch/saturn/bands.webp', o), loadTexture(r, '/watch/saturn/tau.webp', { ...o, gray: true }), loadTexture(r, '/watch/saturn/rings.webp', o)])
     if (s.dead) return
     this.noise = s.own(noiseTexture(512)); s.own(south, tint, band, tau, ring)
-    const cam = Object.fromEntries(['uP', 'uR', 'uU', 'uF', 'uSun'].map((k) => [k, { value: V([0, 0, 0]) }])), u = this.u = { ...cam, uTan: { value: new THREE.Vector2() }, uJit: { value: s.jitter }, uSeed: { value: 0 }, uPx: { value: 0.001 }, uLit: { value: 1 }, uSunR: { value: 0.0005 }, uGlow: { value: 1 }, uTime: { value: 0 }, uCount: { value: 0 }, uRes: { value: new THREE.Vector2() }, uSouth: { value: south }, uTint: { value: tint }, uNoise: { value: this.noise }, uBand: { value: band }, uTau: { value: tau }, uRing: { value: ring }, uHgt: { value: this._relief(r, south, tint) } }
+    const cam = Object.fromEntries(['uP', 'uR', 'uU', 'uF', 'uSun'].map((k) => [k, { value: V([0, 0, 0]) }])), u = this.u = { ...cam, uTan: { value: new THREE.Vector2() }, uJit: { value: s.jitter }, uSeed: { value: 0 }, uPx: { value: 0.001 }, uLit: { value: 1 }, uSunR: { value: 0.0005 }, uGlow: { value: 1 }, uFlow: { value: 0 }, uCount: { value: 0 }, uRes: { value: new THREE.Vector2() }, uSouth: { value: south }, uTint: { value: tint }, uNoise: { value: this.noise }, uBand: { value: band }, uTau: { value: tau }, uRing: { value: ring }, uHgt: { value: this._relief(r, south, tint) } }
     this.mat = s.own(quadMaterial(ENCELADUS, u))
     const J = jets(), g = s.own(new THREE.InstancedBufferGeometry()), n = 9, pos = [], idx = []
     for (let i = 0; i <= n; i++) { const y = (i / n) ** 1.6; pos.push(-1, y, 0, 1, y, 0); if (i < n) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2) }
@@ -59,14 +59,14 @@ export default class EnceladusScene {
   }
   jump() { this.view(this.which) }
   _state(dt) {
-    const s = this.stage, u = this.u, date = this.clock.now(), K = this.K = sky(date), L = s.look, rate = this.clock.rate; this.t += dt * rate
+    const s = this.stage, u = this.u, date = this.clock.now(), K = this.K = sky(date), L = s.look, rate = this.clock.rate; this.t += dt * rate; this.flow += dt
     // The camera hangs on the night side and looks across the pole at the Sun, or between the Sun and Saturn while they are close together
     const l = K.lon, A = (l * (0.42 + 0.58 * smooth(38, 75, Math.abs(l))) + 13 * Math.sin(this.t / 2300)) * D, co = (26 + 3.5 * Math.sin(this.t / 3100 + 0.6)) * D, alt = this.alt = 74 + 16 * Math.sin(this.t / 2700)
     const g = [Math.cos(A), Math.sin(A), 0], down = [0, 0, -1], up = add(mul(down, Math.cos(co)), mul(g, -Math.sin(co))), fw = add(mul(g, Math.cos(co)), mul(down, Math.sin(co))), rho = 1 + alt / R_KM, P = mul(up, rho)
     if (!L.held) L.basePitch = -Math.acos(1 / rho) / D + Math.atan(0.40 * Math.tan(L.baseFov * D / 2)) / D
     L.update(dt, 0, s.finger); if (this.snap) { L.auto = 0; this.snap = false }
     const ax = L.axes(fw, up), ty = Math.tan(L.fov * D / 2), tan = [ty * s.w / s.h, ty]
-    u.uP.value.set(...P); u.uR.value.set(...ax.r); u.uU.value.set(...ax.u); u.uF.value.set(...ax.f); u.uTan.value.set(...tan); u.uPx.value = 2 * ty / s.H; u.uSun.value.set(...K.sun); u.uSunR.value = K.sunR; u.uLit.value = K.lit; u.uTime.value = this.t; u.uRes.value.set(s.W, s.H)
+    u.uP.value.set(...P); u.uR.value.set(...ax.r); u.uU.value.set(...ax.u); u.uF.value.set(...ax.f); u.uTan.value.set(...tan); u.uPx.value = 2 * ty / s.OH; u.uSun.value.set(...K.sun); u.uSunR.value = K.sunR; u.uLit.value = K.lit; u.uFlow.value = this.flow; u.uRes.value.set(s.W, s.H)
     s.exposure = 2; u.uGlow.value = 1; this.view0 = { r: ax.r, u: ax.u, f: ax.f, p: P, tan }; this.sep = Math.acos(clamp(K.sun[0], -1, 1)) / D
   }
   frame(dt) {
