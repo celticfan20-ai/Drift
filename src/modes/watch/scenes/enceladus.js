@@ -4,7 +4,7 @@ import { Stage, quadMaterial } from '../engine/Stage.js'
 import { loadTexture } from '../engine/textures.js'
 import { noiseTexture, rng } from '../engine/noise.js'
 import { makeStars } from '../engine/stars.js'
-import { ENCELADUS, JET_V, JET_F } from './enceladusShader.js'
+import { ENCELADUS, RELIEF, JET_V, JET_F } from './enceladusShader.js'
 import { sky, nextBacklit, R_KM } from '../../../lib/astro/enceladus.js'
 import { norm, dot, add, mul, clamp } from '../engine/look.js'
 
@@ -34,7 +34,7 @@ export default class EnceladusScene {
     const [south, tint, band, tau, ring] = await Promise.all([loadTexture(r, '/watch/enceladus/south.webp', { ...o, gray: true }), loadTexture(r, '/watch/enceladus/tint.webp', o), loadTexture(r, '/watch/saturn/bands.webp', o), loadTexture(r, '/watch/saturn/tau.webp', { ...o, gray: true }), loadTexture(r, '/watch/saturn/rings.webp', o)])
     if (s.dead) return
     this.noise = s.own(noiseTexture(512)); s.own(south, tint, band, tau, ring)
-    const cam = Object.fromEntries(['uP', 'uR', 'uU', 'uF', 'uSun'].map((k) => [k, { value: V([0, 0, 0]) }])), u = this.u = { ...cam, uTan: { value: new THREE.Vector2() }, uJit: { value: s.jitter }, uSeed: { value: 0 }, uPx: { value: 0.001 }, uLit: { value: 1 }, uSunR: { value: 0.0005 }, uGlow: { value: 1 }, uTime: { value: 0 }, uCount: { value: 0 }, uRes: { value: new THREE.Vector2() }, uSouth: { value: south }, uTint: { value: tint }, uNoise: { value: this.noise }, uBand: { value: band }, uTau: { value: tau }, uRing: { value: ring } }
+    const cam = Object.fromEntries(['uP', 'uR', 'uU', 'uF', 'uSun'].map((k) => [k, { value: V([0, 0, 0]) }])), u = this.u = { ...cam, uTan: { value: new THREE.Vector2() }, uJit: { value: s.jitter }, uSeed: { value: 0 }, uPx: { value: 0.001 }, uLit: { value: 1 }, uSunR: { value: 0.0005 }, uGlow: { value: 1 }, uTime: { value: 0 }, uCount: { value: 0 }, uRes: { value: new THREE.Vector2() }, uSouth: { value: south }, uTint: { value: tint }, uNoise: { value: this.noise }, uBand: { value: band }, uTau: { value: tau }, uRing: { value: ring }, uHgt: { value: this._relief(r, south, tint) } }
     this.mat = s.own(quadMaterial(ENCELADUS, u))
     const J = jets(), g = s.own(new THREE.InstancedBufferGeometry()), n = 9, pos = [], idx = []
     for (let i = 0; i <= n; i++) { const y = (i / n) ** 1.6; pos.push(-1, y, 0, 1, y, 0); if (i < n) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2) }
@@ -45,6 +45,12 @@ export default class EnceladusScene {
     this.stars = s.own(makeStars({ uniforms: { uP: u.uP }, decl: 'uniform vec3 uP;', seen: 'float b=dot(uP,d), c=dot(uP,uP)-1.004; vec3 q=vec3(-3.9497,0.,0.), e=normalize(d*vec3(1.,1.,1.1086)); float k=dot(q,e); return (b<0.&&b*b>c)||(k<0.&&dot(q,q)-k*k<1.)?0.:1.;' }))
     this.view(this.which); this._state(0); s.tri.material = this.mat; await Promise.all([r.compileAsync(s.qScene, s.qCam), r.compileAsync(this.jetScene, s.qCam)]).catch(() => {}); if (s.dead) return
     onStep?.(); this.ready = true; s.start((dt, t) => this.frame(dt, t))
+  }
+  /** The height of the ground, drawn once: later each step along a ray needs one look instead of three. */
+  _relief(r, south, tint) {
+    const N = Math.min(3072, r.capabilities.maxTextureSize), t = this.stage.own(new THREE.WebGLRenderTarget(N, N, { type: THREE.HalfFloatType, format: THREE.RedFormat, depthBuffer: false, magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true }))
+    const m = quadMaterial(RELIEF, { uSouth: { value: south }, uTint: { value: tint }, uNoise: { value: this.noise } }); this.stage.pass(m, t); r.setRenderTarget(null); m.dispose()
+    return t.texture
   }
   view(id) {
     this.which = id; this.clock.setEpoch('now'); this.next = null

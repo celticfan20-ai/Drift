@@ -25,8 +25,8 @@ export default function MusicHost() {
       const st = getMusicState()
       if (shown || st.playing || st.pref !== null || watching()) return
       shown = true
-      setHint(true)
-      hintTimer = setTimeout(() => setHint(false), 7000)
+      // a moment later, not under the finger: it would take the tap meant for the button below it
+      hintTimer = setTimeout(() => { if (watching() || getMusicState().pref !== null) return; setHint(true); hintTimer = setTimeout(() => setHint(false), 7000) }, 700)
     }
     // browsers need a real tap: a remembered "on" starts (with the 6 s fade-in) on the first one
     const up = () => { if (watching()) return; const st = getMusicState(); if (st.pref === 'on' && !st.playing) startMusic(true) }

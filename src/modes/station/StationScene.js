@@ -213,8 +213,8 @@ export class StationScene {
   // ---- lightning (lightning.js): a storm lights a cloud from inside ----
   spawnFlash(az = this.view.yaw, el = -4, hold = false) { this.bolt.strike(performance.now() / 1000, { az, el, km: 20 }, hold) }
   _lightning(now, dt) {
-    const h = this.fov / 2, w = this.bolt.update(now / 1000, dt, { night: this.U.uNight.value, real: getMotion() === 'real', look: { az: this.view.yaw, alt: this.view.pitch }, half: { x: Math.atan(this.U.uTan.value.x) / D2R, y: h }, calm: this.dimAmt })
-    this.U.uFlash.value.set(...this.bolt.dir, w)
+    const h = this.fov / 2, w = this.bolt.update(now / 1000, dt, { night: this.U.uNight.value, real: getMotion() === 'real', look: { az: this.view.yaw, alt: this.view.pitch }, half: { x: Math.atan(this.U.uTan.value.x) / D2R, y: h }, calm: this.dimAmt, steady: true })
+    this.U.uFlash.value.set(...this.bolt.dir, w * (1 + 0.4 * this.U.uNight.value)) // stands out against the brightened night
     this._flashing = w > 0
   }
 

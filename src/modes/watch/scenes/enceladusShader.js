@@ -1,14 +1,24 @@
 // The south of Enceladus with its jets, Saturn and the Sun behind. Enceladus' own frame, unit = its radius (252.1 km); up over the south pole is -z.
+// The ground's height, drawn once into a texture. Cassini's map gives where the ridges and cracks run; its brightness is not height, so how tall each stretch is
+// is ours: some tracts are rough, some almost smooth, wide swells and a few big broken scarps lie across them.
+export const RELIEF = `precision highp float; in vec2 vUv; out vec4 o; uniform sampler2D uSouth,uTint,uNoise;
+const float E=.649408; float g(vec2 k,float l){ return textureLod(uSouth,k,l).r; }
+vec4 n(vec2 s,float f,float a){ float c=cos(a), e=sin(a); return textureLod(uNoise,mat2(c,e,-e,c)*s*f+a,0.); }
+float ridged(vec2 s,float f,float a){ vec4 q=n(s,f,a); return 1.-abs(q.g*2.-1.); }
+void main(){ vec2 s=(vUv*2.-1.)*E; vec4 w=n(s,3.1,.7); vec2 k=vUv+(w.rg-.5)*.0016; float g0=g(k,0.), g2=g(k,2.), g4=g(k,3.6), g6=g(k,5.2);
+  float r1=smoothstep(.34,.72,n(s,1.9,2.3).a), r2=smoothstep(.30,.75,n(s,2.7,4.1).g), r3=smoothstep(.36,.70,n(s,4.3,5.2).a);
+  float h=(g0-g2)*.0013*mix(.10,1.3,r1*r3)+(g2-g4)*.0044*mix(.06,1.25,r2)*mix(.45,1.,r3)+(g4-g6)*.0070*mix(.35,1.3,r1);
+  float sc=pow(ridged(s,2.3,1.1),9.)*smoothstep(.42,.70,n(s,3.7,3.3).a)+.55*pow(ridged(s,5.1,2.7),8.)*smoothstep(.45,.72,n(s,6.1,.4).g); h+=sc*.0017;
+  h+=(n(s,.9,.3).a-.5)*.0026+(n(s,2.6,1.9).g-.5)*.0010+(n(s,9.,3.6).b-.5)*.00016*r2;
+  vec4 t=textureLod(uTint,k,1.); h-=smoothstep(.02,.16,t.g-t.r)*.0013; o=vec4(clamp(h,-.0031,.0031),0.,0.,1.); }`
 export const ENCELADUS = `precision highp float; precision highp sampler2D; in vec2 vUv; out vec4 o;
-uniform vec3 uP,uR,uU,uF,uSun; uniform vec2 uTan,uJit; uniform float uSeed,uPx,uLit,uSunR,uGlow; uniform sampler2D uSouth,uTint,uNoise,uBand,uTau,uRing;
-const float PI=3.14159265, E=.649408, SR=239.064, SD=944.24, PO=.90204, HM=.0022;
+uniform vec3 uP,uR,uU,uF,uSun; uniform vec2 uTan,uJit; uniform float uSeed,uPx,uLit,uSunR,uGlow; uniform sampler2D uSouth,uTint,uNoise,uBand,uTau,uRing,uHgt;
+const float PI=3.14159265, E=.649408, SR=239.064, SD=944.24, PO=.90204, HM=.0032;
 float ign(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }
 vec2 st(vec3 n){ return n.xy/(1.-n.z); }
 float ridge(float x){ return 1.-abs(x*2.-1.); }
-float hgt(vec2 s,float w){ vec2 k=s/E*.5+.5; float l=log2(max(1.,w*2100.)); float g=textureLod(uSouth,k,max(l,1.)).r-.5, G=textureLod(uSouth,k,5.).r-.5; vec4 t=textureLod(uTint,k,1.); float cut=smoothstep(.02,.16,t.g-t.r);
-  float h=g*.0022+G*.0016-cut*.0014; vec2 q=mat2(.83,.56,-.56,.83)*s; float a=textureLod(uNoise,q*7.+.3,max(0.,log2(w*7.*512.))).r, b=textureLod(uNoise,mat2(.4,.917,-.917,.4)*s*23.,max(0.,log2(w*23.*512.))).g; h+=(a-.5)*.0010+(b-.5)*.00022; return h; }
-// the same ground without its smallest bumps: cheap enough to walk along a ray
-float low(vec2 s,float w){ vec2 k=s/E*.5+.5; float g=textureLod(uSouth,k,max(log2(max(1.,w*2100.)),1.5)).r-.5, G=textureLod(uSouth,k,5.).r-.5; float a=textureLod(uNoise,mat2(.83,.56,-.56,.83)*s*7.+.3,max(0.,log2(w*7.*512.))).r; return g*.0022+G*.0016+(a-.5)*.0010; }
+// the height of the ice, worked out once at the start (RELIEF below) and read back here
+float low(vec2 s,float w){ return textureLod(uHgt,s/E*.5+.5,max(0.,log2(max(1.,w*1300.)))).r; }
 float fineH(vec2 s,float w){ float h=0., T=70., A=.00020; mat2 m=mat2(.79,.613,-.613,.79); for(int i=0;i<4;i++){ s=m*s; float f=1.-smoothstep(.08,.5,w*T*8.); if(f<=0.) break; vec4 n=textureLod(uNoise,s*T+float(i)*.37,max(0.,log2(w*T*512.))); h+=(n.r*.5+n.b*.9-.7)*A*f; T*=3.1; A*=.36; } return h; }
 vec2 ball(vec3 p,vec3 d,float R){ float b=dot(p,d), c=dot(p,p)-R*R, D=b*b-c; if(D<0.) return vec2(-1.); D=sqrt(D); return vec2(-b-D,-b+D); }
 float tauAt(float r){ if(r<74500.||r>140700.) return 0.; return -2.*log(max(.004,1.-textureLod(uTau,vec2((r-74000.)/67000.,.5),2.).r)); }
@@ -24,7 +34,7 @@ void main(){
   vec2 a=ball(uP,d,1.+HM), b=ball(uP,d,1.-HM); float t=-1.;
   if(a.x>0.){ float t0=a.x, t1=b.x>0.?b.x:a.y, pt=t0; const int N=26; for(int i=0;i<N;i++){ float x=mix(t0,t1,(float(i)+j)/float(N)); vec3 p=uP+d*x; float l=length(p); if(l-1.<low(st(p/l),x*uPx)){ float lo=pt, hi=x; for(int k=0;k<5;k++){ float m=(lo+hi)*.5; vec3 p2=uP+d*m; float l2=length(p2); if(l2-1.<low(st(p2/l2),m*uPx)) hi=m; else lo=m; } t=hi; break; } pt=x; } if(t<0.&&b.x>0.) t=t1; }
   if(t>0.){ dist=t; vec3 p=uP+d*t, n=normalize(p); float w=t*uPx; vec2 s=st(n); vec3 ea=normalize(vec3(-n.y,n.x,1e-6)), no=cross(n,ea);
-    float e=max(w*1.2,.00035); float h0=hgt(s,w)+fineH(s,w); vec2 sa=st(normalize(p+ea*e)), sb=st(normalize(p+no*e)); float ga=(hgt(sa,w)+fineH(sa,w)-h0)/e, gb=(hgt(sb,w)+fineH(sb,w)-h0)/e; vec3 nb=normalize(n-ea*ga-no*gb);
+    float e=max(w*1.2,.00035); float h0=low(s,w)+fineH(s,w); vec2 sa=st(normalize(p+ea*e)), sb=st(normalize(p+no*e)); float ga=(low(sa,w)+fineH(sa,w)-h0)/e, gb=(low(sb,w)+fineH(sb,w)-h0)/e; vec3 nb=normalize(n-ea*ga-no*gb);
     vec2 k=s/E*.5+.5; vec3 tn=textureLod(uTint,k,max(0.,log2(w*520.))).rgb; float g=textureLod(uSouth,k,max(0.,log2(w*2100.))).r; float cut=smoothstep(.02,.18,tn.g-tn.r); vec3 al=mix(vec3(.93,.955,.98),vec3(.70,.88,.95),cut)*(.80+.42*g);
     float el=dot(n,uSun), lit=max(0.,dot(nb,uSun)); float sh=smoothstep(-.012,.022,el+h0*4.); if(lit>0.&&sh>0.){ float x=.0012; for(int i=0;i<6;i++){ vec3 ps=p+uSun*x*(.7+.6*j); float l=length(ps); sh*=smoothstep(-.00022,.00012,l-1.-low(st(ps/l),.0006)); x*=1.75; } }
     float cg=max(0.,dot(d,uSun)); col=al*(lit*sh*1.5+.10*pow(cg,10.)*smoothstep(-.02,.1,el)*sh)*uLit; // ice sends a little extra light forward

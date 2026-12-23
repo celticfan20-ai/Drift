@@ -6,9 +6,9 @@ const REAL_GAP = 4 // Motion: Real waits this many times longer
 export const DAY_STRENGTH = 0.55
 
 /** Where the next flash goes: nearly always inside the present view, low among the clouds. look: { az, alt }, half: half the view's width and height, degrees. */
-export function pickStrike(look, half, rnd = Math.random) {
-  const seen = rnd() < 0.88
-  const az = seen ? look.az + (rnd() - 0.5) * 1.5 * half.x : look.az + (rnd() < 0.5 ? -1 : 1) * (half.x + 10 + rnd() * 60)
+export function pickStrike(look, half, rnd = Math.random, sure = false) {
+  const seen = sure || rnd() < 0.88
+  const az = seen ? look.az + (rnd() - 0.5) * (sure ? 1.2 : 1.5) * half.x : look.az + (rnd() < 0.5 ? -1 : 1) * (half.x + 10 + rnd() * 60)
   const lo = Math.max(-15, look.alt - half.y * 0.62), hi = Math.min(4, look.alt + half.y * 0.6)
   const el = hi > lo ? lo + rnd() * (hi - lo) : Math.min(4, Math.max(-15, look.alt))
   return { az, el, km: 3 + rnd() * 9 /* invented; near enough that the thunder belongs to its flash */ }
@@ -18,10 +18,12 @@ export const nextGap = (night, real, rnd = Math.random) => { const [a, b] = nigh
 export class Lightning {
   constructor({ onStrike, gentle = false } = {}) { this.onStrike = onStrike; this.gentle = gentle; this.next = null; this.w = 0; this.dir = [0, 0, 1] }
 
-  /** Call once a frame; t in seconds. Returns the strength to draw, 0 when dark. */
-  update(t, dt, { night, real, look, half, calm = 0 }) {
+  /** Call once a frame; t in seconds. steady: at night always 10 to 20 s apart and always in view, also with Motion: Real. Returns the strength to draw, 0 when dark. */
+  update(t, dt, { night, real, look, half, calm = 0, steady = false }) {
     if (this.next === null) this.next = t + 4 + Math.random() * 3
-    if (t > this.next) { this.next = t + nextGap(night > 0.5, real) * (1 + calm * 2); if (calm < 0.7) this.strike(t, pickStrike(look, half)) }
+    const sure = steady && night > 0.5
+    if (sure && this.next > t + NIGHT_GAP[1] && calm < 0.05) this.next = t + nextGap(true, false) // dusk just fell: do not sit out the long daytime wait
+    if (t > this.next) { this.next = t + nextGap(night > 0.5, real && !sure) * (1 + calm * 2); if (calm < 0.7) this.strike(t, pickStrike(look, half, Math.random, sure)) }
     let want = 0
     if (this.on) {
       if (this.hold) want = 1

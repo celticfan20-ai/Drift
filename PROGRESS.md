@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-23 — Jupiter events you can see, lightning, Enceladus ice (v0.17.0)
+- Home's Jupiter rows have "Take me there": the view opens 45 seconds before first touch. A shadow is seen coming over the sunrise line; an eclipse through a zoomed-in camera, with Jupiter's soft shadow crossing the moon's real map (`moonshadows.js` now uses Jupiter's flattened shape and counts the partial parts). Grazes nobody could see are not listed.
+- Lightning on the night side comes every 10 to 20 s, always in the present view, in Jupiter up close and Jupiter Station (there also with Motion: Real). In Jupiter up close it is drawn larger than life and labelled so.
+- Enceladus: the ground's height is worked out once into a texture, with rough and smooth tracts and a few big scarps instead of even ridges. About 40% less work per frame in a software renderer.
+- Fixed: the "Tap for music" hint appeared under the finger on the first touch and took that tap.
+- Not checked: a real iPhone.
+
 ## 2026-12-23 — Watch, stage 5: Happening now (v0.16.0)
 - Home lists what is worth watching in the next day, in your local time: moon shadows on Jupiter, moons in eclipse, the space station's next sunrise, the next sunsets at Jezero and Gale, Earth's phase from the Moon (`src/home/Happening.jsx`, `lib/astro/happening.js`).
 - Every row is computed on the phone and tested against the positions it comes from. When nothing qualifies, the row is left out. A station time from an old track says "estimate".

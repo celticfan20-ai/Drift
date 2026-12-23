@@ -37,14 +37,14 @@ export const WATCH = [
   },
   {
     id: 'jupiter', name: 'Jupiter up close', world: 'Jupiter', card: 'Low over the storms, then round to the aurora on the night side.', rate: 10, clocked: true,
-    views: [{ id: 'day', label: 'Storms' }, { id: 'night', label: 'Aurora' }, { id: 'shadow', label: 'Moon shadow' }],
+    views: [{ id: 'day', label: 'Storms' }, { id: 'night', label: 'Aurora' }, { id: 'shadow', label: 'Shadow' }, { id: 'eclipse', label: 'Eclipse' }],
     load: () => import('./scenes/jupiter.js'),
-    credit: 'Clouds: Cassini map PIA07782, NASA/JPL/Space Science Institute, with added detail.',
+    credit: 'Clouds: Cassini map PIA07782, NASA/JPL/Space Science Institute, with added detail. Moons: NASA/JPL/USGS.',
     about: [
-      ['Computed', 'Where the Sun stands, how Jupiter is turned, where its four big moons are, and the shadows they drop on the clouds. If there is no shadow now, “Moon shadow” takes you to the next real one and says when it is.'],
+      ['Computed', 'Where the Sun stands, how Jupiter is turned, where its four big moons are, and the shadows they drop on the clouds. “Shadow” and “Eclipse” open the present or next real one, 45 seconds before it starts, and say when that is. In “Eclipse” a zoomed-in camera shows a moon sliding into Jupiter’s shadow.'],
       ['Approximate', 'Where the Great Red Spot is today, from its measured drift. It can be off by several degrees.'],
       ['Real, not live', 'The bands, storms and colours are Cassini’s map from December 2000. Colours are a little stronger than the eye would see. The other clouds have moved since.'],
-      ['Artistic', 'Swirls finer than about 125 km are grown from the map by following its flow, in the style of Juno’s close-ups. The orbit is made up. The aurora sits on its real ovals but its shape and flicker are invented, and it is brightened a lot. Lightning is invented too, placed mostly toward the poles, where Juno found it.'],
+      ['Artistic', 'Swirls finer than about 125 km are grown from the map by following its flow, in the style of Juno’s close-ups. The orbit is made up. The aurora sits on its real ovals but its shape and flicker are invented, and it is brightened a lot. Lightning is invented too: Juno really saw plenty on the night side, mostly toward the poles, but here it is bigger, brighter and always where you are looking. A moon in Jupiter’s shadow is brightened so it does not vanish.'],
     ],
   },
   {

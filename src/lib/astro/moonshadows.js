@@ -1,27 +1,49 @@
-// Real shadows of Jupiter's four big moons on its clouds: which are there now, and when the next one comes.
-import { MOONS, moonPositionsEqj, sunEarthDirs, shadowPoint } from './jovian.js'
-/** Shadows on the cloud tops at a moment: [{ moon, name, point }], point a J2000 unit-sphere position. */
-export function shadowsNow(date) {
-  const { sun } = sunEarthDirs(date), pos = moonPositionsEqj(date)
-  return MOONS.map((m, i) => ({ moon: m.id, name: m.name, point: shadowPoint(pos[i], sun) })).filter((s) => s.point)
+// Real shadows of Jupiter's four big moons on its clouds, and those moons going dark in Jupiter's own shadow: what is there now, and when the next one comes.
+// Jupiter is taken as it is, flattened at the poles. An event runs from first touch to last touch, so it includes the partial parts.
+import { MOONS, moonPositionsEqj, sunEarthDirs, JUP_R_KM } from './jovian.js'
+import { bodyMatrix } from './bodyframe.js'
+const RE = 71492, PO = 0.93513, K = JUP_R_KM / RE // positions come in mean radii; here in equatorial radii
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+let pole = null // its pole moves by a hundredth of a degree in years
+/** How each moon stands to the line of the Sun: miss = how far the line through moon and Sun passes from Jupiter's centre (1 = its edge), front = the moon is on the Sun's side. */
+function lineUp(date) {
+  pole ||= bodyMatrix('Jupiter', date)[2]
+  const { sun } = sunEarthDirs(date), flat = (v) => { const h = dot(v, pole) * (1 / PO - 1); return v.map((x, i) => x + pole[i] * h) }, b = flat(sun), bb = dot(b, b)
+  return moonPositionsEqj(date).map((p, i) => {
+    const m = p.map((x) => x * K), a = flat(m), t = dot(a, b) / bb, c = a.map((x, k) => x - b[k] * t), miss = Math.hypot(...c), r = MOONS[i].radiusKm / RE
+    const s = t - Math.sqrt(Math.max(0, 1 - miss * miss) / bb)
+    return { moon: MOONS[i].id, name: MOONS[i].name, m, miss, r, front: t > 0, point: m.map((x, k) => (x - sun[k] * s) / K) }
+  })
 }
-/** Moons inside Jupiter's own shadow at a moment. */
-export function eclipsedNow(date) {
-  const { sun } = sunEarthDirs(date)
-  return moonPositionsEqj(date).map((m, i) => ({ m, moon: MOONS[i].id, name: MOONS[i].name })).filter(({ m }) => { const al = m[0] * sun[0] + m[1] * sun[1] + m[2] * sun[2]; return al < 0 && m[0] ** 2 + m[1] ** 2 + m[2] ** 2 - al * al < 1 })
-}
-function next(list, date, hours) {
-  const t0 = date.getTime(), step = 600000, on = (t, id) => list(new Date(t)).some((s) => s.moon === id)
-  const edge = (a, b, id, want) => { for (let i = 0; i < 6; i++) { const m = (a + b) / 2; if (on(m, id) === want) b = m; else a = m } return new Date(b) }
+/** Shadows on the cloud tops at a moment: [{ moon, name, miss, point }], point a J2000 position in Jupiter mean radii (the middle of the shadow, or the edge it is touching). */
+export const shadowsNow = (date) => lineUp(date).filter((x) => x.front && x.miss < 1 + x.r)
+/** Moons at least partly inside Jupiter's own shadow at a moment. full: all of it. */
+export const eclipsedNow = (date) => lineUp(date).filter((x) => !x.front && x.miss < 1 + x.r).map((x) => ({ ...x, full: x.miss < 1 - x.r }))
+const LIST = { shadow: shadowsNow, eclipse: eclipsedNow }
+
+/**
+ * The event under way or the next one within `hours`: { kind, moon, name, start, end, active }, to a few seconds.
+ * Grazes that nobody could see (a shadow slipping past the very edge, a moon losing less than half its face) are passed over.
+ */
+export function nextMoonEvent(kind, date, { hours = 72, moon = null } = {}) {
+  const list = LIST[kind], t0 = date.getTime(), step = 600000, far = 12 * 3600000, at = (t, id) => list(new Date(t)).find((s) => s.moon === id)
+  const edge = (a, b, id, want) => { for (let i = 0; i < 9; i++) { const m = (a + b) / 2; if (!!at(m, id) === want) b = m; else a = m } return b }
+  const weak = new Map()
   for (let t = t0; t < t0 + hours * 3600000; t += step) {
-    const s = list(new Date(t))[0]; if (!s) continue
-    const active = t === t0, far = 12 * 3600000; let e = t, b = t; while (on(e, s.moon) && e < t + far) e += step
-    if (active) while (on(b, s.moon) && b > t - far) b -= step; else b = t - step
-    return { moon: s.moon, name: s.name, active, start: edge(b, b + step, s.moon, true), end: edge(e - step, e, s.moon, false) }
+    for (const s of list(new Date(t))) {
+      const id = s.moon; if ((moon && id !== moon) || weak.get(id) > t) continue
+      const active = t === t0; let e = t, b = t, best = s.miss
+      for (let x; e < t + far && (x = at(e, id)); e += step) best = Math.min(best, x.miss)
+      if (active) for (let x; b > t - far && (x = at(b, id)); b -= step) best = Math.min(best, x.miss); else b = t - step
+      if (best > (kind === 'shadow' ? 0.96 : 1)) { weak.set(id, e); continue }
+      return { kind, moon: id, name: s.name, active, start: new Date(edge(b, b + step, id, true)), end: new Date(edge(e - step, e, id, false)) }
+    }
   }
   return null
 }
-/** The shadow crossing under way or the next one within `hours`: { moon, name, start, end, active }, to under a minute. */
-export const nextShadow = (date, hours = 72) => next(shadowsNow, date, hours)
-/** The same for a moon going dark in Jupiter's shadow. */
-export const nextEclipse = (date, hours = 72) => next(eclipsedNow, date, hours)
+export const nextShadow = (date, hours = 72) => nextMoonEvent('shadow', date, { hours })
+export const nextEclipse = (date, hours = 72) => nextMoonEvent('eclipse', date, { hours })
+
+/** The view opens this long before the event begins (ms). */
+export const LEAD = 45000
+export const eventPath = (e) => `/watch/jupiter?view=${e.kind}&moon=${e.moon}&t=${new Date(e.start.getTime() - LEAD).toISOString()}`

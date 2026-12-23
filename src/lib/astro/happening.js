@@ -1,6 +1,6 @@
 // What is worth watching today, worked out from real positions. Every entry comes from a calculation for the moment given; when nothing qualifies it is left out.
 import { sunEvents } from './site.js'
-import { nextShadow, nextEclipse } from './moonshadows.js'
+import { nextShadow, nextEclipse, eventPath } from './moonshadows.js'
 import { moonSky } from './moonframe.js'
 import { nextStationSun } from './iss.js'
 
@@ -18,9 +18,9 @@ export function earthPhase(date) {
 export function happening(date, { track = null, estimate = false, hours = 24 } = {}) {
   const out = [], ms = date.getTime()
   const sh = nextShadow(date, hours)
-  if (sh) out.push({ id: 'shadow', kind: 'Jupiter', title: `${sh.name}’s shadow on Jupiter`, note: 'A moon’s shadow crosses the clouds', start: sh.start, end: sh.end, active: sh.active, path: '/watch/jupiter?view=shadow' })
+  if (sh) out.push({ id: 'shadow', kind: 'Jupiter', title: `${sh.name}’s shadow on Jupiter`, note: 'A moon’s shadow crosses the clouds', start: sh.start, end: sh.end, active: sh.active, path: eventPath(sh), action: 'Take me there' })
   const ec = nextEclipse(date, hours)
-  if (ec) out.push({ id: 'eclipse', kind: 'Jupiter', title: `${ec.name} in eclipse`, note: `${ec.name} passes through Jupiter’s shadow`, start: ec.start, end: ec.end, active: ec.active, path: '/watch/jupiter' })
+  if (ec) out.push({ id: 'eclipse', kind: 'Jupiter', title: `${ec.name} in eclipse`, note: `${ec.name} passes through Jupiter’s shadow`, start: ec.start, end: ec.end, active: ec.active, path: eventPath(ec), action: 'Take me there' })
   if (track) {
     const r = nextStationSun(track, date)
     if (r) out.push({ id: 'iss', kind: 'Space station', title: 'Sunrise from the space station', note: estimate ? 'Estimated from an older NASA track' : 'From NASA’s published track', start: r, estimate, active: false, path: '/watch/iss' })

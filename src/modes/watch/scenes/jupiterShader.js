@@ -1,6 +1,6 @@
 // Jupiter from close orbit: Cassini's map with grown detail, lit by the real Sun, with the moons and their shadows where they are. Body frame, unit = equatorial radius (71,492 km).
 export const JUPITER = `precision highp float; precision highp sampler2D; in vec2 vUv; out vec4 o;
-uniform vec3 uP,uR,uU,uF,uSun,uMagN,uMagS; uniform vec2 uTan,uJit; uniform float uSeed,uPx,uShift,uTime,uAur,uSunR; uniform vec4 uWin,uMoon[4],uBolt[5]; uniform vec3 uMoonC[4]; uniform sampler2D uCol,uBase,uReady,uNoise;
+uniform vec3 uP,uR,uU,uF,uSun,uMagN,uMagS; uniform vec2 uTan,uJit; uniform float uSeed,uPx,uShift,uTime,uAur,uSunR; uniform vec4 uWin,uMoon[4],uBolt[5]; uniform float uBoltR[5]; uniform vec3 uMoonC[4]; uniform int uBig; uniform sampler2D uMoonT; uniform vec3 uBigX; uniform sampler2D uCol,uBase,uReady,uNoise;
 const float PI=3.14159265, PO=.93513;
 float ign(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }
 float shell(vec3 p,vec3 d,float s,out float t1){ vec3 k=vec3(1.,1.,1./PO)/s, a=p*k, b=d*k; float A=dot(b,b), B=dot(a,b), C=dot(a,a)-1., D=B*B-A*C; if(D<0.){ t1=-1.; return -1.; } D=sqrt(D); t1=(-B+D)/A; return (-B-D)/A; }
@@ -12,7 +12,9 @@ void main(){
   vec2 q=vUv*2.-1.+uJit; vec3 d=normalize(uF+uR*q.x*uTan.x+uU*q.y*uTan.y); float n=ign(gl_FragCoord.xy+uSeed*5.588238); float tx, t=shell(uP,d,1.,tx); vec3 col=vec3(0.); float dist=0.;
   if(t<=0.){ // sky: the moons, then the Sun
     float sd=length(d-uSun); if(dot(d,uSun)>0.) col+=vec3(1.,.97,.93)*(smoothstep(uSunR+uPx*.8,uSunR-uPx*.4,sd)*500.+.8*exp(-sd*80.)+.05*exp(-sd*13.));
-    for(int i=0;i<4;i++){ vec3 m=uMoon[i].xyz-uP; float D=length(m); m/=D; float a=uMoon[i].w/D, c=dot(d,m); if(c<.9) continue; vec3 k=(d-m*c)/a; float l=length(k), aa=uPx/a; if(l<1.+aa){ float w=smoothstep(1.+aa*.7,1.-aa*.7,l); vec3 nn=k-m*sqrt(max(0.,1.-min(1.,l*l))); float nl=max(0.,dot(nn,uSun)); vec4 z=texture(uNoise,nn.xy*.23+nn.z*.31+float(i)*.17); col=mix(col,uMoonC[i]*(.75+.5*z.a)*(pow(nl,.8)*.85+.0015),w); } }
+    for(int i=0;i<4;i++){ vec3 m=uMoon[i].xyz-uP; float D=length(m); m/=D; float a=uMoon[i].w/D, c=dot(d,m); if(c<.9) continue; vec3 k=(d-m*c)/a; float l=length(k), aa=uPx/a; if(l<1.+aa){ float w=smoothstep(1.+aa*.7,1.-aa*.7,l); vec3 nn=k-m*sqrt(max(0.,1.-min(1.,l*l))); float nl=max(0.,dot(nn,uSun)); vec3 al; if(i==uBig){ vec3 bz=vec3(0.,0.,1.), by=normalize(cross(bz,uBigX)); float mz=clamp(dot(nn,bz),-1.,1.); vec2 tk=vec2(atan(dot(nn,by),dot(nn,uBigX))/(2.*PI)+.5,.5-asin(mz)/PI); al=textureLod(uMoonT,tk,max(0.,log2(aa*326./max(.25,-dot(nn,d))))).rgb; } else { vec4 z=texture(uNoise,nn.xy*.23+nn.z*.31+float(i)*.17); al=uMoonC[i]*(.75+.5*z.a); }
+      vec3 q3=uMoon[i].xyz+nn*uMoon[i].w, sk=vec3(1.,1.,1./PO), e=uSun*sk; float el=length(e); e/=el; vec3 a3=q3*sk; float b3=dot(a3,e); vec3 su=vec3(1.); if(b3<0.){ float g=(length(a3-e*b3)-1.)/(uSunR*-b3/el); float f=smoothstep(-1.,1.,g); su=mix(vec3(1.,.55,.32)*f,vec3(f),f)+vec3(.030,.026,.024); } // Jupiter's shadow, soft as the Sun is wide
+      col=mix(col,al*su*(pow(nl,.8)*.85+.0015),w); } }
   } else {
     vec3 p=uP+d*t; dist=t; vec3 u=normalize(p*vec3(1.,1.,1./PO)), nn=normalize(u*vec3(1.,1.,1./PO)); float la=asin(clamp(u.z,-1.,1.)), lo=atan(u.y,u.x); float mu=max(.03,dot(nn,-d)), w=t*uPx, cl=max(.02,cos(la)); vec2 k=vec2((lo-uShift)/(2.*PI)+.5,.5-la/PI);
     // the picture's footprint on the map, east and north
@@ -26,7 +28,7 @@ void main(){
     float ld=pow(max(mu*max(m0,.02),.001),-.10); col=c*lit*day*warm*ld*sh*1.05;
     float hz=1.-exp(-.030/mu); float fw=pow(max(0.,dot(d,uSun)),6.); col=mix(col,vec3(.66,.72,.80)*(.75+2.*fw)*max(0.,m0+.05)*day*sh*warm,hz*.8);
     // lightning: a flash deep down, seen as a glow through the cloud above it
-    for(int i=0;i<5;i++) if(uBolt[i].w>0.){ float s=length(u-uBolt[i].xyz)/.0105; vec3 g=vec3(.62,.78,1.)*(exp(-s*s*1.6)*.85+exp(-s*1.7)*.16)*uBolt[i].w*(.35+1.5*pow(lum,1.6)+.5*nz.r); col+=g*(1.-day); }
+    for(int i=0;i<5;i++) if(uBolt[i].w>0.){ float s=length(u-uBolt[i].xyz)/uBoltR[i]; if(s>9.) continue; float bd=.12+1.5*pow(lum,1.7)+1.3*nz.r*nz.r*nz.r+.5*(ny.g-.5); vec3 g=(vec3(.86,.93,1.)*exp(-s*s*1.3)*.42+vec3(.50,.68,1.)*(exp(-s*1.25)*.30+exp(-s*.5)*.030))*max(.08,bd)*uBolt[i].w; col+=g*(1.-day); }
     col+=c*vec3(.55,.62,.8)*.0045; if(uAur>0.){ vec3 mg=u.z>0.?uMagN:uMagS; float x=(acos(clamp(dot(u,mg),-1.,1.))-(u.z>0.?.235:.175))/.055; col+=c*vec3(.62,.36,1.)*exp(-x*x)*.045*(1.-day); } // light from the moons and stars, brightened
   }
   // thin haze over the edge, and the aurora standing on it

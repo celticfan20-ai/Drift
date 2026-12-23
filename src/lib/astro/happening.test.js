@@ -7,6 +7,7 @@ import { Track, unpackTrack, stationAt } from './iss.js'
 
 const track = new Track(unpackTrack(JSON.parse(readFileSync('public/data/iss-track.json', 'utf8')))), H = 3600000
 describe('Happening now', () => {
+  it('every Jupiter row takes you to that very event', () => { let n = 0; for (let i = 0; i < 6; i++) for (const e of happening(new Date(Date.UTC(2026, 11, 23 + i)))) if (e.kind === 'Jupiter') { n++; expect(e.action).toBe('Take me there'); expect(e.path).toContain(`view=${e.id}&moon=${e.title.split(/[’ ]/)[0].toLowerCase()}&t=`) } expect(n).toBeGreaterThan(5) })
   const days = Array.from({ length: 8 }, (_, i) => new Date(Date.UTC(2026, 11, 23 + i * 5, i * 3)))
   it('only lists things that really happen when it says', () => {
     for (const d of days) for (const e of happening(d)) {
