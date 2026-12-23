@@ -176,10 +176,12 @@ export function formatReading(r, o = {}) {
   }
   return { display: r.display, unit: r.unit }
 }
+/** What follows the unit: which way a wind blows (" westward"), or how a pressure compares (", 91 times Earth's"). */
+export const suffixText = (r) => (!r.suffix ? '' : r.id === 'wind' ? ` ${r.suffix}` : `, ${r.suffix}`)
 /** "12 °F", "235 mph", "−", for a reading. */
 export function readingText(r, o) {
   const { display, unit } = formatReading(r, o)
-  return `${display ?? ''}${unit ? (unit === '°' ? '' : ' ') + unit : ''}`
+  return `${display ?? ''}${unit ? (unit === '°' ? '' : ' ') + unit : ''}${suffixText(r)}`
 }
 
 // ---------- prose ----------

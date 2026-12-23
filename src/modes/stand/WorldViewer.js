@@ -32,9 +32,10 @@ export class WorldViewer extends SkyViewer {
       if (this.disposed) { t.dispose(); return }
       t.colorSpace = THREE.NoColorSpace; t.flipY = false; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.wrapS = THREE.RepeatWrapping
       this.discTex = t; b.uDiscTex.value = t
-    })
+    }, undefined, () => { this.discFailed = true })
   }
   get L() { return LOOK[this.world] }
+  get loaded() { return super.loaded && (!this.L.tex || !!this.discTex || !!this.discFailed) }
 
   _bgFrag() { return bgFrag }
   _makeGround(share) {

@@ -1,3 +1,4 @@
+import { readingText } from '../units.js'
 import { describe, it, expect } from 'vitest'
 import { conditions, conditionsStrip, TAGS } from './index.js'
 import { marsLs } from '../astro/mars.js'
@@ -166,5 +167,20 @@ describe('Mars sky link', () => {
   })
   it('dust devils are unlikely at night and likelier at midday', () => {
     expect(marsSkyClimate(jez, D('2026-12-17T02:00:00Z')).devil).toBeLessThan(0.1) // ~23 h LMST
+  })
+})
+
+describe('winds say which way, never a minus', () => {
+  it('every world and latitude', () => {
+    for (const w of ['jupiter', 'saturn', 'uranus', 'neptune', 'venus', 'titan', 'mars']) for (let lat = -80; lat <= 80; lat += 10) {
+      const r = conditions(w, { lat, lon: 0, altKm: 0 }, new Date('2026-12-23T00:00:00Z')).find((x) => x.id === 'wind')
+      for (const system of ['us', 'metric']) expect(readingText(r, { system }), `${w} ${lat}`).not.toMatch(/[−-]\d/)
+    }
+    const n = conditions('neptune', { lat: -20, lon: 0 }, new Date()).find((x) => x.id === 'wind')
+    expect(readingText(n, { system: 'us' })).toBe('447 mph westward')
+  })
+  it('Venus and Titan pressures are compared with Earth’s', () => {
+    expect(readingText(conditions('titan', {}, new Date()).find((x) => x.id === 'pressure'))).toMatch(/1\.4 times Earth’s/)
+    expect(readingText(conditions('venus', { altKm: 0 }, new Date()).find((x) => x.id === 'pressure'))).toMatch(/9\d times Earth’s/)
   })
 })

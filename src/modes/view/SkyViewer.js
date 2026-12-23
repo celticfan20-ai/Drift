@@ -174,6 +174,10 @@ export class SkyViewer {
     this._stopLoop = startLoop(this._loop, { gl: this.renderer.getContext(), fps: () => (this.calm > 0.5 ? 15 : 1e9), onResume: () => { this._last = performance.now() } })
   }
 
+  /** Everything the scene needs is here, so it can be shown whole. */
+  get loaded() { return !!(this.ground.ready || this.photo?.ready) }
+  get failed() { return !!this.ground.failed }
+
   // ---- what another world replaces ----
   _bgFrag() { return bgFrag }
   _makeGround(share) { return new MarsGround(this.renderer, this.siteId, share) }
@@ -441,8 +445,8 @@ export class SkyViewer {
   }
 
   /** Where Recenter goes back to. */
-  setHome(az, alt) { this.home = [az, alt]; this.lookAt(az, alt) }
-  recenter() { if (this.home) { this.lookAt(...this.home); this.targetFov = 75 * DEG } }
+  setHome(az, alt, fov = 75) { this.home = [az, alt]; this.homeFov = fov * DEG; this.fov = this.targetFov = this.homeFov; this.lookAt(az, alt) }
+  recenter() { if (this.home) { this.lookAt(...this.home); this.targetFov = this.homeFov } }
 
   lookAt(az, alt) {
     let d = az * DEG - this.dragYaw
@@ -554,7 +558,7 @@ export class SkyViewer {
     this.starU.uTw.value = (this.reduced ? 0.18 : 1) * (1 - 0.7 * this.calm)
     this.starU.uTwTime.value = this.twTime
     if (this.sky) this._updateMoons(this.now())
-    if (this.sky && this.reveal < 1 && (this.ground.ready || this.photo?.ready)) this.reveal = Math.min(1, this.reveal + dt / 1.2)
+    if (this.sky && this.reveal < 1 && this.loaded) this.reveal = Math.min(1, this.reveal + dt / 1.2)
     const e = 1 - Math.exp(-dt * 7)
     this.yaw += (this.dragYaw + this.tiltYaw - this.yaw) * e
     this.pitch += (clampPitch(this.dragPitch + this.tiltPitch) - this.pitch) * e

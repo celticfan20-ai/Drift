@@ -23,3 +23,7 @@
 .err-sub { margin: 0; opacity: .7; font-size: 14px; }
 .err-btns { display: flex; gap: 12px; margin-top: 12px; }
 .err-btns button { min-height: 44px; min-width: 96px; padding: 0 18px; border-radius: 22px; border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.08); color: inherit; font: inherit; cursor: pointer; }
+/* over a scene until everything in it is ready to draw */
+.scene-loading { position: absolute; inset: 0; background: var(--ink); display: grid; place-items: center; padding: 0 var(--gutter); text-align: center; transition: opacity .8s var(--ease); }
+.scene-loading.done { opacity: 0; pointer-events: none; }
+.scene-failed { color: var(--text-2); font-size: var(--fs-16); max-width: 30ch; }

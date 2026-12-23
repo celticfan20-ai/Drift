@@ -68,6 +68,12 @@ export function earthTemp(k) {
   return 'Close to absolute zero: colder than any natural place on Earth.'
 }
 
+/** A wind along the planet's spin axis lines: never a minus sign, always which way it blows. ms > 0 is eastward. */
+export const windDir = (ms) => (Math.round(Math.abs(ms)) === 0 ? '' : ms > 0 ? 'eastward' : 'westward')
+export const dirWind = (ms) => ({ value: Math.round(Math.abs(ms)), signedMs: ms, display: fmtNum(Math.abs(ms)), unit: 'm/s', suffix: windDir(ms) })
+/** "91 times Earth's": a pressure in pascal against sea level. */
+export const timesEarth = (pa) => { const x = pa / 101325; return `${x >= 10 ? Math.round(x) : x.toFixed(1)} times Earth’s` }
+
 /** Earth comparison of a pressure in pascal. */
 export function earthPressure(pa) {
   const frac = pa / 101325

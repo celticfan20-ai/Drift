@@ -13,6 +13,7 @@ import Worlds from './ui/layout/Worlds.jsx'
 import Runner from './modes/perf/Runner.jsx'
 import StylePage from './ui/StylePage.jsx'
 import { NightVeil } from './ui/theme.jsx'
+import { loadingText } from './ui/SceneLoading.jsx'
 import MusicHost from './ui/MusicHost.jsx'
 import './base.css'
 
@@ -84,10 +85,10 @@ export default function App() {
     <AppShell>
       <ErrorBoundary name="runner" quiet><Runner /></ErrorBoundary>
       <ErrorBoundary name="page" resetKey={path} homeOnFail>
-        <Suspense fallback={<div className="boot"><span className="loading-note">Descending…</span></div>}>
+        <Suspense fallback={<div className="boot"><span className="loading-note">{loadingText(path)}</span></div>}>
           {shown === path
             ? <div className="page" key={`${path}#${glRev}`} data-route={path}>{page}</div>
-            : <div className="boot"><span className="loading-note">Descending…</span></div>}
+            : <div className="boot"><span className="loading-note">{loadingText(path)}</span></div>}
         </Suspense>
       </ErrorBoundary>
       <ErrorBoundary name="music" quiet><MusicHost /></ErrorBoundary>

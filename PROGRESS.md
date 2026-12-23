@@ -1,5 +1,11 @@
 # Progress
 
+## 2026-12-23 — Scene fixes (v0.8.0)
+- Every "Stand here" scene, Mars and the Station open with the horizon near mid-screen (Io a little lower, so Jupiter fits above it).
+- Winds are never negative: "447 mph westward". Venus and Titan pressures also say "x times Earth's".
+- "Loading [world]…" covers a scene until everything in it is ready, and says so if it could not load.
+- Saturn and Neptune night clouds lifted.
+
 ## 2026-12-22 — Saturn, Uranus, Neptune (v0.7.0)
 - `/stand/saturn`, `/stand/uranus`, `/stand/neptune`: the same viewer with cloud tops in place of ground (`stand/clouds.js`): Jupiter's baked cloud shapes mirrored, reshaped, re-lit and re-coloured, plus generated high streaks. Neptune's move fastest.
 - Saturn's rings are not drawn: from 78° N they are below the horizon (the limit for the outer A ring is about 64°). The info panel says so.

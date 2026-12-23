@@ -15,6 +15,7 @@ import { SPOTS } from './spots.js'
 import { formatAltitude, formatDistance, formatTemp, formatWind, L, useUnits } from '../../lib/units.js'
 import { lstLabel, lightWord, nextSunEclipse, atmosphereAt, zonalWind, lightVsEarth, earthDist, sunDistKm } from '../../lib/astro/station.js'
 import { MOONS } from '../../lib/astro/jovian.js'
+import { SceneLoading, useSceneLoaded } from '../../ui/SceneLoading.jsx'
 import './station.css'
 import { ConditionsCard, ConditionsStrip } from '../../ui/ConditionsCard.jsx'
 import { createPinPlacer } from '../view/pinPlace.js'
@@ -57,6 +58,7 @@ export default function StationMode({ siteId = DEFAULT_SITE }) {
   const idle = useIdle(5000, sheet !== 'peek' || sleepOpen || curious || !!card)
   const sleep = useSleepTimer()
 
+  const loaded = useSceneLoaded(() => !!sceneRef.current?.ready, siteId)
   const soundState = useMemo(() => ({ depth: 0 }), [])
   const getListener = useCallback(() => { const l = sceneRef.current?.getLook(); return l ? listenerFromLook(l.az, l.alt) : null }, [])
   const snd = useSound({ scape: 'jupiter', state: soundState, getListener, sleepGain: 1 - sleep.fade })
@@ -128,11 +130,11 @@ export default function StationMode({ siteId = DEFAULT_SITE }) {
     <div className={`v-root st-root ${idle ? 'idle' : ''}`} style={{ '--accent': 'var(--accent-jupiter)' }}>
       <canvas ref={canvasRef} className="v-canvas" onClick={() => setCard(null)} />
       <div className="v-scrim" />
+      <SceneLoading name="Jupiter" loaded={loaded} failed={!!info?.failed} />
       <TopBar onBack={() => navigate('/')} right={<><IconButton label="Recenter the view" onClick={() => sceneRef.current?.recenter()}><IconRecenter /></IconButton><IconButton label="Station options" on={actions} onClick={() => setActions(true)}><IconMore /></IconButton></>}>
         <h1 className="tb-title t-display">Station · Jupiter</h1>
       </TopBar>
-      {info?.failed && <p className="st-cap" role="status">The clouds could not be loaded. Check your connection, then open the Station again.</p>}
-      {info && !info.failed && info.el < -3 && <p className="st-cap">Exposure-adapted — real night here is near-dark.</p>}
+      {info && loaded && info.el < -3 && <p className="st-cap">Exposure-adapted — real night here is near-dark.</p>}
       <Sheet open={actions} onClose={() => setActions(false)} title="Station">
         <div className="m-row"><span><b>Things to look for</b><small>Tap labels on the Sun, moons, towers and sky</small></span><button className="seg-btn" onClick={() => { setCurious(!curious); setCard(null); setActions(false) }}>{curious ? 'Hide' : 'Show'}</button></div>
         <div className="m-row"><span><b>Sound</b><small>Wind and thunder</small></span><IconButton label={snd.on ? 'Sound off' : 'Sound on'} on={snd.on} onClick={snd.toggle}><IconSound off={!snd.on} /></IconButton></div>

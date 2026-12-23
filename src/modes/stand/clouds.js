@@ -11,13 +11,13 @@ const f = (x) => Number(x).toFixed(3)
 // deep..top: cloud colours, sRGB. shape: deck height scale, tower height scale, tower cover, blur (texture level)
 // haze: starts at km, fades over km, how much shadow it fills near you, contrast. streak: cover, east-west stretch, speed, brightness. drift: degrees a second, deck and towers
 export const DECK = {
-  saturn: { deep: [180, 158, 118], mid: [214, 196, 154], pale: [236, 224, 190], top: [246, 238, 214], shape: [1.0, 1.9, 0.92, 0], haze: [12, 100, 0.42, 0.85], streak: [0.34, 0.30, 0.010, 0.60], drift: [0.05, 0.10], hd: true },
+  saturn: { deep: [180, 158, 118], mid: [214, 196, 154], pale: [236, 224, 190], top: [246, 238, 214], shape: [1.0, 1.9, 0.92, 0], haze: [12, 100, 0.42, 0.85], streak: [0.34, 0.30, 0.010, 0.60], drift: [0.05, 0.10], night: 1.75, hd: true },
   uranus: { deep: [146, 190, 197], mid: [172, 211, 215], pale: [202, 230, 231], top: [240, 250, 248], shape: [1.1, 2.3, 0.80, 2.6], haze: [16, 90, 0.40, 0.74], streak: [0.40, 0.42, 0.006, 0.75], drift: [0.03, 0.06], hd: false },
-  neptune: { deep: [54, 98, 150], mid: [84, 136, 184], pale: [128, 178, 216], top: [230, 240, 246], shape: [1.0, 2.0, 0.85, 0], haze: [10, 90, 0.38, 0.95], streak: [0.62, 0.20, 0.050, 1.2], drift: [0.16, 0.34], hd: true },
+  neptune: { deep: [54, 98, 150], mid: [84, 136, 184], pale: [128, 178, 216], top: [230, 240, 246], shape: [1.0, 2.0, 0.85, 0], haze: [10, 90, 0.38, 0.95], streak: [0.62, 0.20, 0.050, 1.2], drift: [0.16, 0.34], night: 1.6, hd: true },
 }
 
 const frag = /* glsl */ `${skyCommon}
-uniform sampler2D uDa, uDb, uTa, uTb, uDh, uTh; uniform float uHd, uNight;
+uniform sampler2D uDa, uDb, uTa, uTb, uDh, uTh; uniform float uHd, uNight, uNightK;
 uniform vec2 uTurn; uniform vec3 uDeep, uMid, uPale, uTop, uDirect, uAmb; uniform vec4 uShape, uHaze, uStreak;
 float fbm(vec2 p){ float a = 0.5, s = 0.0; for (int i = 0; i < 4; i++) { s += a * vnoise(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 5.3; a *= 0.5; } return s; }
 float luma(vec3 c){ return dot(c, vec3(0.3, 0.59, 0.11)); }
@@ -37,7 +37,7 @@ vec3 cloud(vec4 A, vec4 B, float hd, vec3 m, vec3 sm, float turn, vec3 fog, floa
   float s = smoothstep(0.02, 0.85, lit), rim = pow(max(mu, 0.0), 9.0) * (1.0 - B.b * B.b * 0.72) * 1.3;
   vec3 c = alb * (uDirect * (s * 1.05 + rim * (0.3 + 0.7 * lit)) + uAmb * (0.45 + 0.95 * open) * (1.0 + 0.5 * hd));
   float nl = (0.35 * B.r + 0.45 * A.w + 0.2 * open) * (1.0 + hd); nl = mix(0.5, nl, uHaze.w);
-  c = mix(c, mix(vec3(0.62, 0.72, 0.90), alb / max(luma(alb), 0.02), 0.55) * (0.010 + 0.17 * pow(nl, 1.4)) * (0.65 + 0.7 * luma(alb)), uNight);
+  c = mix(c, mix(vec3(0.62, 0.72, 0.90), alb / max(luma(alb), 0.02), 0.55) * (0.010 + 0.17 * pow(nl, 1.4)) * (0.65 + 0.7 * luma(alb)) * uNightK, uNight);
   float low = exp(-max(h + 4.0, 0.0) / 12.0), x = max(km - uHaze.x, 0.0);
   float hz = 1.0 - exp(-x / mix(uHaze.y * 2.0, uHaze.y, low));
   c = mix(c, fog * 0.6 + c * 0.45, uHaze.z * (1.0 - s) * (1.0 - exp(-x / (uHaze.y * 0.5))));      // haze fills the shadows first
@@ -57,7 +57,7 @@ void main(){
     float den = smoothstep(th, th + 0.20, n + (fil - 0.47) * 0.34) * (0.45 + 0.75 * fil) * smoothstep(0.004, 0.10, d.y);
     float tow = fbm(q + 11.0 + vec2(uSun.x * uStreak.y, uSun.z) * 0.10);                     // brighter on the side facing the Sun
     vec3 lc = uTop * (uDirect * (0.62 + 1.6 * clamp(n - tow + 0.10, 0.0, 0.5) + 0.9 * pow(max(mu, 0.0), 8.0)) + uAmb * 0.8) * uStreak.w;
-    lc = mix(lc, vec3(0.62, 0.74, 0.95) * 0.075 * uStreak.w, uNight);
+    lc = mix(lc, vec3(0.62, 0.74, 0.95) * 0.075 * uNightK * uStreak.w, uNight);
     lc = mix(lc, fog, exp(-d.y * 7.0) * 0.6);
     over(c, a, lc, clamp(den, 0.0, 0.94));
   }
@@ -100,7 +100,7 @@ export class CloudDeck {
     this.renderer = renderer; this.D = DECK[world]; this.ready = false
     const D = this.D, v = (a) => ({ value: new THREE.Vector4(...a) })
     this.U = {
-      ...share, uDa: { value: null }, uDb: { value: null }, uTa: { value: null }, uTb: { value: null }, uDh: { value: null }, uTh: { value: null }, uHd: { value: 0 }, uNight: { value: 0 },
+      ...share, uDa: { value: null }, uDb: { value: null }, uTa: { value: null }, uTb: { value: null }, uDh: { value: null }, uTh: { value: null }, uHd: { value: 0 }, uNight: { value: 0 }, uNightK: { value: D.night ?? 1 },
       uTurn: { value: new THREE.Vector2() }, uDeep: { value: lin(D.deep) }, uMid: { value: lin(D.mid) }, uPale: { value: lin(D.pale) }, uTop: { value: lin(D.top) },
       uDirect: { value: new THREE.Vector3() }, uAmb: { value: new THREE.Vector3() }, uShape: v(D.shape), uHaze: v(D.haze), uStreak: v(D.streak),
     }

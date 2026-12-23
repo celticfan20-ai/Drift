@@ -124,7 +124,7 @@ export class StationScene {
   /** The opening view, and where Recenter returns to: the Sun when it is low, otherwise the tall tower the Sun lights best. */
   _home() {
     const s = this.sky.sun
-    return s.el > -6 && s.el < 32 ? { yaw: s.az, pitch: Math.min(12, 2 + Math.max(0, s.el) * 0.35) } : { yaw: s.el > 0 && s.az > 180 ? 122 : 305, pitch: 6 }
+    return s.el > -6 && s.el < 32 ? { yaw: s.az, pitch: 1 } : { yaw: s.el > 0 && s.az > 180 ? 122 : 305, pitch: 1 }
   }
   _turnTo(yaw, pitch) {
     const d = ((yaw - this.look.yaw + 540) % 360 + 360) % 360 - 180

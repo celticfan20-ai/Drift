@@ -15,6 +15,7 @@ import { useSleepTimer, SleepVeil, SleepButton, SleepSheet } from '../../audio/s
 import { setMusicSleep, stopMusicQuiet, startMusic, getMusicState } from '../../lib/audio/musicStore.js'
 import { IconButton, NightButton, useIdle, Section, Readout } from '../../ui/Chrome.jsx'
 import { L, useUnits } from '../../lib/units.js'
+import { SceneLoading, useSceneLoaded } from '../../ui/SceneLoading.jsx'
 import { startLoop } from '../../lib/perf/power.js'
 import { createPinPlacer } from '../view/pinPlace.js'
 import { WorldViewer } from './WorldViewer.js'
@@ -66,7 +67,7 @@ function Stand({ world, info, site }) {
     v.onTap = (x, y) => { const o = v.pick(x, y); setCard(o ? describeHere(o, clockNow()) : null) }
     // the open worlds under a black sky open toward a low Sun, where the shadows are long
     const s = v.sky.sun
-    if ((world === 'moon' || world === 'mercury' || info.giant) && s.alt > -0.5 && s.alt < 26) v.setHome(s.az + 6, Math.min(12, 3 + s.alt * 0.45))
+    if ((world === 'moon' || world === 'mercury' || info.giant) && s.alt > -0.5 && s.alt < 26) v.setHome(s.az + 6, 1)
     else v.setHome(...info.home)
     const q = new URLSearchParams(window.location.search) // screenshots: ?yaw=<azimuth>&pitch=<deg>&fov=<deg>
     if (q.has('yaw')) v.lookAt(Number(q.get('yaw')), Number(q.get('pitch') || 0))
@@ -107,6 +108,7 @@ function Stand({ world, info, site }) {
   const ev = useMemo(() => sunEventsAt(world, site.lat, site.lon, new Date(minute * 600000)), [world, site, minute])
   const next = [ev.rise && ['Sunrise', ev.rise], ev.set && ['Sunset', ev.set]].filter(Boolean).sort((a, b) => a[1] - b[1])
   const state = sol.el > 12 ? 'Day' : sol.el > 0 ? 'Low Sun' : hazy && sol.el > -9 ? 'Twilight' : 'Night'
+  const loaded = useSceneLoaded(() => !!viewerRef.current?.loaded, world)
   const sky = viewerRef.current?.sky, eclipse = (viewerRef.current?.cover ?? 0) > 0.5 && sol.el > 0
   const targets = sky && !hazy ? [{ id: 'sun', name: 'The Sun', alt: sky.sun.alt, az: sky.sun.az, up: sky.sun.alt > -0.3 }, ...sky.objects.filter((o) => o.kind !== 'star' && !o.data?.hidden && !(info.giant && o.vis < 0.12)).sort((a, b) => (a.mag ?? 0) - (b.mag ?? 0)).map((o) => ({ id: o.id, name: o.name, alt: o.alt, az: o.az, up: o.alt + (o.data?.radius ?? 0) * 57.3 > 0 }))].filter((o, i) => o.up || i === 0) : []
   const where = (o) => (o.up ? `${Math.max(0, Math.round(o.alt))}° up, ${compassWord(o.az)}` : 'below the horizon')
@@ -120,6 +122,7 @@ function Stand({ world, info, site }) {
           <span className="v-pin-dot" /><span className="v-pin-label">{name}</span>
         </button>
       ))}
+      <SceneLoading name={WORLD_NAMES[world]} loaded={loaded} failed={!loaded && !!viewerRef.current?.failed} />
       <TopBar onBack={() => navigate(from.current ? `/weather/${world}` : '/worlds')} right={<><IconButton label="Recenter the view" onClick={() => viewerRef.current?.recenter()}><IconRecenter /></IconButton><IconButton label="Options" on={actions} onClick={() => setActions(true)}><IconMore /></IconButton></>}>
         <h1 className="tb-title t-display">{site.name}</h1>
         <div className="tb-sub t-mono">{clock12(sol.hours)} <span className="v-dot">·</span> {eclipse ? 'Eclipse' : state}</div>

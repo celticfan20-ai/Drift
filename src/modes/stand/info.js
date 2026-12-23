@@ -1,7 +1,7 @@
-// What each "Stand here" scene opens on and says about itself. home: [azimuth, height] in degrees.
+// What each "Stand here" scene opens on and says about itself. home: [azimuth, height, width of view (75)] in degrees; a height near 0 puts the horizon at mid-screen.
 export const STAND = {
   moon: {
-    home: [338, 2], look: ['earth', 'sun'],
+    home: [338, 1], look: ['earth', 'sun'],
     based: 'Based on Apollo 11 surface photographs and measurements.',
     about: 'With no air there is nothing to light the sky, so it is black even at noon, and shadows are nearly as dark. Earth hangs almost still, high in the west: it never rises or sets here, it only turns and goes through phases, opposite to the ones we see on the Moon.',
     real: 'The positions, sizes and phases of the Sun and Earth, the planets and stars, the black sky, how dark the ground is, and its glow around your own shadow. Earth’s continents face the right way for the moment.',
@@ -9,7 +9,7 @@ export const STAND = {
     night: 'Exposure-adapted: real night here is lit only by Earth.',
   },
   mercury: {
-    home: [70, 5], look: ['sun', 'venus', 'earth'],
+    home: [70, 1], look: ['sun', 'venus', 'earth'],
     based: 'Based on MESSENGER images and maps taken from orbit; nothing has landed here.',
     about: 'The Sun looks two to three times as wide as it does from Earth and is up to ten times as bright, in a black sky. One day, from sunrise to sunrise, lasts 176 Earth days, and near the closest point of the orbit the Sun stops and briefly backs up.',
     real: 'The Sun’s position and size, the planets and stars, the black sky, and ground darker than the Moon’s with a faint warm tint.',
@@ -17,7 +17,7 @@ export const STAND = {
     night: 'Exposure-adapted: real night here is close to black.',
   },
   venus: {
-    home: [20, -9], look: [],
+    home: [20, 0], look: [],
     based: 'Based on Venera 13 and 14 pictures and light measurements from the surface.',
     about: 'Cloud 20 km thick spreads the sunlight so evenly that there are no shadows and no Sun to see. The air takes out the blue, and what is left is a dim orange, about as bright as a heavy overcast day on Earth. The rock is dark grey basalt; the light makes it look orange.',
     real: 'Day and night, the orange light, the missing Sun and stars, the haze, and flat, broken slabs with dark soil between them.',
@@ -33,7 +33,7 @@ export const STAND = {
     night: 'Exposure-adapted: real night here is close to black, and lasts about eight days.',
   },
   io: {
-    home: [268, 19], look: ['jupiter', 'sun', 'europa', 'ganymede', 'callisto'],
+    home: [268, 8, 89], look: ['jupiter', 'sun', 'europa', 'ganymede', 'callisto'],
     based: 'Based on Voyager, Galileo and Juno pictures taken from space; nothing has landed here.',
     about: 'You stand on the shore of the largest lava lake known, about 200 km across. Its crust sinks and renews itself every year or two. Sulfur and sulfur dioxide frost colour the plains yellow and white. Jupiter hangs in the same place for ever, about 38 times as wide as our Moon looks from Earth, while the Sun goes round every 42 hours and is often hidden behind it.',
     real: 'The position, size and phase of Jupiter, the other moons, the Sun, eclipses by Jupiter, the black sky and the colours of sulfur, frost and lava.',
@@ -41,7 +41,7 @@ export const STAND = {
     night: 'Exposure-adapted: real night here is lit by Jupiter and by the lava.',
   },
   europa: {
-    home: [272, 4], look: ['jupiter', 'sun', 'io', 'ganymede', 'callisto'],
+    home: [272, 2], look: ['jupiter', 'sun', 'io', 'ganymede', 'callisto'],
     based: 'Based on Galileo pictures taken from space; nothing has landed here.',
     about: 'Conamara Chaos is a field of ice plates, some kilometres wide, that broke, drifted, tilted and froze in again, perhaps over water. Reddish-brown salts stain the low ground between them. Jupiter sits on the western horizon and never leaves it.',
     real: 'The position, size and phase of Jupiter, the other moons, the Sun, the black sky and the colours of the ice and the stains. The heights of the plates are typical of those measured.',
@@ -49,7 +49,7 @@ export const STAND = {
     night: 'Exposure-adapted: real night here is lit by Jupiter.',
   },
   saturn: {
-    home: [40, 6], look: ['sun', 'titan'], giant: true,
+    home: [40, 1], look: ['sun', 'titan'], giant: true,
     based: 'Based on Cassini pictures and measurements taken from orbit; no probe has entered these clouds.',
     about: 'You float at the level where the air presses as hard as at sea level on Earth, inside the six-sided jet stream round the north pole. The clouds are ammonia ice under a deep, pale gold haze. This far north the Sun never climbs high, and in this season it only skims the horizon, so the light is always that of early morning or evening.',
     extra: 'Where are the rings? Below the horizon. They circle above the equator, and from 78° north Saturn’s own curve hides them. You would have to go south of about 64° north to see the outer edge of the bright rings rise.',
@@ -58,7 +58,7 @@ export const STAND = {
     night: 'Exposure-adapted: real night here is close to black.',
   },
   uranus: {
-    home: [0, 5], look: ['sun'], giant: true,
+    home: [0, 1], look: ['sun'], giant: true,
     based: 'Based on Voyager 2, Hubble and Webb pictures taken from far away; no probe has been inside.',
     about: 'Methane in the air soaks up red light, which leaves a pale cyan. A smooth haze hides almost all detail, and only a few methane clouds show. Uranus lies on its side, so near its solstice, due in 2030, the Sun stays low even from the equator and goes round close to the pole.',
     real: 'The Sun’s position and size, the season, the planets and stars, the pale cyan colour and how little detail there is.',
@@ -66,7 +66,7 @@ export const STAND = {
     night: 'Exposure-adapted: real night here is close to black.',
   },
   neptune: {
-    home: [300, 9], look: ['sun', 'triton'], giant: true,
+    home: [300, 1], look: ['sun', 'triton'], giant: true,
     based: 'Based on Voyager 2, Hubble and Webb pictures taken from far away; no probe has been inside.',
     about: 'The winds here are the fastest known, up to about 2,000 km/h, and draw white methane clouds out into long streaks high above the blue deck. The Sun is a brilliant point, about 900 times weaker than on Earth, yet still hundreds of times brighter than our full Moon.',
     real: 'The Sun’s position and size, the planets and stars, Triton’s position, and bright streaks that stand high above a blue haze.',

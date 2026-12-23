@@ -1,7 +1,7 @@
 // Titan, Moon, Mercury, Io, Europa.
 import * as Astronomy from 'astronomy-engine'
 import { saturnLs, saturnSeasonName } from './giants.js'
-import { sunAt, clock12, tempReading, earthPressure, earthWind, fmtNum, clamp, mod, K } from './util.js'
+import { sunAt, clock12, tempReading, earthPressure, timesEarth, earthWind, fmtNum, clamp, mod, K } from './util.js'
 
 const calc = 'Computed from IAU rotation elements and real planetary positions at the real clock time.'
 
@@ -19,8 +19,8 @@ export function titanConditions(site, date) {
     { id: 'time', label: 'Local solar time', value: Math.round(hours * 60), display: clock12(hours), unit: '', tag: 'LIVE', note: 'A Titan day is 15.9 Earth days.', plain: 'Even at noon Titan’s haze makes the sky dusky orange, like dusk on Earth.', how: calc },
     { id: 'sun', label: 'Sun elevation', value: Math.round(el), display: fmtNum(el), unit: '°', tag: 'LIVE', note: el > 0 ? 'above the horizon' : 'below the horizon', plain: 'The Sun is about 1/90 as bright as on Earth, and haze removes most of that.', how: calc },
     tempReading({ id: 'temp', label: 'Surface temperature', k: 93.7, spreadK: 2, tag: 'TYPICAL', note: typ, plain: 'Cold enough to freeze water into rock and keep methane as a liquid.', how: 'Huygens surface measurement 93.7 K; day–night difference is under 1 K.' }),
-    { id: 'pressure', label: 'Pressure', value: 1.47, display: '1.47', unit: 'bar', tag: 'TYPICAL', note: typ, plain: 'The only moon with a thick atmosphere. You could stand there without a pressure suit, though not without a heater and oxygen.', earth: earthPressure(146700), how: 'Huygens surface pressure 1.467 bar.' },
-    { id: 'wind', label: 'Wind at the surface', value: 0.5, display: '0.5', unit: 'm/s', tag: 'TYPICAL', note: typ, plain: 'Nearly calm: you would barely feel it, though dense air makes even this push noticeably.', earth: earthWind(0.5), how: 'Huygens measured under 1 m/s near the surface; winds aloft reach ~100 m/s.', range: [0, 1.5] },
+    { id: 'pressure', label: 'Pressure', value: 1.47, display: '1.47', unit: 'bar', suffix: timesEarth(146700), tag: 'TYPICAL', note: typ, plain: 'The only moon with a thick atmosphere. You could stand there without a pressure suit, though not without a heater and oxygen.', earth: earthPressure(146700), how: 'Huygens surface pressure 1.467 bar.' },
+    { id: 'wind', label: 'Wind', value: 0.5, display: '0.5', unit: 'm/s', tag: 'TYPICAL', note: typ, plain: 'Nearly calm: you would barely feel it, though dense air makes even this push noticeably.', earth: earthWind(0.5), how: 'Huygens measured under 1 m/s near the surface; winds aloft reach ~100 m/s.', range: [0, 1.5] },
     { id: 'clouds', label: 'Methane clouds', value: cloudy ? 'Likely at this latitude' : 'Unlikely here now', display: cloudy ? 'Likely' : 'Unlikely', unit: '', tag: 'ESTIMATED', note: 'Cloud season by latitude, an approximation.', plain: 'Methane clouds form where summer sunlight warms the surface; methane rain is rare but reshapes the ground.', how: 'Cassini observed clouds near the summer pole; this flag is a simplification of those findings.' },
   ]
 }

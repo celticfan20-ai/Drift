@@ -156,7 +156,7 @@ export default function JupiterView() {
         <div key={i} className="jv-flash" ref={(el) => (flashRefs.current[i] = el)} />
       ))}
       <div className="v-scrim" />
-      {!ready && !failed && <div className="jv-loading"><span className="loading-note">Descending…</span></div>}
+      {!ready && !failed && <div className="jv-loading"><span className="loading-note">Loading Jupiter…</span></div>}
       {failed && <div className="jv-loading"><span className="loading-note">The image could not be loaded.</span></div>}
 
       <TopBar onBack={() => navigate('/')} right={<IconButton label="Options" on={actions} onClick={() => setActions(true)}><IconMore /></IconButton>}>

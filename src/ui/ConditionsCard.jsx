@@ -4,7 +4,7 @@ import { now as clockNow } from '../lib/astro/clock.js'
 import { MARS_SITES } from '../lib/astro/mars.js'
 import { loadRoverLatest } from '../lib/conditions/roverData.js'
 import { mergeRoverReadings, roverForSite, isStale } from '../lib/conditions/marsData.js'
-import { formatPressure, formatReading, isPascal, L, readingText, useUnits } from '../lib/units.js'
+import { formatPressure, formatReading, isPascal, L, readingText, suffixText, useUnits } from '../lib/units.js'
 import './conditions.css'
 
 /** Which named Mars site (for mean pressure) a lat/lon is near, if any. */
@@ -56,7 +56,7 @@ function Value({ r }) {
   const { display, unit } = formatReading(r)
   return (
     <span className="cd-val t-mono">
-      {display}{unit && <span className="cd-unit">{unit === '°' ? '' : ' '}{unit}</span>}
+      {display}{unit && <span className="cd-unit">{unit === '°' ? '' : ' '}{unit}{suffixText(r)}</span>}
     </span>
   )
 }

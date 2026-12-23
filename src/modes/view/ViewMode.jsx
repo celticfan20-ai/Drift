@@ -27,6 +27,7 @@ import { IconButton, NightButton, useIdle, Section, Readout } from '../../ui/Chr
 import { formatDistance, formatGravity, formatTemp, L, useUnits } from '../../lib/units.js'
 import { createPinPlacer } from './pinPlace.js'
 import './view.css'
+import { SceneLoading, useSceneLoaded } from '../../ui/SceneLoading.jsx'
 import { startLoop } from '../../lib/perf/power.js'
 
 const PIN_IDS = ['sun', 'earth', 'venus', 'jupiter', 'saturn', 'phobos', 'deimos']
@@ -68,6 +69,7 @@ export default function ViewMode({ placeId }) {
   const idle = useIdle(4000, sheet === 'open' || !!card || sleepOpen)
 
   const moment = astroNow()
+  const loaded = useSceneLoaded(() => !!viewerRef.current?.loaded, placeId)
 
   // sound (Mars wind follows the Sun's altitude) and the sleep timer
   const sleep = useSleepTimer()
@@ -106,7 +108,7 @@ export default function ViewMode({ placeId }) {
     }
     const s0 = v.sky.sun
     // open facing the Sun while it is low enough to see, otherwise west
-    if (s0.alt > -10 && s0.alt < 40) v.setHome(s0.az, s0.alt > 18 ? 6 : 0)
+    if (s0.alt > -10 && s0.alt < 40) v.setHome(s0.az, 0)
     else v.setHome(place.openAz ?? 270, 0)
     // debug / screenshot params: ?yaw=<deg az>&pitch=<deg>&fov=<deg>
     const q = new URLSearchParams(window.location.search)
@@ -232,6 +234,7 @@ export default function ViewMode({ placeId }) {
         </button>
       ))}
 
+      <SceneLoading name="Mars" loaded={loaded} />
       <TopBar onBack={() => navigate('/')} right={<><IconButton label="Recenter the view" onClick={() => viewerRef.current?.recenter()}><IconRecenter /></IconButton><IconButton label="Options" on={actions} onClick={() => setActions(true)}><IconMore /></IconButton></>}>
         <h1 className="tb-title t-display">{place.name}</h1>
         <div className="tb-sub t-mono">{lm.text12} <span className="v-dot">·</span> {sun.state}</div>
