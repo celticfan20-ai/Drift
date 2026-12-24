@@ -1,37 +1,19 @@
 import { navigate } from '../../lib/router.js'
 import { IconChevron } from '../Icons.jsx'
 import Screen from './Screen.jsx'
-import { standPath } from './routes.js'
+import { WORLDS, mainPath } from '../../modes/map/atlas.js'
+import Globe from '../../modes/map/Globe.jsx'
+import '../../modes/map/map.css'
 
-const NO_GLOBE = { uranus: 1, neptune: 1 } // no global map good enough to orbit
-
-// Every world: tap a row to orbit it, or stand at its named place.
-const WORLDS = [
-  ['mars', 'Mars', 'Rovers, canyons and the real terrain'],
-  ['moon', 'Moon', 'Apollo sites and the far side'],
-  ['jupiter', 'Jupiter', 'Live rotation, moons and storms'],
-  ['saturn', 'Saturn', 'The real Cassini map'],
-  ['venus', 'Venus', 'Radar maps under the clouds'],
-  ['mercury', 'Mercury', 'Craters and the Sun up close'],
-  ['io', 'Io', 'The volcano moon'],
-  ['europa', 'Europa', 'Ice and cracks'],
-  ['titan', 'Titan', 'Seas of methane'],
-  ['uranus', 'Uranus', 'Pale cyan haze, tipped on its side'],
-  ['neptune', 'Neptune', 'The fastest winds known'],
-]
-
+/** Every world from the Sun outward: tap it to orbit it, or go straight to one of its places. */
 export default function Worlds() {
   return (
-    <Screen title="Worlds" lede="Orbit a world in real light, or stand on it and look around.">
-      <ul className="wl-list">
-        {WORLDS.map(([id, name, line]) => (
-          <li key={id} className="wl-item">
-            <button className="wl-row" onClick={() => navigate(!NO_GLOBE[id] ? `/globe/${id}` : standPath(id))} aria-label={!NO_GLOBE[id] ? `Open ${name} globe` : `Stand on ${name}`}>
-              <span className={`disc ${id}`} style={{ '--accent': `var(--accent-${id}, var(--accent-jupiter))` }} />
-              <span className="wl-t"><b>{name}</b><small>{line}</small></span>
-              <IconChevron />
-            </button>
-            {standPath(id) && <button className="wl-stand" onClick={() => navigate(standPath(id))} aria-label={`Stand here: ${name}`}>Stand here</button>}
+    <Screen title="Worlds" lede="Orbit a world in real light, or go down and look around." right={<button className="wc-all" onClick={() => navigate('/map')}>Star map <IconChevron /></button>}>
+      <ul className="wl2">
+        {WORLDS.map((x) => (
+          <li key={x.id}>
+            <button className="wl2-row" onClick={() => navigate(mainPath(x))} aria-label={x.globe ? `Open ${x.name} globe` : `Go to ${x.name}`}><Globe world={x} size={56} /><span><b>{x.name}</b><small>{x.line}</small></span><IconChevron /></button>
+            {(x.globe || x.places.length > 1) && <div className="wl2-places">{x.places.map((p) => <button key={p.path} onClick={() => navigate(p.path)}>{p.name}</button>)}</div>}
           </li>
         ))}
       </ul>

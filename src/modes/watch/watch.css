@@ -61,3 +61,6 @@
 .sky-names .sky-pass { color: #bfe3ff; } .sky-names .sky-pass::before { content: ''; position: absolute; left: 50%; top: -12px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: #e8f6ff; box-shadow: 0 0 6px 1px rgba(190,225,255,.7); }
 .w-note .w-then { margin-top: 4px; color: #ffe0b0; opacity: .9; }
 .w-ago { margin: 0 0 2px; min-height: 32px; padding: 0; font-size: var(--fs-12); color: #ffe0b0; opacity: .9; text-decoration: underline; text-decoration-color: rgba(255,224,176,.35); text-underline-offset: 4px; }
+.wc-shelf { margin: var(--sp-5) 0 var(--sp-3); } .wc-shelf h2 { margin: 0; font-size: var(--fs-28); line-height: 1.15; font-weight: 400; } .wc-shelf p { margin: 4px 0 0; font-size: var(--fs-12); color: var(--text-2); }
+.watch-list .wc-col { grid-template-columns: 1fr 1fr; gap: var(--sp-3); } .watch-list .wc-col .wc { height: 214px; } .watch-list .wc-name { font-size: 1.12rem; } .watch-list .wc-line { font-size: 11px; line-height: 1.35; } .watch-list .wc-text { left: 12px; right: 12px; bottom: 12px; }
+.watch-list .wc-col .wc:first-child:nth-last-child(odd) { grid-column: 1 / -1; }

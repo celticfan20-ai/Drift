@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useRef, useState } from 'react'
 import ErrorBoundary from './ui/ErrorBoundary.jsx'
 import { lazyRetry as lazy } from './lib/lazyRetry.js'
+import { visit } from './lib/visits.js'
 import { whenReleased, onGLEvent } from './lib/gl/contexts.js'
 import { installGlobalErrorLog } from './lib/errors.js'
 import { startUpdateWatcher, useUpdate, isImmersive, reloadNow } from './lib/version.js'
@@ -29,6 +30,7 @@ const LabMode = lazy(() => import('./modes/lab/LabMode.jsx'))
 const PerfScreen = lazy(() => import('./modes/perf/PerfScreen.jsx'))
 const StandMode = lazy(() => import('./modes/stand/StandMode.jsx'))
 const StationMode = lazy(() => import('./modes/station/StationMode.jsx'))
+const MapMode = lazy(() => import('./modes/map/MapMode.jsx'))
 const JourneyMode = lazy(() => import('./modes/journey/JourneyMode.jsx'))
 const WatchMode = lazy(() => import('./modes/watch/WatchMode.jsx'))
 const Weather = lazy(() => import('./ui/layout/Weather.jsx'))
@@ -50,6 +52,7 @@ const SCREENS = {
   station: (path, id) => <StationMode siteId={id === 'jupiter' || !id ? undefined : id} />,
   watchList: () => <WatchMode />,
   watch: (path, id) => <WatchMode id={id} />,
+  map: () => <MapMode />,
   journey: () => <JourneyMode />,
   drift: () => <DriftMode />,
   driftLab: () => <LabMode />,
@@ -89,6 +92,8 @@ export default function App() {
     whenReleased().then(() => { if (!cancelled) setShown(path) })
     return () => { cancelled = true }
   }, [path]) // eslint-disable-line react-hooks/exhaustive-deps
+  // the star map lights up a place once you have stayed a few seconds
+  useEffect(() => { if (!/^\/(watch|stand|globe|view|station)\/./.test(path)) return; const t = setTimeout(() => visit(path), 4000); return () => clearTimeout(t) }, [path])
   // a lost GL context that the browser restores: rebuild the scene from scratch
   useEffect(() => onGLEvent((t) => { if (t === 'restored') setGlRev((n) => n + 1) }), [])
 

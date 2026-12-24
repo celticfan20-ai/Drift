@@ -95,6 +95,11 @@ export default function Home() {
         <WatchCards />
       </section>
 
+      <button className="nj sm" onClick={() => navigate('/map')}>
+        <img src="/home/map.webp" alt="" loading="lazy" decoding="async" /><span className="wc-shade" />
+        <span className="nj-text"><span className="nj-name t-display">Star map</span><span className="nj-line">Every place you have been, and where it is.</span></span><IconArrow />
+      </button>
+
       <WeatherLine />
       <p className="h-foot">Times are computed live from NASA/JPL-style ephemerides. Photos: NASA/JPL.</p>
     </Screen>
