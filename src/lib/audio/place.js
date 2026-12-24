@@ -4,6 +4,7 @@ import { solarAt } from '../conditions/solar.js'
 import { siteFor } from '../conditions/sites.js'
 import { DEFAULT_LOCATION } from '../astro/location.js'
 import { SITES } from '../astro/site.js'
+import { PLACE_MOODS } from './placeMoods.js'
 import { mainTime, MOODS } from './moods.js'
 
 const WATCH_WORLD = { iss: 'earth', saturn: 'saturn', moon: 'moon', jupiter: 'jupiter', enceladus: 'enceladus', pleiades: 'pleiades', sky: 'earth' }
@@ -25,6 +26,7 @@ export function placeForRoute(path = '/', search = '') {
   if (a === 'station') return at('jupiter', siteFor('jupiter'))
   if (a === 'drift' || a === 'drift-lab' || (a === 'view' && (world === 'jupiter' || world === 'jupiter-clouds'))) return { ...at('jupiter', SITES.jupiter), ...(a !== 'view' && Number.isFinite(num('sun')) && { el: num('sun') }) }
   if (a === 'view') return at('mars', siteFor('mars', world))
+  if (a === 'watch' && PLACE_MOODS[world]) return { world, watch: true }
   if (a === 'watch' && WATCH_WORLD[world]) return { world: WATCH_WORLD[world], watch: true }
   return EARTH
 }

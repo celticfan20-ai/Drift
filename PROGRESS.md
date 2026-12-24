@@ -8,8 +8,9 @@ The brief: finish the weak scenes, make the phone a window, northern lights, 17 
 - [x] 2.2 Your sky, `/watch/sky` (also My sky beside the Pleiades): "Point at the sky" uses the compass corrected to true north (`src/lib/astro/declination.js`). `?find=jupiter` leads to one thing.
 - [x] 2.3 Ambient mode (`src/lib/ambient.js`): in every scene's menu.
 - [x] 2.4 Offline (`scripts/sw.template.js`, written to `/sw.js` at build time). Pages come from the network first, so updates still arrive. Playwright does not get the worker unless the address has `?sw`.
-- [ ] 3 Northern lights · [ ] 4 New places 6 to 22 · [ ] 5 Tonight, Night journey, Light's travel time · [ ] 6 Polish and OVERNIGHT.md
-Decisions: tilt and compass were tested with simulated sensors, not on a real iPhone. Photo places use `src/modes/watch/places/PhotoPlace.js`, pictures baked by `scripts/build-places.py`.
+- [x] 4: 6 Orion, 7 Pillars, 8 Carina, 9 Horsehead, 11 Crab (`src/modes/watch/places/`). Done before Part 3 because their photographs were already here.
+- [ ] 3 Northern lights · [ ] 4 New places 10, 12 to 22 · [ ] 5 Tonight, Night journey, Light's travel time · [ ] 6 Polish and OVERNIGHT.md
+Decisions: tilt and compass were tested with simulated sensors, not on a real iPhone. Photo places use `src/modes/watch/places/PhotoPlace.js`, pictures baked by `scripts/build-places.py`, sources in `docs/PLACES.md`. Each place has its own music (`src/lib/audio/placeMoods.js`) and sound (`src/audio/placeSounds.js`), already written for all of the list.
 
 ## 2026-12-24: Audit, second pass
 - Quality steps never go up while frames are few on purpose (`sceneFps() < getFpsCap()`): `Pace.tick(dt, want, climb)` for Watch, the same rule in `JupiterScene._adaptQuality`. They still go down.

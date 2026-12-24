@@ -16,7 +16,7 @@ vec3 look(sampler2D t,vec2 uv,vec2 size,vec2 gx,vec2 gy){ float f=max(length(gx*
 void main(){ vec2 q=vUv*2.-1.; vec3 d=normalize(uF+uR*q.x*uTan.x+uU*q.y*uTan.y), l=vec3(dot(d,uX),dot(d,uY),dot(d,uZ)); vec3 sky=uMilkyK>.003?milky(d)*uMilkyK:vec3(0.);
   vec2 a=vec2(atan(l.x,l.y),asin(clamp(l.z,-1.,1.))), p=vec2(a.x/uSpan.x+.5,.5-a.y/uSpan.y), s=p; vec2 eye=vec2(uEye.x,-uEye.y); for(int i=0;i<6;i++){ float z=near(s); s=mix(s,p+eye*z*uDeep/uSpan,.8); }
   vec2 e=min(s,1.-s)*uSpan; float in1=smoothstep(0.,uEdge,e.x)*smoothstep(0.,uEdge,e.y); { float r=sqrt(far2(s)), w=max(fwidth(r),1e-4)*1.2; in1*= uBall.z>0. ? 1.-smoothstep(1.-w,1.+w,r) : textureLod(uDepth,clamp(s,0.,1.),0.).g; } float off=length(max(-e,0.)+max(uEdge-e,0.)*.5);
-  vec3 col=sky; float spill=uSpill*exp(-off*off/(uEdge*uEdge*5.)); if(spill>.002) col+=lin(textureLod(uPhoto,clamp(s,.04,.96),6.).rgb)*spill*(1.-in1)*.7;
+  vec3 col=sky; float spill=uSpill*exp(-off*off/(uEdge*uEdge*5.)); if(spill>.002) { float lod=log2(max(uSize.x,uSize.y))-2.6; vec2 c=clamp(s,.13,.87); vec3 g=vec3(0.); for(int i=0;i<4;i++) g+=lin(textureLod(uPhoto,clamp(c+vec2(i&1,i>>1)*.16-.08,.1,.9),lod).rgb); col+=g*.25*spill*(1.-in1)*.1; }
   if(in1>0.){ vec2 gx=dFdx(s),gy=dFdy(s); if(max(abs(gx.x),abs(gy.x))>.4){ gx=gy=vec2(0.); } vec3 c=look(uPhoto,s,uSize,gx,gy);
     if(uFineK>0.){ vec2 fs=uFineBox.zw-uFineBox.xy, fu=(s-uFineBox.xy)/fs, fe=min(fu,1.-fu); float k=smoothstep(0.,.05,min(fe.x,fe.y))*uFineK; if(k>0.) c=mix(c,look(uFine,fu,uFineSize,gx/fs,gy/fs),k); }
     col=mix(col,c*uGain,in1); }

@@ -1,6 +1,9 @@
 import { describe, it, expect } from 'vitest'
 import { placeForRoute, musicPlace, timeWeights, sunAt } from './place.js'
-import { MOODS } from './moods.js'
+import { MOODS, MOOD_IDS } from './moods.js'
+import { PLACE_MOODS } from './placeMoods.js'
+import { PLACES } from '../../modes/watch/places/list.js'
+import { SOUND_WORLDS } from '../../audio/worlds.js'
 import { APP_ROUTES } from '../../appRoutes.js'
 import { STAND_WORLDS, WEATHER_WORLDS } from '../../ui/layout/routes.js'
 import { WORLD_ORDER } from '../../modes/globe/worlds.js'
@@ -16,9 +19,16 @@ const WANT = {
   '/': 'earth', '/worlds': 'earth', '/now': 'earth', '/weather': 'earth', '/watch': 'earth', '/style': 'earth', '/perf': 'earth',
   '/view/jupiter': 'jupiter', '/view/jupiter-clouds': 'jupiter', '/view/jezero': 'mars', '/view/gale': 'mars', '/station/jupiter': 'jupiter', '/station': 'jupiter', '/drift': 'jupiter', '/drift-lab': 'jupiter', '/globe': 'mars',
   '/watch/iss': 'earth', '/watch/saturn': 'saturn', '/watch/moon': 'moon', '/watch/jupiter': 'jupiter', '/watch/enceladus': 'enceladus', '/watch/pleiades': 'pleiades', '/watch/sky': 'earth',
-  ...Object.fromEntries(STAND_WORLDS.map((w) => [`/stand/${w}`, w])), ...Object.fromEntries(WEATHER_WORLDS.map((w) => [`/weather/${w}`, w])), ...Object.fromEntries(WORLD_ORDER.map((w) => [`/globe/${w}`, w])),
+  ...Object.fromEntries(PLACES.map((w) => [`/watch/${w.id}`, w.id])), ...Object.fromEntries(STAND_WORLDS.map((w) => [`/stand/${w}`, w])), ...Object.fromEntries(WEATHER_WORLDS.map((w) => [`/weather/${w}`, w])), ...Object.fromEntries(WORLD_ORDER.map((w) => [`/globe/${w}`, w])),
 }
 
+describe('every single place', () => {
+  it('has its own music and its own sound, and no two are alike', () => {
+    for (const p of PLACES) { expect(PLACE_MOODS[p.id], p.id).toBeTruthy(); expect(SOUND_WORLDS[p.hum], p.id).toBeTruthy(); expect(p.hum).toBe(p.id) }
+    const all = [...MOOD_IDS.map((k) => MOODS[k]), ...Object.values(PLACE_MOODS)]
+    expect(new Set(Object.values(PLACE_MOODS).map((m) => m.root + m.mode)).size).toBe(Object.keys(PLACE_MOODS).length); expect(new Set(all.map((m) => m.harm.join() + m.cutoff)).size).toBe(all.length)
+  })
+})
 describe('which world plays where', () => {
   it('every route in the app has its own world, and none is forgotten', () => {
     for (const r of APP_ROUTES) for (const s of r.samples()) { const p = s.path.split('?')[0]; expect(WANT[p], `add ${p} to this list`).toBeTruthy(); expect(placeForRoute(p).world, p).toBe(WANT[p]) }

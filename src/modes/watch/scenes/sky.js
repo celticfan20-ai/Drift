@@ -36,11 +36,11 @@ export default class SkyScene extends Base {
   _place() {
     const w = this.stage.w, h = this.stage.h, zoom = this.stage.look.zoom, spots = [], used = []
     for (const s of this._named()) {
-      if (dot(s.dir, this.h.up) < 0.015 || (s.kind === 'deep' && s.m > 4.5 && zoom < 1.6) || (s.kind === 'figure' && zoom > 2.5)) continue
+      if (dot(s.dir, this.h.up) < 0.015 || (s.name === this.card?.name && s.kind === 'figure') || (s.kind === 'deep' && s.m > 4.5 && zoom < 1.6) || (s.kind === 'figure' && zoom > 2.5)) continue
       const p = this._on(s.dir); if (!p) continue; const rank = s.m - (s.kind === 'planet' ? 6 : s.kind === 'figure' ? -0.4 : 0); spots.push({ s, p, rank })
     }
     spots.sort((a, b) => a.rank - b.rank)
-    for (const o of spots) { if (used.length >= POOL) break; const y = o.p[1] + (o.s.kind === 'figure' ? 0 : 9); if (used.some((q) => Math.abs(q.x - o.p[0]) < 74 && Math.abs(q.y - y) < 17) || o.p[0] < 24 || o.p[0] > w - 24 || (this.card && y < 175)) continue; used.push({ x: o.p[0], y, s: o.s }) }
+    for (const o of spots) { if (used.length >= POOL) break; const y = o.p[1] + (o.s.kind === 'figure' ? -46 : this.card?.name === o.s.name ? 20 : 9); if (used.some((q) => Math.abs(q.x - o.p[0]) < 74 && Math.abs(q.y - y) < 17) || o.p[0] < 24 || o.p[0] > w - 24 || (this.card && y < 175)) continue; used.push({ x: o.p[0], y, s: o.s }) }
     this.pool.forEach((e, i) => { const q = used[i]; if (!q) { e.style.opacity = '0'; return } if (e.textContent !== q.s.name) { e.textContent = q.s.name; e.className = `w-name sky-${q.s.kind}` } e.style.opacity = ''; e.style.transform = `translate(${q.x.toFixed(1)}px, ${q.y.toFixed(1)}px) translateX(-50%)` })
     const c = this.card && this._named().find((x) => x.name === this.card.name), p = c && this._on(c.dir); this.pick.style.opacity = p ? '' : '0'; if (p) this.pick.style.transform = `translate(${p[0].toFixed(1)}px, ${p[1].toFixed(1)}px)`
     // the way to it, when it is off the screen

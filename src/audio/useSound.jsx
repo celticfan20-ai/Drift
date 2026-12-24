@@ -32,7 +32,7 @@ export function useSound({ scape, state, getListener, sleepGain = 1 }) {
 
   const engine = useCallback(() => (engineRef.current ||= new SoundEngine(SCAPES)), [])
   const start = useCallback(async () => {
-    if (!supported) return false
+    if (!supported || !scape) return false
     stopped.current = false
     const ok = await engine().play(scape, stateRef.current)
     setOn(ok)
@@ -48,7 +48,7 @@ export function useSound({ scape, state, getListener, sleepGain = 1 }) {
   // a remembered "on" comes back by itself if this page has already been unlocked by a tap, or else on the first tap.
   // Any later tap also wakes sound that a phone call or the lock screen left paused.
   useEffect(() => {
-    if (!supported) return undefined
+    if (!supported || !scape) return undefined
     const go = () => { if (engineRef.current?.playing) engineRef.current.nudge(); else if (readSoundPref(scape) === 'on' && !stopped.current) start() }
     if (SoundEngine.unlocked()) go()
     window.addEventListener('pointerup', go, { passive: true })

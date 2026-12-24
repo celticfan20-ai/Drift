@@ -6,6 +6,8 @@ import { IconInfo, IconMusic, IconRecenter } from '../../ui/Icons.jsx'
 import { SceneLoading } from '../../ui/SceneLoading.jsx'
 import { WindowRows } from '../../ui/Ambient.jsx'
 import { TiltButton } from '../../ui/TiltRow.jsx'
+import { useSound } from '../../audio/useSound.jsx'
+import { SoundRow, SoundNote } from '../../ui/SoundRow.jsx'
 import { MusicRow } from '../../ui/MusicButton.jsx'
 import { tiltSupported } from '../../lib/tilt.js'
 import { useMusicState, musicSupported, stopMusicQuiet, restoreMusic, toggleMusic, setMusicView, musicLabel } from '../../lib/audio/musicStore.js'
@@ -25,6 +27,7 @@ export default function WatchScene({ scene: W }) {
   const [loaded, setLoaded] = useState(false), [failed, setFailed] = useState(false), [cover, setCover] = useState(false)
   const [info, setInfo] = useState(false), [moved, setMoved] = useState(false), [out, setOut] = useState(null)
   useUnits() // the scenes write metric; L() shows it in the units chosen in More
+  const snd = useSound({ scape: W.hum || null })
   const mu = useMusicState(), music = mu.playing
   const idle = useIdle(4500, info || !loaded || failed, true), hidden = idle
   const [epoch, setEpoch] = useState(() => W.epochs?.find((e) => e.id === new URLSearchParams(location.search).get('epoch'))?.id || 'now')
@@ -112,12 +115,14 @@ export default function WatchScene({ scene: W }) {
       )}
       <Sheet open={info} onClose={() => setInfo(false)} title={W.name}>
         <WindowRows onDone={() => setInfo(false)} />
+        {W.hum && <SoundRow snd={snd} world={W.hum} />}
         <MusicRow remember={false} />
         <dl className="w-about">{(out?.about || W.about).map(([k, t]) => <div key={k}><dt className={`w-tag ${k.split(' ')[0].toLowerCase()}`}>{k}</dt><dd>{L(t)}</dd></div>)}</dl>
+        {W.hum && <SoundNote world={W.hum} />}
         {W.stories && <><h3 className="w-h">Stories</h3><dl className="w-about">{W.stories.map(([k, t]) => <div key={k}><dt className="w-tag">{k}</dt><dd>{t}</dd></div>)}</dl></>}
         {out?.more && <p className="w-more">{L(out.more)}</p>}
         {info && api.current?.stage?.sharpness && <Sharpness stage={api.current.stage} />}
-        <p className="w-more">Space is silent. The music button plays calm music made by the app, which follows this world and the light in the picture: it is not a sound from space.</p>
+        <p className="w-more">{W.air ? '' : 'Space is silent. '}The music button plays calm music made by the app, which follows this world and the light in the picture: it is not a sound from space.</p>
         <p className="w-more">Drag to look around, pinch to zoom. The view stays where you leave it until you tap Recenter.</p>
         <p className="w-more">{W.credit}</p>
       </Sheet>

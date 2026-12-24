@@ -3,6 +3,7 @@
 //   beds  steady layers of filtered noise: [colour, filter, Hz, Q, level, share of it that follows the wind (0..1)]
 //   gust  every (s), level, Hz, attack and release (s)
 //   wander how far each bed's level and pitch stray, slowly and at random, so it never sits still or repeats
+import { PLACE_SOUNDS } from './placeSounds.js'
 import { smoothstep } from './synth.js'
 
 const AIRLESS = { id: 'suit', c: 0, rho: 0, level: 0.7, wander: 0.10,
@@ -46,7 +47,7 @@ export const SOUND_WORLDS = {
     gust: { every: 7.5, level: 0.34, hz: 520, q: 1.5, attack: 2.4, release: 4.5 },
     menu: 'The strongest wind of all, cold and thin-sounding',
     about: 'Nobody has recorded sound here. The fastest winds known blow on Neptune, so this is the strongest wind in the app, with the most gusts. The thin, cold tone is an artistic choice, not a measurement. There is no thunder, because no flash has ever been seen here.' },
-  moon: AIRLESS, mercury: AIRLESS, io: { ...AIRLESS, about: AIRLESS.about.replace('with no air there is nothing', 'Io’s wisp of sulfur dioxide is far too thin') }, europa: AIRLESS,
+  moon: AIRLESS, mercury: AIRLESS, io: { ...AIRLESS, about: AIRLESS.about.replace('with no air there is nothing', 'Io’s wisp of sulfur dioxide is far too thin') }, europa: AIRLESS, ...PLACE_SOUNDS,
 }
 export const isAirless = (world) => SOUND_WORLDS[world]?.id === 'suit'
 

@@ -4,11 +4,12 @@
 // low-pass centre in Hz, `breathe` = slow swell: seconds per breath and depth), `air` = a soft bed of filtered noise,
 // and `layers` = the instruments that play single notes: range, seconds between phrases, notes in a phrase, seconds between notes.
 // `moves[d]` lists the chord degrees (0-6) that may follow degree d, most likely first. Nothing has a beat: every gap is random.
+import { PLACE_MOODS } from './placeMoods.js'
 const warmMoves = { 0: [3, 4, 1, 5], 1: [0, 4, 3], 3: [0, 4, 1], 4: [0, 3, 5, 1], 5: [3, 0, 4], 2: [0, 3], 6: [0, 4] }
 const darkMoves = { 0: [5, 3, 6, 4], 1: [0, 5], 3: [0, 5, 6], 4: [0, 5, 3], 5: [0, 6, 3], 6: [0, 5], 2: [0, 3] }
 const stillMoves = { 0: [4, 3], 1: [0, 4], 2: [0, 4], 3: [0, 4], 4: [0, 3], 5: [0, 4], 6: [0, 4] }
 
-export const MOODS = {
+const WORLDS = {
   earth: { // warm, familiar, hopeful: soft keys over a full chord
     name: 'Earth', root: 50, mode: 'ionian', moves: warmMoves, shapes: ['add9', 'seventh', 'triad'],
     padLo: 50, padHi: 76, voices: 4, harm: [1, 0.36, 0.14, 0.05], padLevel: 0.2, cutoff: 1300, cutoffDepth: 0.3, breathe: [17, 0.18],
@@ -100,7 +101,8 @@ export const MOODS = {
     ],
   },
 }
-export const MOOD_IDS = Object.keys(MOODS)
+export const MOOD_IDS = Object.keys(WORLDS)
+export const MOODS = { ...WORLDS, ...PLACE_MOODS }
 
 /**
  * What each time of day does. Multipliers, unless noted. bright: pad low-pass. high: low-pass on the played notes.
