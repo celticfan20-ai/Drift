@@ -27,7 +27,7 @@ def build(S, quick):
         c = mix(C(.84, .77, .67), C(.93, .89, .81), np.clip((n1 - .5) * 3 + .5, 0, 1)) * (.93 + .14 * n2); c = mix(c, C(.62, .45, .32), np.clip((fbm(x / 2600, y / 2600, 6, 63, px=px / 2600) - .57) * 5, 0, .5))
         B = sum(berg(u, v, px, *m) for m in M); k = np.clip(B / 60, 0, 1); ice = mix(C(.62, .55, .47), C(.40, .235, .145), np.clip((fbm(x / 1500, y / 1500, 6, 64, px=px / 1500) - .42) * 4, 0, 1)); snow = np.clip((.62 - slope) / .25, 0, 1); ice = mix(ice, C(.84, .78, .68), snow * .75); return mix(c, ice, k)
     ice_ = material('ice', oren=.35, grain=(22., .0022, .04)); o, z0 = ground(height, colour, ice_, eye=1.65, naz=2400 if quick else 6000, near=1.25, far=1900, radius=RAD, rings=np.r_[np.geomspace(1.25, 50, 1250, endpoint=False), np.geomspace(50, 1900, 300)])
-    range_(height, colour, material('berg', oren=.4, grain=(.06, 2.2, .10)), 1880, 34000, radius=RAD, rows=2400, naz=7000)
+    range_(height, colour, material('berg', oren=.4, grain=(.06, 2.2, .10)), 1880, 34000, radius=RAD, rows=2200, naz=6000)
     rng = np.random.default_rng(6); prot = [rock(120 + i, material(f'b{i}', ((.74, .67, .57), (.62, .50, .38), (.80, .74, .65))[i % 3], attr=False, oren=.4, grain=(6., .02, .07)), detail=4 if quick else 5, flat=.8, rough=.2, facets=9) for i in range(6)]
     x, y, s = stones(rng, 2600 if quick else 6000, 3.2, 1500, .03, 6., .62, lambda x, y: (fbm(x / 50, y / 50, 3, 77) + .3 * rng.random(len(x))) > .68); h = height(x[None], y[None], np.full((1, len(x)), .05))[0] - z0 - 1.65; scatter(prot, np.c_[x, y, h], s, rng, sink=.16)
     sun(330, 15.6, 3.2, angle=.10); world((.020, .024, .034)); return dict(front=((AZ - 75, AZ + 75), (-34, 30), 1.65, 0))
