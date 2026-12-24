@@ -30,7 +30,7 @@ export function panoPlace(c) {
       const [a0, a1, e0, e1] = G.box.map((x) => x * D); u.uFrontBox.value.set(a0, a1, e0, e1); u.uBackBox.value.set(a1 - 0.5 * D, a0 + 2 * Math.PI + 0.5 * D, e0, e1); u.uFrontSize.value.set(...G.sizes[0]); u.uBackSize.value.set(...G.sizes[1])
       this.mat = s.own(quadMaterial(panoShader({ ...c, mask: !!G.mask }), u)); this.milkyIn = 0
       if (c.soft) this.softMat = s.own(quadMaterial(softShader(c.soft.glsl), u))
-      loadTexture(r, '/watch/milkyway.webp', { ...o, aniso: 1 }).then((t) => { if (s.dead) return t.dispose(); u.uMilky.value = s.own(t); this.milkyIn = 0.001 }).catch(() => { /* the faintest light: fine without */ })
+      loadTexture(r, '/watch/milkyway-fine.webp', { ...o, aniso: 1 }).then((t) => { if (s.dead) return t.dispose(); u.uMilky.value = s.own(t); this.milkyIn = 0.001 }).catch(() => { /* the faintest light: fine without */ })
       const tex = (url, x) => loadTexture(r, url, { ...o, aniso: 1, srgb: false, wrapX: false, ...x }).then((t) => s.dead ? (t.dispose(), null) : s.own(t))
       // the wide picture and the depth first, so there is ground at once; the sharp front follows
       const [bin, back, depth, front, mask, disc] = await Promise.all([fetch('/watch/pleiades/stars.bin', o).then((x) => { if (!x.ok) throw new Error(`stars ${x.status}`); return x.arrayBuffer() }), tex(G.back), tex(G.depth, { wrapX: true, mip: false }), tex(G.front), G.mask ? tex(G.mask, { mip: false }) : null, c.disc ? tex(c.disc.tex, { wrapX: true }) : null, ...(c.textures || []).map(([k, url, x]) => tex(url, x).then((t) => { if (t) u[k].value = t }))])

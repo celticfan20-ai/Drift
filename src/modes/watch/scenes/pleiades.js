@@ -40,7 +40,7 @@ export default class PleiadesScene {
   async load(onStep) {
     const s = this.stage, r = s.renderer, o = { signal: this.ac.signal }
     const file = (u) => fetch(u, o).then((x) => { if (!x.ok) throw new Error(`stars ${x.status}`); return x.arrayBuffer() })
-    const band = loadTexture(r, '/watch/milkyway.webp', { ...o, aniso: 1 }).catch(() => null) // the biggest file and the faintest light: it fades in when it comes
+    const band = loadTexture(r, '/watch/milkyway-fine.webp', { ...o, aniso: 1 }).catch(() => null) // the biggest file and the faintest light: it fades in when it comes
     const [neb, bin, far] = await Promise.all([loadTexture(r, '/watch/pleiades/m45.webp', { ...o, wrapX: false, aniso: 2 }), file('/watch/pleiades/stars.bin'), file('/watch/pleiades/faint.bin')])
     if (s.dead) return
     s.own(neb); const none = s.own(new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1)), noise = s.own(noiseTexture(512)), v = () => ({ value: new THREE.Vector3() })

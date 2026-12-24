@@ -29,7 +29,7 @@ export function photoPlace(c) {
       const none = this.none = s.own(new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1)); none.needsUpdate = true; const flat = this.flat = s.own(new THREE.DataTexture(new Uint8Array([128, 255, 0, 255]), 1, 1)); flat.needsUpdate = true
       this.u = { uR: V3(), uU: V3(), uF: V3(), uX: V3(), uY: V3(), uZ: V3(), uTan: V2(), uSpan: V2(), uEye: V2(), uSize: V2(), uFineSize: V2(), uFineBox: { value: new THREE.Vector4() }, uBall: { value: new THREE.Vector4() }, uDeep: { value: 0 }, uFineK: { value: 0 }, uMilkyK: { value: 0 }, uEdge: { value: 0.2 }, uGain: { value: c.gain || 1 }, uSpill: { value: c.spill ?? 1 }, uPhoto: { value: none }, uFine: { value: none }, uDepth: { value: none }, uMilky: { value: none } }
       this.mat = s.own(quadMaterial(PHOTO, this.u)); this.pics = {}; this.milkyIn = 0
-      loadTexture(r, '/watch/milkyway.webp', { ...o, aniso: 1 }).then((t) => { if (s.dead) return t.dispose(); this.u.uMilky.value = s.own(t); this.milkyIn = 0.001 }).catch(() => { /* the faintest light: fine without */ })
+      loadTexture(r, '/watch/milkyway-fine.webp', { ...o, aniso: 1 }).then((t) => { if (s.dead) return t.dispose(); this.u.uMilky.value = s.own(t); this.milkyIn = 0.001 }).catch(() => { /* the faintest light: fine without */ })
       const [bin] = await Promise.all([fetch('/watch/pleiades/stars.bin', o).then((x) => { if (!x.ok) throw new Error(`stars ${x.status}`); return x.arrayBuffer() }), this._photo(this.which)])
       if (s.dead) return
       const f = new Float32Array(bin), n = f.length / 5, own = c.stars || [], pos = new Float32Array(n * 3), att = new Float32Array(n * 2)

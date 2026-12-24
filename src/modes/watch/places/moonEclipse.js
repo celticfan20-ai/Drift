@@ -9,7 +9,7 @@ let memo = null
 export function nextTotal(now) { if (memo && memo.date > now) return memo; let e = Astronomy.SearchLunarEclipse(now); while (e.kind !== 'total') e = Astronomy.NextLunarEclipse(e.peak); return memo = { date: e.peak.date, minutes: Math.round(e.sd_total * 2) } }
 export default panoPlace({
   ground: { front: `${P}front.webp`, back: `${P}back.webp`, depth: `${P}depth.webp`, sizes: [[5632, 2403], [4608, 1398]], box: [188, 338, -34, 30] },
-  look: [263, 11, 46], high: 85, maxZoom: 9, views: [{ id: 'stay', look: [263, 11, 46] }, { id: 'ring', look: [263.2, 19.9, 6] }], milky: 0.05, reach: 0.12, glow: 0.05, stars: { gain: 0.8 }, frame: W.frame, when: () => nextTotal(appNow()),
+  look: [263, 11, 46], high: 85, maxZoom: 9, views: [{ id: 'stay', look: [263, 11, 46] }, { id: 'ring', look: [263.2, 19.9, 6] }], milky: 0.04, reach: 0.12, glow: 0.05, stars: { gain: 0.8 }, frame: W.frame, when: () => nextTotal(appNow()),
   disc: { tex: '/watch/earth/night-base.webp', k: 0, dark: 0.5, at: (s) => W.disc(s) }, points: (s) => W.points(s),
   live(u, s) { u.uMilkyK.value *= Math.min(1, s.stage.look.fov / 30) },
   front: true, land: true,

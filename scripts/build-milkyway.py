@@ -1,0 +1,11 @@
+"""python3 scripts/build-milkyway.py <work folder> : public/watch/milkyway-fine.webp, the band of the Milky Way behind every night sky. From NASA's Deep Star Maps 2020 (see build-deep-sky.py), no part washed out.
+Same directions and brightness as the older, smaller milkyway.webp. Shown as the stored value to the power 1.35."""
+import os, sys, numpy as np, cv2
+from PIL import Image
+S = sys.argv[1]; P = f'{os.path.dirname(os.path.abspath(__file__))}/../public/watch/'; A = np.load(f'{S}/dl/deepstar/mw16.npy', mmap_mode='r'); W, H = 3072, 1536
+c = np.stack([cv2.resize(np.asarray(A[..., i], np.float32), (W, H), interpolation=cv2.INTER_AREA) for i in range(3)], -1); c = np.minimum(np.nan_to_num(c, posinf=.3), .3); w = np.concatenate([c[:, -16:], c, c[:, :16]], 1); b = cv2.GaussianBlur(np.minimum(w, cv2.GaussianBlur(w, (0, 0), 3) * 1.6), (0, 0), .8)[:, 16:-16]; q = cv2.GaussianBlur(np.minimum(w, cv2.GaussianBlur(w, (0, 0), 3) * 1.6), (0, 0), 2.6)[:, 16:-16]; k = np.clip(q.mean(2, keepdims=True) / np.percentile(q.mean(2), 93), 0, 1); k = .12 + .88 * k; b = b * k + q * (1 - k) # the faint parts are smoother, lone bright stars flattened: the app draws them itself
+old = (np.asarray(Image.open(P + 'milkyway.webp').convert('RGB').resize((W, H), Image.BILINEAR), np.float32) / 255) ** 1.35; lo, ln = old @ np.float32([.3, .5, .2]), b @ np.float32([.3, .5, .2])
+print('same direction?', np.corrcoef(cv2.resize(lo, (512, 256), interpolation=cv2.INTER_AREA).ravel(), cv2.resize(ln, (512, 256), interpolation=cv2.INTER_AREA).ravel())[0, 1].round(3)); band = (ln > np.percentile(ln, 80)) & (ln < np.percentile(ln, 97)); base = np.percentile(ln, 8); g = np.median(lo[band]) / np.median(ln[band] - base * .8)
+v = np.clip(b - base * .8, 0, None) * g; l = (v @ np.float32([.3, .5, .2]))[..., None]; v = l + (v - l) * .5; v = v / np.maximum(l, 1e-5) * (l * 1.12 / (1 + l * .95)); mx = v.max(2, keepdims=True); v = np.where(mx > .98, v / mx * .98, v)
+o = (v ** (1 / 1.35) * 255 + np.random.default_rng(1).random((H, W, 1))).clip(0, 255).astype(np.uint8); Image.fromarray(o).save(P + 'milkyway-fine.webp', quality=88, method=5); print(o.shape, os.path.getsize(P + 'milkyway-fine.webp') // 1024, 'kB', np.percentile(o, [5, 50, 90, 99, 99.9, 100]))
+cv2.imwrite(S + '/found/z.png', np.roll(o, 1024, 1)[400:1700, 400:2700, ::-1])

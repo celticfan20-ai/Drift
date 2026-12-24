@@ -7,7 +7,8 @@ uniform sampler2D uPhoto,uFine,uDepth,uMilky;
 float far2(vec2 s){ vec2 q=(s-uBall.xy)/uBall.zw; return dot(q,q); }
 float near(vec2 s){ return uBall.z>0. ? max(0.,1.-far2(s)) : textureLod(uDepth,clamp(s,0.,1.),0.).r-.5; }
 vec3 lin(vec3 c){ return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c)); }
-vec3 milky(vec3 d){ vec2 m=vec2(.5-atan(d.y,d.x)/(2.*PI),.5-asin(clamp(d.z,-1.,1.))/PI), ax=dFdx(m), ay=dFdy(m); ax.x-=round(ax.x); ay.x-=round(ay.x); vec2 e=1.1/vec2(textureSize(uMilky,0)), f=vec2(-e.x*.45,e.y), g=vec2(e.x,e.y*.45); return pow((textureGrad(uMilky,m+f,ax,ay).rgb+textureGrad(uMilky,m-f,ax,ay).rgb+textureGrad(uMilky,m+g,ax,ay).rgb+textureGrad(uMilky,m-g,ax,ay).rgb)*.25,vec3(1.35)); } // four taps, so its picture dots never show
+vec3 milky(vec3 d){ vec2 m=vec2(.5-atan(d.y,d.x)/(2.*PI),.5-asin(clamp(d.z,-1.,1.))/PI), z=vec2(textureSize(uMilky,0)), p=m*z-.5, f=fract(p), a=f*f, b=a*f; p-=f; vec2 w0=(1.-3.*f+3.*a-b)/6., w1=(4.-6.*a+3.*b)/6., w3=b/6., w2=1.-w0-w1-w3, g=w2+w3, s0=(p-.5+w1/(w0+w1))/z, s1=(p+1.5+w3/g)/z; // smooth between its picture dots however close you look
+  return pow(mix(mix(textureLod(uMilky,s0,0.).rgb,textureLod(uMilky,vec2(s1.x,s0.y),0.).rgb,g.x),mix(textureLod(uMilky,vec2(s0.x,s1.y),0.).rgb,textureLod(uMilky,s1,0.).rgb,g.x),g.y),vec3(1.35)); }
 // Catmull-Rom where the photo is magnified: rounder and crisper than plain smoothing, never blocky
 vec3 look(sampler2D t,vec2 uv,vec2 size,vec2 gx,vec2 gy){ float f=max(length(gx*size),length(gy*size)); vec3 soft=textureGrad(t,uv,gx,gy).rgb; if(f>.95) return lin(soft);
   vec2 p=uv*size, c=floor(p-.5)+.5, q=p-c; vec2 w0=q*(-.5+q*(1.-.5*q)), w1=1.+q*q*(-2.5+1.5*q), w2=q*(.5+q*(2.-1.5*q)), w3=q*q*(-.5+.5*q), w=w1+w2, a=(c-1.)/size, b=(c+w2/w)/size, d=(c+2.)/size;
