@@ -16,10 +16,10 @@ const LAND = `uniform vec4 uLava; // top and bottom of the strip in radians, rea
 float kea(float a){ float x=(a+.62)/1.9; if(x<=0.||x>=1.) return 0.; // the long outline of Mauna Kea, a real shield volcano
   const float H[16]=float[16](0.,.10,.24,.40,.45,.56,.71,.85,.93,1.,.90,.80,.62,.40,.17,0.); float k=x*15.; int i=int(k); float f=k-float(i); return mix(H[i],H[min(i+1,15)],f*f*(3.-2.*f))*.088; }
 vec4 land(vec3 rd,float lod){ float a=atan(rd.x,rd.y), el=asin(clamp(rd.z,-1.,1.)); vec3 S=vec3(dot(uSun,uX),dot(uSun,uY),dot(uSun,uZ)); float sa=a-atan(S.x,S.y); sa=atan(sin(sa),cos(sa)); float glow=exp(-acos(clamp(dot(rd,S),-1.,1.))*2.4); vec3 haze=vec3(.0035,.0060,.0125)+vec3(.050,.038,.029)*glow;
-  float px=uPx*1.1, r=kea(a), far=clamp((r-el)/px+.5,0.,1.)*step(.0005,r); vec3 mt=haze*(.50+1.3*smoothstep(.06,-.01,el))+vec3(.0010,.0018,.0036); vec2 uv=vec2(a*7./(2.*PI)+.36,(uLava.x-el)/(uLava.x-uLava.y)); if(el>uLava.x) return vec4(mt*far,far)*uLava.z;
+  float px=uPx*1.1, r=kea(a), far=clamp((r-el)/px+.5,0.,1.)*step(.0005,r); vec3 mt=haze*(.26+.20*smoothstep(.05,-.01,el))*(.72+.56*textureLod(uNoise,vec2(a*1.9+el*3.,el*21.+a*.7),0.).g)+vec3(.0008,.0014,.0028); vec2 uv=vec2(a*7./(2.*PI)+.36,(uLava.x-el)/(uLava.x-uLava.y)); if(el>uLava.x) return vec4(mt*far,far)*uLava.z;
   vec4 g=textureLod(uGround,vec2(uv.x,min(uv.y,.995)),lod); vec2 n=(g.gb-.5)*2.; float near=clamp(-el/.45,0.,1.), t=1.75/max(-el,.004); // metres away
   float b=g.r*2.4, lit=max(0.,S.z*1.2+(-n.y*cos(sa)*1.25+n.x*sin(sa)*1.25)+.03); lit=smoothstep(.02,1.5,lit)*1.5+.10; float face=.30+.70*exp(-sa*sa*1.3), wide=.82+.18*sin(a*2.3+1.)*sin(a*1.1);
-  vec3 al=vec3(.0225,.0228,.0250)*pow(b,1.8)*wide; vec3 L=al*(vec3(1.,.80,.58)*lit*4.6*face+vec3(.34,.58,1.)*1.75*(.8+.5*n.y)+vec3(1.,.84,.68)*.16);
+  vec3 al=vec3(.0225,.0228,.0250)*pow(b,1.45)*.92*wide; vec3 L=al*(vec3(1.,.80,.58)*lit*3.5*(.35+.65*face)*face+vec3(.36,.60,1.)*1.45*(.9+.25*n.y)+vec3(1.,.84,.68)*.16);
   L+=vec3(1.,.86,.68)*pow(clamp(b-.95,0.,1.),2.)*lit*face*.035; // the glassy skin of fresh lava
   L*=1.-smoothstep(-.33,-.52,el)*.97; L=mix(L,haze,.80*(1.-exp(-t/170.))); return vec4(mix(mt*far,L,g.a),max(far,g.a))*uLava.z; }
 `
@@ -51,7 +51,7 @@ float ridge(float a){ float x=a/(2.*PI); float h=textureLod(uNoise,vec2(x*2.,.37
 vec3 home(vec3 col,vec3 d,out float dist){
   float up=dot(d,uZ), el=asin(clamp(up,-1.,1.)), az=atan(dot(d,uX),dot(d,uY)); dist=0.; float X=1./(max(up,0.)+.05), T=mix(1.,exp(-.13*X),uLand);
   vec3 g=mix(vec3(.0011,.0016,.0030),vec3(.0052,.0062,.0078),exp(-max(el,0.)*4.6))*(1.+uMoonK*3.2)+vec3(.05,.10,.26)*uDusk*exp(-max(el,0.)*2.4); col=col*T+g*uLand;
-  float dm=acos(clamp(dot(d,uMoon),-1.,1.)); if(uMoonK>0.){ col+=uLand*uMoonK*vec3(.80,.88,1.)*(.05*exp(-dm*9.)+.09*exp(-dm*45.))*(.12+.88*smoothstep(.00005,.0006,uPx)); if(dm<.0052){ vec3 r=normalize(cross(uMoon,uZ)),u=cross(r,uMoon); vec2 e=vec2(dot(d,r),dot(d,u))/.00455; float z=1.-dot(e,e); if(z>0.){ vec3 n=r*e.x+u*e.y-uMoon*sqrt(z); col+=uLand*T*max(dot(n,uMoonSun),0.)*moonPic(n)*1.55*smoothstep(0.,.06,z); } } }
+  float dm=acos(clamp(dot(d,uMoon),-1.,1.)); if(uMoonK>0.){ col+=uLand*uMoonK*vec3(.80,.88,1.)*(.05*exp(-dm*9.)+.09*exp(-dm*45.))*(.12+.88*smoothstep(.00005,.0006,uPx)); if(dm<.0052){ vec3 r=normalize(cross(uMoon,uZ)),u=cross(r,uMoon); vec2 e=vec2(dot(d,r),dot(d,u))/.00455; float z=1.-dot(e,e); if(z>0.){ vec3 n=r*e.x+u*e.y-uMoon*sqrt(z); col+=uLand*T*(pow(max(dot(n,uMoonSun),0.),.75)+.006)*moonPic(n)*1.7*smoothstep(0.,max(.03,3.*uPx/.00455),z); } } }
   float s=el>.085?0.:el<-.02?1.:smoothstep(uPx,-uPx,el-ridge(az)); vec3 earth=vec3(.0011,.0014,.0019)*(1.+2.*uMoonK)*(1.-.5*smoothstep(0.,-.35,el)); col=mix(col,earth,s*uLand); if(s*uLand>.5) dist=1000.; return col; }
 
 

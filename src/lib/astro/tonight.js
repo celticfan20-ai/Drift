@@ -18,13 +18,13 @@ export function nightOf(date, here) {
 const placeOf = (body, d, o) => { const q = A.Equator(body, d, o, true, true), h = A.Horizon(d, o, q.ra, q.dec, 'normal'); return { alt: h.altitude, az: h.azimuth } }
 /** The best moment within the night: the highest, but an evening hour is worth more than one long after midnight. */
 function best(night, f) {
-  let b = null; const late = 5.5 * HOUR
-  for (let t = +night.start; t < +night.end; t += 10 * MIN) { const d = new Date(t), p = f(d), s = p.alt - Math.max(0, t - night.start - late) / HOUR * 7; if (p.alt > 8 && (!b || s > b.s)) b = { ...p, s, t: d } }
+  let b = null; const late = 4 * HOUR
+  for (let t = +night.start; t < +night.end; t += 10 * MIN) { const d = new Date(Math.round(t / (5 * MIN)) * 5 * MIN), p = f(d), s = p.alt - Math.max(0, t - night.start - late) / HOUR * 13; if (p.alt > 8 && (!b || s > b.s)) b = { ...p, s, t: d } }
   return b
 }
 const PHASES = [[0.03, 'New Moon'], [0.22, 'Crescent Moon'], [0.28, 'Half Moon'], [0.47, 'Almost full Moon'], [0.53, 'Full Moon'], [0.72, 'Waning Moon'], [0.78, 'Half Moon'], [0.97, 'Waning crescent Moon'], [1.01, 'New Moon']]
 export const phaseName = (d) => { const f = A.MoonPhase(d) / 360; return PHASES.find(([x]) => f < x)[1] }
-const SAY = { Mercury: 'Small and quick, never far from the Sun', Venus: 'The brightest thing up there after the Moon', Mars: 'A steady, rust-coloured point', Jupiter: 'Very bright and steady. Binoculars show its moons', Saturn: 'Steady and golden. A small telescope shows the rings' }
+const SAY = { Mercury: 'Small and quick, never far from the Sun', Venus: 'The brightest thing up there after the Moon', Mars: 'A steady, rust-colored point', Jupiter: 'Very bright and steady. Binoculars show its moons', Saturn: 'Steady and golden. A small telescope shows the rings' }
 
 // International Meteor Organization, 2027 Meteor Shower Calendar, Table 5: the Sun's longitude at the peak (J2000), the point they seem to come from, and the most an ideal observer sees in an hour
 export const SHOWERS = [

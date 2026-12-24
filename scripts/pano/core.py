@@ -91,10 +91,12 @@ def material(name, colour=None, rough=.95, spec=.0, attr=True, oren=.5, emit=Non
         e = nt.nodes.new('ShaderNodeEmission'); e.inputs['Color'].default_value = (*emit, 1); nt.links.new(e.outputs[0], out.inputs[0]); return m
     nt.links.new(sh, out.inputs['Surface']); return m
 SECTOR = None
+FULL = False # a crop at the final sharpness
 def ground(height, colour, mat, eye=1.65, az=(-180, 180), naz=4096, near=1.2, far=40000, nr=900, radius=None, name='ground', keep=None, rings=None):
     """The land as rings round you, finer near your feet: height(x, y, px) and colour(x, y, z, px, slope) are asked for every point. radius: the world's, so the land falls away below its horizon. rings: your own distances, when far things need more."""
     if SECTOR and az == (-180, 180): # a preview: full detail only where it looks
-        m, h = SECTOR; k = dict(eye=eye, near=near, far=far, radius=radius, keep=keep); few = None if rings is None else rings[::2]; ground(height, colour, mat, az=(m + h, m + 360 - h), naz=700, nr=300, name=name + '-rest', **k); return ground(height, colour, mat, az=(m - h - .3, m + h + .3), naz=int(naz * h / 180), nr=int(nr * .8), name=name, rings=few, **k)
+        m, h = SECTOR; k = dict(eye=eye, near=near, far=far, radius=radius, keep=keep); few = rings if FULL or rings is None else rings[::2]; ground(height, colour, mat, az=(m + h, m + 360 - h), naz=700, nr=300, name=name + '-rest', **k); return ground(height, colour, mat, az=(m - h - .3, m + h + .3), naz=int(naz * h / 180), nr=nr if FULL else int(nr * .8), name=name, rings=few, **k)
+    if rings is None and nr >= 1200: rings = np.r_[np.geomspace(near, near * 40, 1250, endpoint=False), np.geomspace(near * 40, far, 650)] # a step an inch high needs rings finer than that, or its edge turns into teeth
     r = near * (far / near) ** (np.linspace(0, 1, nr) ** .9) if rings is None else rings; nr = len(r); a = np.radians(np.linspace(*az, naz)); R, A = np.meshgrid(r, a, indexing='ij'); x, y = R * np.sin(A), R * np.cos(A); px = np.maximum(R * np.radians((az[1] - az[0]) / naz), np.gradient(r)[:, None] * .5)
     z = height(x, y, px).astype(np.float64); z0 = float(height(np.zeros((1, 1)), np.zeros((1, 1)), np.full((1, 1), .05))[0, 0]) if not isinstance(eye, tuple) else 0; zz = z - z0 - (eye if not isinstance(eye, tuple) else eye[0])
     gr = np.gradient(z, axis=0) / np.gradient(r)[:, None]; ga = np.gradient(z, axis=1) / (R * np.gradient(a)[None]); slope = np.hypot(gr, ga); col = colour(x, y, z, px, slope)

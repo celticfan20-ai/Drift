@@ -9,6 +9,7 @@ import { MARS_SITES } from '../lib/astro/mars.js'
 import { mergeRoverReadings, isStale } from '../lib/conditions/marsData.js'
 import Screen from '../ui/layout/Screen.jsx'
 import Happening from './Happening.jsx'
+import Tonight from './Tonight.jsx'
 import WatchCards from '../modes/watch/WatchCards.jsx'
 import PlaceArt from './PlaceArt.jsx'
 import { readingText, useUnits } from '../lib/units.js'
@@ -82,6 +83,7 @@ export default function Home() {
         {PLACES.map((p) => <PlaceCard key={p.id} place={p} t={t} />)}
       </section>
 
+      <Tonight />
       <Happening />
 
       <section aria-label="Watch">

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { lightLeft, PLACE_LIGHT } from '../../lib/astro/light.js'
 import TopBar from '../../ui/layout/TopBar.jsx'
 import { Sheet } from '../../ui/layout/Sheet.jsx'
 import { IconButton, useIdle } from '../../ui/Chrome.jsx'
@@ -25,7 +26,7 @@ export default function WatchScene({ scene: W }) {
   const host = useRef(null), api = useRef(null), clock = useRef(null), sun = useRef(null)
   const [speed, setSpeed] = useState(() => (new URLSearchParams(location.search).get('speed') || read(SPEED)) === 'real' ? 'real' : 'relaxed')
   const [loaded, setLoaded] = useState(false), [failed, setFailed] = useState(false), [cover, setCover] = useState(false)
-  const [info, setInfo] = useState(false), [moved, setMoved] = useState(false), [out, setOut] = useState(null)
+  const [then, setThen] = useState(false), [info, setInfo] = useState(false), [moved, setMoved] = useState(false), [out, setOut] = useState(null)
   useUnits() // the scenes write metric; L() shows it in the units chosen in More
   const snd = useSound({ scape: W.hum || null })
   const mu = useMusicState(), music = mu.playing
@@ -73,6 +74,8 @@ export default function WatchScene({ scene: W }) {
   const pickEpoch = (e) => { if (e.id === epoch) return; setEpoch(e.id); clock.current.setEpoch(e.id, e.at); covered(() => api.current?.again?.()) }
   const recenter = () => { api.current?.stage.look.recenter(); setMoved(false) }
 
+  // beside a star its light is only days old: this is for things seen from home
+  const fromHome = !out?.flying && !(W.id === 'pleiades' && view !== 'sky'), light = fromHome && PLACE_LIGHT[W.id] ? lightLeft(PLACE_LIGHT[W.id], now()) : null
   const canPoint = W.point && tiltSupported() && !out?.flying && (!W.views || view === W.point)
   const real = speed === 'real', trip = () => covered(() => api.current?.trip?.())
   const time = out?.date ? out.date.toLocaleTimeString([], { ...(Math.abs(out.date - now()) > 72e6 && { weekday: 'long' }), hour: 'numeric', minute: '2-digit' }) : ''
@@ -82,10 +85,11 @@ export default function WatchScene({ scene: W }) {
       <SceneLoading name={W.world} loaded={loaded && !cover} failed={failed} />
       <div className="w-shade" aria-hidden="true" />
       <TopBar right={<><TiltButton /><IconButton label="About this view" onClick={() => setInfo(true)}><IconInfo /></IconButton></>} />
-      {loaded && !failed && (out?.skipTo || out?.note || out?.card) && (
+      {loaded && !failed && (out?.skipTo || out?.note || out?.card || (then && light)) && (
         <div className="w-note" role="status">
           {out.skipTo && <b>Skipping ahead to {out.skipTo.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</b>}
-          {out.card && <b>{out.card.name}</b>}{out.card && <span>{L(out.card.fact)}</span>}
+          {out.card && <b>{out.card.name}</b>}{out.card && <span>{L(out.card.fact)}</span>}{out.card && fromHome && lightLeft(out.card.name) && <span className="w-then">{lightLeft(out.card.name).text}</span>}
+          {then && light && !out.card && <><b>Light’s travel time</b><span>{light.text}</span></>}
           {out.note && <span>{out.note}</span>}
         </div>
       )}
@@ -95,6 +99,7 @@ export default function WatchScene({ scene: W }) {
             {out?.light && <div className="t-eyebrow w-light">{out.light}</div>}
             <h1 className="w-title t-display">{out?.title || W.name}</h1>
             <p className="w-sub t-mono">{L(out?.line)}</p>
+            {light && <button className="w-ago" aria-pressed={then} onClick={() => setThen(!then)}>{then ? 'Hide' : 'When this light left'}</button>}
             <p className="w-speed">{out?.still ? out.still : real ? (out?.realNote || 'Real speed, right now.') : (out?.fastNote || `Time is sped up ${W.rate} times.`)}{W.clocked && time && epoch === 'now' ? ` Showing ${time}, your time.` : ''}</p>
           </div>
           {W.views && <div className="w-row"><div className="seg w-seg" role="group" aria-label="What to see">{W.views.map((v) => <button key={v.id} className={!out?.flying && view === v.id ? 'on' : ''} aria-pressed={!out?.flying && view === v.id} onClick={() => pickView(v)}>{v.label}</button>)}</div></div>}
@@ -120,6 +125,7 @@ export default function WatchScene({ scene: W }) {
         <dl className="w-about">{(out?.about || W.about).map(([k, t]) => <div key={k}><dt className={`w-tag ${k.split(' ')[0].toLowerCase()}`}>{k}</dt><dd>{L(t)}</dd></div>)}</dl>
         {W.hum && <SoundNote world={W.hum} />}
         {W.stories && <><h3 className="w-h">Stories</h3><dl className="w-about">{W.stories.map(([k, t]) => <div key={k}><dt className="w-tag">{k}</dt><dd>{t}</dd></div>)}</dl></>}
+        {light && <p className="w-more">Light’s travel time: {light.text}</p>}
         {out?.more && <p className="w-more">{L(out.more)}</p>}
         {info && api.current?.stage?.sharpness && <Sharpness stage={api.current.stage} />}
         <p className="w-more">{W.air ? '' : 'Space is silent. '}The music button plays calm music made by the app, which follows this world and the light in the picture: it is not a sound from space.</p>

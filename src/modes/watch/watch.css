@@ -58,3 +58,6 @@
 .w-root .sky-names .w-name[style*="opacity: 0"]:not(.pick):not(.x) { opacity: 0 !important; }
 .sky-names .sky-figure { letter-spacing: .14em; text-transform: uppercase; font-size: 10px; color: #a9bbe0; } .sky-names .sky-deep { color: #cbb4ea; } .sky-names .sky-planet { color: #f2dcae; }
 .w-arrow { position: absolute; left: -11px; top: -11px; width: 22px; height: 22px; transition: opacity var(--dur-3) var(--ease); } .w-arrow::before { content: ''; position: absolute; inset: 3px; border-top: 2px solid #f2dcae; border-right: 2px solid #f2dcae; transform: rotate(45deg); }
+.sky-names .sky-pass { color: #bfe3ff; } .sky-names .sky-pass::before { content: ''; position: absolute; left: 50%; top: -12px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: #e8f6ff; box-shadow: 0 0 6px 1px rgba(190,225,255,.7); }
+.w-note .w-then { margin-top: 4px; color: #ffe0b0; opacity: .9; }
+.w-ago { margin: 0 0 2px; min-height: 32px; padding: 0; font-size: var(--fs-12); color: #ffe0b0; opacity: .9; text-decoration: underline; text-decoration-color: rgba(255,224,176,.35); text-underline-offset: 4px; }
