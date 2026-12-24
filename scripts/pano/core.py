@@ -12,7 +12,7 @@ def fbm(x, y, octaves=5, seed=0, gain=.5, px=None):
     """0..1. px: how many metres one picture point covers there; finer waves than that are left out, so distance stays calm."""
     s, w, t = 0, 1., 0.; f = 1.
     for i in range(octaves):
-        k = w if px is None else w * np.clip(1.6 - 3.2 * px * f, 0, 1); a, b = .8 * x - .6 * y, .6 * x + .8 * y; s = s + k * (value_noise(x * f, y * f, seed + i * 17) - .5); t += w; w *= gain; f *= 2.03; x, y = a + 13.7, b - 5.1
+        k = w if px is None else w * np.clip(1.6 - 3.2 * px * f, 0, 1); a, b = .8 * x - .6 * y, .6 * x + .8 * y; s = s + (k * (value_noise(x * f, y * f, seed + i * 17) - .5) if px is None or np.any(k) else np.zeros(np.shape(x), np.float32)); t += w; w *= gain; f *= 2.03; x, y = a + 13.7, b - 5.1
     return s / t + .5
 def craters(x, y, per_cell, size, seed=0, depth=.2, rim=.04):
     """Bowl craters scattered on a grid of `size` metres. Returns heights."""
@@ -93,14 +93,21 @@ def material(name, colour=None, rough=.95, spec=.0, attr=True, oren=.5, emit=Non
     nt.links.new(sh, out.inputs['Surface']); return m
 SECTOR = None
 FULL = False # a crop at the final sharpness
+def spread(f, *arrays, rows=60):
+    """f(*arrays) worked out a strip of rows at a time on every core. Pictures come back as they would from one call."""
+    from concurrent.futures import ThreadPoolExecutor
+    n = arrays[0].shape[0]
+    if n <= rows: return f(*arrays)
+    with ThreadPoolExecutor(os.cpu_count()) as ex: out = list(ex.map(lambda i: np.asarray(f(*(a[i:i + rows] for a in arrays))), range(0, n, rows)))
+    return np.concatenate(out, 1 if out[0].ndim == 3 else 0)
 def ground(height, colour, mat, eye=1.65, az=(-180, 180), naz=4096, near=1.2, far=40000, nr=900, radius=None, name='ground', keep=None, rings=None):
     """The land as rings round you, finer near your feet: height(x, y, px) and colour(x, y, z, px, slope) are asked for every point. radius: the world's, so the land falls away below its horizon. rings: your own distances, when far things need more."""
     if SECTOR and az == (-180, 180): # a preview: full detail only where it looks
         m, h = SECTOR; k = dict(eye=eye, near=near, far=far, radius=radius, keep=keep); few = rings if FULL or rings is None else rings[::2]; ground(height, colour, mat, az=(m + h, m + 360 - h), naz=700, nr=300, name=name + '-rest', **k); return ground(height, colour, mat, az=(m - h - .3, m + h + .3), naz=int(naz * h / 180), nr=nr if FULL else int(nr * .8), name=name, rings=few, **k)
     if rings is None and nr >= 1200: rings = np.r_[np.geomspace(near, near * 40, 1250, endpoint=False), np.geomspace(near * 40, far, 650)] # a step an inch high needs rings finer than that, or its edge turns into teeth
     r = near * (far / near) ** (np.linspace(0, 1, nr) ** .9) if rings is None else rings; nr = len(r); a = np.radians(np.linspace(*az, naz)); R, A = np.meshgrid(r, a, indexing='ij'); x, y = R * np.sin(A), R * np.cos(A); px = np.maximum(R * np.radians((az[1] - az[0]) / naz), np.gradient(r)[:, None] * .5)
-    z = height(x, y, px).astype(np.float64); z0 = float(height(np.zeros((1, 1)), np.zeros((1, 1)), np.full((1, 1), .05))[0, 0]) if not isinstance(eye, tuple) else 0; zz = z - z0 - (eye if not isinstance(eye, tuple) else eye[0])
-    gr = np.gradient(z, axis=0) / np.gradient(r)[:, None]; ga = np.gradient(z, axis=1) / (R * np.gradient(a)[None]); slope = np.hypot(gr, ga); col = colour(x, y, z, px, slope)
+    z = spread(height, x, y, px).astype(np.float64); z0 = float(height(np.zeros((1, 1)), np.zeros((1, 1)), np.full((1, 1), .05))[0, 0]) if not isinstance(eye, tuple) else 0; zz = z - z0 - (eye if not isinstance(eye, tuple) else eye[0])
+    gr = np.gradient(z, axis=0) / np.gradient(r)[:, None]; ga = np.gradient(z, axis=1) / (R * np.gradient(a)[None]); slope = np.hypot(gr, ga); col = spread(colour, x, y, z, px, slope)
     if radius: zz = zz - R * R / (2 * radius)
     i = np.arange(nr * naz).reshape(nr, naz); q = np.stack([i[:-1, :-1], i[:-1, 1:], i[1:, 1:], i[1:, :-1]], -1).reshape(-1, 4)
     if keep is not None: k = keep(x, y).reshape(-1); q = q[k[q].any(1)]

@@ -10,11 +10,15 @@ def build(S, quick):
     at = ((col / (n - 1) * 2 - 1) * half, (1 - row / (n - 1) * 2) * half - 22); print('lake level', L, 'standing at', at, flush=True); wf = gaussian_filter(water.astype(np.float32), 1.2)
     hs = gaussian_filter(H, 1.); dem, wet = Dem(hs, half, at), Dem(wf, half, at)
     shore = lambda x: 15 + 24 * np.clip((np.abs(x - .5) - 3.2) / 6, 0, 1) ** 1.5 * np.exp(-np.clip(np.abs(x) - 16, 0, None) / 30) + 5 * np.sin(x / 23 + .6) + 2.2 * np.sin(x / 7.3) + np.minimum((x / 38) ** 2 * 6, 130) - 9 * np.exp(-((x - 6) / 14) ** 2)
+    from scipy.spatial import cKDTree
+    q_ = np.arange(150); a_ = np.radians(-150 + 1.05 * q_); r_ = 3.4 + 2.6 * np.sin(q_ / 34) ** 2 + .035 * q_ + .05 * (q_ % 2); paws = cKDTree(np.c_[r_ * np.sin(a_), r_ * np.cos(a_)]) # a fox has crossed the slope on your left
     def height(x, y, px):
         R = np.hypot(x, y); d = y - shore(x); near = .13 * np.clip(-d, 0, 60) ** .92 + .75 * np.clip(-d / 14, 0, 1) * (fbm(x / 11, y / 11, 4, 3, px=px / 11) - .35) + (.26 * np.abs(fbm(x / 3.1 + 5, y / 7.5, 4, 8, px=px / 3) - .5) + .03 * (fbm(x / .35, y / .8, 3, 31, px=px / .35) - .5)) * np.clip(-d / 5, 0, 1); near = np.where(d < 0, near, 0)
         rib = 1 - np.sqrt((2 * fbm(x / 6.5 + .8 * fbm(x / 5, y / 5, 2, 13) + 9, y / 2.6, 3, 17, px=px / 2.6) - 1) ** 2 + .004); near = near + np.where(d < 0, .17 * rib ** 3 * np.clip(-d / 7, 0, 1) * np.clip((R - 1.5) / 4, 0, 1), 0) # wind ridges
         w = x * .50 + y * .87; u = x * .87 - y * .50; q = w / .30 + 5.5 * fbm(u / 1.5, w / 1.1, 4, 61); saw = q - np.floor(q); lip = np.where(saw < .72, saw / .72, (1 - saw) / .28); patch = np.clip(fbm(u / 2.6, w / 1.9, 4, 62) * 3.0 - 1.45, 0, 1); near = near + np.where(d < 0, (.015 * lip ** 1.5 * patch * np.clip(1.4 - px / .06, 0, 1) + .012 * (fbm(u / .16, w / .07, 3, 63, px=px / .07) - .5)) * np.clip(-d / 1.5, 0, 1), 0) # the crust the wind has carved
         tx = 1.5 + 1.3 * np.sin(y / 9.) - y * .05; e = np.abs(x - tx); near = near - np.where(y > 1, np.clip(-d / 2.5, 0, 1) * (.075 * np.exp(-((e - .13) / .05) ** 4) + .02 * np.exp(-(e / .3) ** 2)), 0) # somebody has skied down to the lake
+        if (R < 12).any(): m_ = R < 12; e_ = paws.query(np.c_[x[m_], y[m_]], distance_upper_bound=.5)[0]; e_ = np.where(np.isfinite(e_), e_, 9.); near = np.array(near); near[m_] = near[m_] - .055 * np.exp(-(e_ / .052) ** 4) + .012 * np.exp(-((e_ - .085) / .03) ** 2)
+        side = np.clip((-x - .2 * R) / 4, 0, 1); near = near + np.where(d < 0, side * .16 * (1 - np.abs(2 * fbm(x / 4.2 + 3, y / 1.7, 4, 71, px=px / 1.7) - 1)) ** 4 * np.clip((R - 2) / 4, 0, 1), 0) # sharper drifts on the west side
         far = np.maximum(dem(x, y) - L, 0); far = np.where(wet(x, y) > .5, 0, far + 14 * (fbm(x / 420, y / 420, 7, 4, px=px / 420) - .5) * np.clip(far / 30, 0, 1)); k = np.clip((R - 350) / 900, 0, 1); k = k * k * (3 - 2 * k); h = near * (1 - k) + far * k
         ice = np.clip(1 - h / .16, 0, 1); e = np.maximum((fbm(x / 34 + 2, y / 60, 6, 21, px=px / 34) - .600) * 7, .75 - np.clip(d, 0, 99) / 5 + (fbm(x / 6, y / 6, 6, 5, .55, px=px / 6) - .5) * 2.6); k2 = np.clip(e / np.maximum(.16, px / 2), 0, 1); k2 = k2 * k2 * (3 - 2 * k2) # snow lying on the ice, with a clean edge
         return h + (.075 * k2 + .10 * np.clip(e, 0, 1)) * (R < 1500) * ice * ice
@@ -26,15 +30,18 @@ def build(S, quick):
     spots = [(-5.0, 14.2, 0), (-8.2, 21., 2), (-6.9, 30., 1), (8.6, 19.5, 2), (9.4, 15., 3), (13.5, 29., 0), (-13.5, 33., 0), (17., 40., 1), (-9.5, 11., 0), (-15., 15.5, 2), (-21., 19., 1), (-13., 6., 3), (13.5, 13.5, 1), (19., 15., 2), (26., 20., 0), (17., 8., 3), (-30., 26., 2), (36., 27., 2), (-24, 9, 0), (30, 11, 1)]
     for i in range(170): a, r = rng.uniform(75, 285) if i < 90 else rng.choice([-1, 1]) * rng.uniform(52, 90), rng.uniform(11, 95); spots.append((r * np.sin(np.radians(a)), r * np.cos(np.radians(a)), rng.integers(4)))
     for i in range(900): a, r = rng.uniform(66, 294), rng.uniform(48, 230); spots.append((r * np.sin(np.radians(a)), r * np.cos(np.radians(a)), rng.integers(4))) # the forest goes on behind you
+    small = len(spots)
+    for i in range(46): a, r = rng.uniform(-160, -52), rng.uniform(5.5, 17); spots.append((r * np.sin(np.radians(a)), r * np.cos(np.radians(a)), 3)) # knee-high pines, half buried
     X = np.array([(p[0], p[1]) for p in spots]); ok = (X[:, 1] < shore(X[:, 0]) - 2) | (np.arange(len(X)) < 8); Z = top(X[:, 0], X[:, 1])
     for q in P + T: q.hide_render = True; q.location = (0, 0, -1e6)
     def put(q, x, y, z, s, tilt=.03): o = bpy.data.objects.new('t', q.data); o.location = (x, y, z); o.scale = (s, s, s * rng.uniform(.9, 1.12)); o.rotation_euler = (rng.normal() * tilt, rng.normal() * tilt, rng.uniform(0, 6.283)); bpy.context.collection.objects.link(o)
-    for (x, y, k), z, good in zip(spots, Z, ok):
+    for i_, ((x, y, k), z, good) in enumerate(zip(spots, Z, ok)):
         if not good: continue
+        if i_ >= small: put(P[3], x, y, z - .12, rng.uniform(.07, .19), .1); continue
         s_ = min(rng.uniform(.8, 1.15), (np.hypot(x, y) * np.tan(np.radians(28.3)) - z) / ((12.5, 9.5, 15., 6.5)[k] * 1.14)) # nobody's top is cut off by the edge of the picture
         if s_ > .42: put(P[k], x, y, z - .15, s_)
     N = 26000 if quick else 170000; a = rng.uniform(-np.pi, np.pi, N); r = 90 * (7500 / 90) ** (rng.random(N) ** .5); x, y = r * np.sin(a), r * np.cos(a); h = top(x, y) + z0 + 1.65; dens = .5 + 1.25 * (.6 * fbm(x / 420, y / 420, 5, 9) + .4 * fbm(x / 70, y / 70, 3, 10) - .5); keep = (h > 1.2) & (h < 300 + 160 * (dens - .5)) & (dens > .455 + np.clip((h - 120) / 700, 0, .3)) & (y < np.where(np.hypot(x, y) < 700, shore(x) - 4, 1e9))
     for x, y, h in zip(x[keep], y[keep], h[keep]): put(T[rng.integers(6)], x, y, h - z0 - 1.65 - .2, np.clip(rng.lognormal(1.98, .42), 2.2, 16) * (1 - h / 700), .02)
     # light: a dim night all round and a band of aurora in the north
-    print('far trees', keep.sum(), flush=True); yy = np.linspace(1, 0, 64)[:, None]; xx = np.linspace(-np.pi, np.pi, 128, endpoint=False)[None]; el = (yy - .5) * np.pi; sky = (.10 + 7.5 * np.exp(-((el - .30) / .13) ** 2) * np.exp(-((xx - .55) / .7) ** 2)) * (el > -.05); world(np.repeat(sky[..., None], 3, 2), 1.); return dict(front=((-75, 75), (-34, 30), 1.65 + z0, L))
+    print('far trees', keep.sum(), flush=True); yy = np.linspace(1, 0, 64)[:, None]; xx = np.linspace(-np.pi, np.pi, 128, endpoint=False)[None]; el = (yy - .5) * np.pi; sky = (.10 + 7.5 * np.exp(-((el - .30) / .13) ** 2) * np.exp(-((xx - .55) / .7) ** 2) + 2.6 * np.exp(-((el - .26) / .13) ** 2) * np.exp(-((xx + 1.75) / .5) ** 2)) * (el > -.05); world(np.repeat(sky[..., None], 3, 2), 1.); return dict(front=((-75, 75), (-34, 30), 1.65 + z0, L))
 FRONT, BACK, SAMPLES, AZ = (5632, 2400), (4608, 1398), 26, 0
