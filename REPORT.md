@@ -23,6 +23,14 @@ No new features. Ideas are in `IDEAS.md`.
 4. Start the 15 minute sleep timer. When the screen has gone dark, tap to wake it.
 5. In a scene, open Preview time and drag the slider. The picture should follow your finger.
 
+## Second pass
+
+A second look, on top of your Pleiades update (v0.22.0). One thing was wrong and is fixed:
+
+- **Scenes no longer get heavier while you are not looking.** When a scene is drawn slowly, behind a sheet or after a minute without a touch, the app took the spare time as a sign of a fast phone and could make the picture sharper. That used up part of the battery saving, and it could stutter when you touched the screen again. Now it only sharpens at full speed. It still softens if the phone falls behind.
+
+Your Pleiades scene works with the slower drawing: about 30 frames a second in use, 8 behind a sheet, 20 after a minute, none when hidden. Its photo credit is shown. No colors or pictures were changed.
+
 ## Could not be tested here
 
 - Real iPhone heat, battery and smoothness. All numbers come from a computer without a graphics chip.
