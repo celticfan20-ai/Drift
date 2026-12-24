@@ -1,12 +1,14 @@
 // The Pleiades: beside them, from an imagined world inside the cluster, from your own ground, and the flight between.
 // One star field (real positions, brightness and colour) serves every view: the camera is simply put somewhere else in it.
+// What stands still is drawn once and kept: the cloud is a photograph in three layers, the imagined ground a panorama. A frame redraws the sky only if the
+// view moved; otherwise it lays the kept picture down and draws the stars on it.
 import * as THREE from 'three'
 import * as Astronomy from 'astronomy-engine'
 import { Stage, quadMaterial } from '../engine/Stage.js'
 import { loadTexture } from '../engine/textures.js'
 import { noiseTexture } from '../engine/noise.js'
-import { GROUND, SOFT, STAR_V, STAR_F } from './pleiadesShader.js'
-import { STARS7, HOST_P, CENTRE, LY, AU_PC, dirOf, placeOf, eastNorth, magAt, horizonAt, altAzOf, mySky, sunAltAt } from '../../../lib/astro/pleiades.js'
+import { GROUND, BROAD, STAND, SKY, STAR_V, STAR_F, BOX } from './pleiadesShader.js'
+import { STARS7, HOST_P, CENTRE, LY, AU_PC, dirOf, eastNorth, magAt, horizonAt, altAzOf, mySky, sunAltAt } from '../../../lib/astro/pleiades.js'
 import { HOST } from '../../../lib/astro/pleiades.data.js'
 import { getObserverLocation, lastLocation } from '../../../lib/astro/location.js'
 import { compass } from '../../../lib/astro/sky.js'
@@ -29,38 +31,83 @@ const PLANETS = [['Venus', 0.8], ['Mars', 1.4], ['Jupiter', 0.8], ['Saturn', 1.0
 export default class PleiadesScene {
   constructor(host, { params }) {
     this.host = host; this.ac = new AbortController(); this.t = 0; this.here = lastLocation(); this.which = ['stay', 'stand', 'sky'].includes(params?.get('view')) ? params.get('view') : 'stay'
-    this.stage = new Stage(host, { layered: true, look: { pitch: 0, fov: 62, minPitch: -89, maxPitch: 89, sway: { yaw: 0, pitch: 0 } } }); this.stage.look.maxZoom = 12
+    this.stage = new Stage(host, { layered: true, direct: true, look: { pitch: 0, fov: 62, minPitch: -89, maxPitch: 89, sway: { yaw: 0, pitch: 0 } } }); 
     this.stage.onTap = (e) => this._tap(e)
   }
   async load(onStep) {
     const s = this.stage, r = s.renderer, o = { signal: this.ac.signal }
-    const [neb, milky, bin] = await Promise.all([loadTexture(r, '/watch/pleiades/nebula.webp', { ...o, wrapX: false }), loadTexture(r, '/watch/milkyway.webp', { ...o, aniso: 1 }), fetch('/watch/pleiades/stars.bin', o).then((x) => { if (!x.ok) throw new Error(`stars ${x.status}`); return x.arrayBuffer() })])
+    const file = (u) => fetch(u, o).then((x) => { if (!x.ok) throw new Error(`stars ${x.status}`); return x.arrayBuffer() })
+    const band = loadTexture(r, '/watch/milkyway.webp', { ...o, aniso: 1 }).catch(() => null) // the biggest file and the faintest light: it fades in when it comes
+    const [neb, bin, far] = await Promise.all([loadTexture(r, '/watch/pleiades/nebula.webp', { ...o, wrapX: false, aniso: 2 }), file('/watch/pleiades/stars.bin'), file('/watch/pleiades/faint.bin')])
     if (s.dead) return
-    s.own(neb, milky); const noise = s.own(noiseTexture(512)), v = () => ({ value: new THREE.Vector3() })
-    const u = this.u = { ...Object.fromEntries(['uP', 'uR', 'uU', 'uF', 'uX', 'uY', 'uZ', 'uSun', 'uBand', 'uMoon', 'uMoonSun'].map((k) => [k, v()])), uE: { value: new THREE.Vector3(...E) }, uN: { value: new THREE.Vector3(...N) }, uA: { value: new THREE.Vector3(...A) }, uTan: { value: new THREE.Vector2() }, uJit: { value: s.jitter }, uSeed: { value: 0 }, uTime: { value: 0 }, uPx: { value: 0.001 }, uNebK: { value: 1 }, uMilkyK: { value: 1 }, uLand: { value: 0 }, uDusk: { value: 0 }, uMoonK: { value: 0 }, uMode: { value: 0 }, uLamp: { value: Object.values(STARS7).map((x) => new THREE.Vector4(dot(x.p, E), dot(x.p, N), dot(x.p, A) - 134.7, 10 ** (-0.4 * (x.M + 2.8)))) }, uNeb: { value: neb }, uNoise: { value: noise }, uMilky: { value: milky }, uGround: { value: this._ground(r) } }
-    this.mat = s.own(quadMaterial(SOFT, u))
+    s.own(neb); const none = s.own(new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1)), noise = s.own(noiseTexture(512)), v = () => ({ value: new THREE.Vector3() })
+    const u = this.u = { ...Object.fromEntries(['uP', 'uR', 'uU', 'uF', 'uX', 'uY', 'uZ', 'uSun', 'uBand', 'uMoon', 'uMoonSun'].map((k) => [k, v()])), uE: { value: new THREE.Vector3(...E) }, uN: { value: new THREE.Vector3(...N) }, uA: { value: new THREE.Vector3(...A) }, uTan: { value: new THREE.Vector2() }, uTime: { value: 0 }, uPx: { value: 0.001 }, uNebK: { value: 1 }, uRelief: { value: 1 }, uMilkyK: { value: 1 }, uGrey: { value: 0 }, uLand: { value: 0 }, uDusk: { value: 0 }, uMoonK: { value: 0 }, uMode: { value: 0 }, uSharp: { value: 0 }, uNeb: { value: neb }, uNoise: { value: noise }, uMilky: { value: none }, uMid: { value: null }, uLow: { value: null }, uGround: { value: null }, uPan: { value: null }, uExact: { value: null } }
+    none.needsUpdate = true; this.milkyIn = 0; band.then((t) => { if (!t) return; if (s.dead) { t.dispose(); return } u.uMilky.value = s.own(t); this.milkyIn = 0.001 })
+    this._layers(neb); this.mat = s.own(quadMaterial(SKY, u))
     // stars from the file, then five planets, that world's faint companion, and its own sun
-    const f = new Float32Array(bin), n = f.length / 5, slots = PLANETS.length + 2, pos = new Float32Array((n + slots) * 3), att = new Float32Array((n + slots) * 2).fill(99)
-    for (let i = 0; i < n; i++) { pos.set(f.subarray(i * 5, i * 5 + 3), i * 3); att.set(f.subarray(i * 5 + 3, i * 5 + 5), i * 2) }
+    const f = new Float32Array(bin), faint = new Float32Array(far), n0 = f.length / 5, n = n0 + faint.length / 4, slots = PLANETS.length + 2, pos = new Float32Array((n + slots) * 3), att = new Float32Array((n + slots) * 2).fill(99)
+    for (let i = 0; i < n0; i++) { pos.set(f.subarray(i * 5, i * 5 + 3), i * 3); att.set(f.subarray(i * 5 + 3, i * 5 + 5), i * 2) }
+    // the photo's own faint stars, taken out of it and put back as points. Where they stand on the sky is real; how far is not known, so they are spread through the back of the cluster
+    for (let i = n0; i < n; i++) { const [x, y, m, ci] = faint.subarray((i - n0) * 4, (i - n0) * 4 + 4), pc = 134.9 + 2.6 * ((i * 0.61803399) % 1); pos.set(mul(norm(add(A, add(mul(E, x * D), mul(N, y * D)))), pc), i * 3); const e = clamp(Math.min(x - BOX[0], y - BOX[1], BOX[2] - x, BOX[3] - y) / 0.2, 0, 1); att.set([m + 4 * (1 - e) * ((i * 0.7548777) % 1) - 5 * Math.log10(pc / 10), ci], i * 2) } // thinning out toward the edge of the photo, so it leaves no outline
     const [e2, n2] = eastNorth(HOST.ra, HOST.dec), pa = 227.5 * D; this.mate = add(HOST_P, mul(add(mul(e2, Math.sin(pa)), mul(n2, Math.cos(pa))), 360 / AU_PC))
     pos.set(this.mate, (n + 5) * 3); att.set([17.5, 1.9], (n + 5) * 2); pos.set(HOST_P, (n + 6) * 3); this.n = n
     const g = this.geo = s.own(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aStar', new THREE.BufferAttribute(att, 2))
     const range = r.getContext().getParameter(r.getContext().ALIASED_POINT_SIZE_RANGE)
-    this.su = { uP: u.uP, uR: u.uR, uU: u.uU, uF: u.uF, uZ: u.uZ, uTan: u.uTan, uTime: u.uTime, uSoft: { value: null }, uPt: { value: 1 }, uM0: { value: 1 }, uG: { value: 0.6 }, uGain: { value: 1 }, uAir: { value: 0 }, uMaxPt: { value: Math.min(480, range?.[1] || 64) } }
+    this.su = { uP: u.uP, uR: u.uR, uU: u.uU, uF: u.uF, uZ: u.uZ, uTan: u.uTan, uTime: u.uTime, uSoft: { value: null }, uPt: { value: 1 }, uM0: { value: 1 }, uG: { value: 0.6 }, uGain: { value: 1 }, uAir: { value: 0 }, uTwk: { value: 0 }, uSpike: { value: 1 }, uCut: { value: 11 }, uMaxPt: { value: Math.min(480, range?.[1] || 64) } }
     this.starMat = s.own(new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: STAR_V, fragmentShader: STAR_F, uniforms: this.su, transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor }))
     const pts = new THREE.Points(g, this.starMat); pts.frustumCulled = false; this.stars = new THREE.Scene(); this.stars.add(pts)
     this._labels(); this.view(this.which); this._state(0); s.tri.material = this.mat
     await Promise.all([r.compileAsync(s.qScene, s.qCam), r.compileAsync(this.stars, s.qCam)]).catch(() => {}); if (s.dead) return
     onStep?.(); s.start((dt) => this.frame(dt))
   }
-  _ground(r) {
-    const t = this.stage.own(new THREE.WebGLRenderTarget(1024, 1024, { type: THREE.HalfFloatType, format: THREE.RGFormat, depthBuffer: false, magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping }))
-    const m = quadMaterial(GROUND, {}); this.stage.pass(m, t); r.setRenderTarget(null); m.dispose(); return t.texture
+  /** The photo's broad and middling light, softened once: the layers behind the fine wisps. */
+  _layers(neb) {
+    const s = this.stage, at = Object.values(STARS7).map((x) => { const e = dot(x.p, E), n = dot(x.p, N), a = dot(x.p, A); return new THREE.Vector3(e / a / D, n / a / D, clamp(a - 134.7, -1.3, 1.3)) }), wide = BOX[2] - BOX[0]
+    const m = quadMaterial(BROAD, { uNeb: { value: neb }, uS: { value: 0 }, uLod: { value: 0 }, uAt: { value: at } })
+    for (const [k, w, h, reach, lod] of [['uMid', 512, 364, 0.05, 3], ['uLow', 160, 114, 0.17, 5]]) {
+      const t = s.own(new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: false, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter })); m.uniforms.uS.value = reach / wide; m.uniforms.uLod.value = lod; s.pass(m, t); this.u[k].value = t.texture
+    }
+    s.renderer.setRenderTarget(null); m.dispose()
+  }
+  /** The imagined ground: a panorama worked out once, in strips so no frame waits, the strips you are facing first. */
+  _ground() {
+    const s = this.stage, r = s.renderer, u = this.u, cap = r.capabilities.maxTextureSize, w = Math.min(6144, cap), h = Math.round(w / 4.8); this.strips = 24
+    const t = s.own(new THREE.WebGLRenderTarget(1024, 1024, { type: THREE.HalfFloatType, format: THREE.RGFormat, depthBuffer: false, magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping }))
+    const m = quadMaterial(GROUND, {}); s.pass(m, t); m.dispose(); u.uGround.value = t.texture
+    this.pan = s.own(new THREE.WebGLRenderTarget(w, h, { depthBuffer: false, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping })); u.uPan.value = this.pan.texture
+    this.su2 = { ...u, uPx: { value: 0 }, uPan: { value: null }, uExact: { value: null }, uJit: { value: new THREE.Vector2() }, uPano: { value: 1 }, uPart: { value: 1 } }
+    this.standMat = s.own(quadMaterial(STAND, this.su2, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, transparent: true })); this.panned = 0; this.first = null
+    r.setRenderTarget(this.pan); r.setClearColor(0, 0); r.clear()
+  }
+  /** One piece of ground work a frame: first the panorama, then, once the view rests, this very view at full sharpness (each point looked at three times, for clean edges). */
+  _groundStep(moved) {
+    const s = this.stage, r = s.renderer, q = this.su2, u = this.u, n = this.strips
+    const strip = (t, x, y, w, h) => { t.scissorTest = true; t.scissor.set(x, y, w, h); s.pass(this.standMat, t); t.scissorTest = false }
+    if (this.panned < n) {
+      q.uPano.value = 1; q.uPart.value = 1; q.uPx.value = 2 * Math.PI / this.pan.width; q.uJit.value.set(0, 0)
+      const mid = Math.floor(n / 2 + s.look.yaw / (2 * Math.PI) * n), w = this.pan.width / n
+      for (let k = this.panned ? 1 : 5; k > 0 && this.panned < n; k--) { const i = this.panned++, side = i % 2 ? (i + 1) / 2 : -i / 2; this.first ??= mid; strip(this.pan, (((this.first + side) % n + n) % n) * w, 0, w, this.pan.height) }
+      return true
+    }
+    if (moved || this.exact?.width !== s.OW || this.exact?.height !== s.OH) {
+      this.rest = 0; this.done = 0; const was = u.uSharp.value; u.uSharp.value = 0
+      if (this.exact?.width !== s.OW || this.exact?.height !== s.OH) { this.exact?.dispose(); this.exact = new THREE.WebGLRenderTarget(s.OW, s.OH, { type: THREE.HalfFloatType, depthBuffer: false, magFilter: THREE.NearestFilter, minFilter: THREE.NearestFilter }); u.uExact.value = this.exact.texture }
+      return was > 0
+    }
+    if (++this.rest < 6) return false
+    const P = 3, B = 10
+    if (this.done < P * B) {
+      if (!this.done) { r.setRenderTarget(this.exact); r.setClearColor(0, 0); r.clear() }
+      const pass = Math.floor(this.done / B), i = this.done % B, y0 = Math.floor(i * s.OH / B), y1 = Math.floor((i + 1) * s.OH / B); q.uPano.value = 0; q.uPart.value = 1 / P; q.uPx.value = u.uPx.value; q.uJit.value.set([-0.33, 0.33, 0][pass] / s.OW * 2, [-0.1, -0.33, 0.33][pass] / s.OH * 2)
+      strip(this.exact, 0, y0, s.OW, y1 - y0); this.done++; return false
+    }
+    if (u.uSharp.value < 1) { u.uSharp.value = Math.min(1, u.uSharp.value + 0.1); return true }
+    return false
   }
 
   // ---- the views
   view(id) {
-    this.fly = null; this.which = id; this.card = null; const L = this.stage.look
+    this.fly = null; this.which = id; this.card = null; const L = this.stage.look; L.maxZoom = id === 'sky' ? 36 : id === 'stand' ? 4 : 5; if (id === 'stand' && !this.pan && this.u) this._ground()
     if (id === 'sky') { this._sky(); this._locate() } else if (id === 'stand') {
       // no such world is known, so which way its ground faces is ours to choose: the cluster stands over the plain, its sun low beside it
       const c = norm(sub(MID, HOST_P)), t = turn(flat(N, c), c, -118 * D), el = 31 * D; this.up = add(mul(c, Math.sin(el)), mul(t, Math.cos(el))); this.fwd = flat(c, this.up)
@@ -111,23 +158,28 @@ export default class PleiadesScene {
     else if (this.which === 'sky' && Date.now() - this.at > 20000) { this._sky(true); this._bodies() } // the sky turns with the hour
     L.update(dt, 0, s.finger)
     const sky = this.which === 'sky', land = this.fly ? 1 - smooth(1, 8, this.fly.t) : 1, stand = this.which === 'stand', ax = L.axes(this.fwd, this.up), ty = Math.tan(L.fov * D / 2), tan = [ty * s.w / s.h, ty]
-    const put = (k, a) => u[k].value.set(...a); put('uP', this.pos); put('uR', ax.r); put('uU', ax.u); put('uF', ax.f); u.uTan.value.set(...tan); u.uPx.value = 2 * ty / s.H; u.uTime.value = this.t
+    // beside the cluster your head moves a little as it turns, and drifts by itself: that is what slides the layers and the stars past each other
+    let eye = this.pos; if (this.which === 'stay' && !this.fly) { const g = smooth(0, 6, this.t - (this.t0 ?? (this.t0 = this.t))); eye = add(eye, add(mul(cross(this.fwd, this.up), 0.42 * Math.sin(L.yaw) + 0.05 * g * Math.sin(this.t * 0.075)), mul(this.up, 0.42 * Math.sin(L.pitch) + 0.035 * g * Math.sin(this.t * 0.053)))) } this.eye = eye
+    const put = (k, a) => u[k].value.set(...a); put('uP', eye); put('uR', ax.r); put('uU', ax.u); put('uF', ax.f); u.uTan.value.set(...tan); u.uPx.value = 2 * ty / s.OH; u.uTime.value = this.t
     put('uZ', sky ? this.h.up : this.up); if (sky) { put('uY', this.h.north); put('uX', mul(this.h.west, -1)); put('uMoon', this.moon); put('uMoonSun', this.moonSun); u.uMoonK.value = this.moonLit; u.uDusk.value = this.dusk } else { put('uY', this.fwd); put('uX', cross(this.fwd, this.up)) }
     if (stand) { put('uSun', this.sun); put('uBand', this.band) }
-    const near = this.fly ? smooth(60, 4, this.fly.left) : 0
+    const near = this.fly ? smooth(60, 4, this.fly.left) : 0, z = clamp(L.zoom, 1, 36), glass = sky ? smooth(1.6, 7, z) : 0 // glass: how much of a telescope the zoom has become
     u.uMode.value = stand ? 1 : sky && land > 0 ? 2 : 0; u.uLand.value = sky ? land : 0
-    u.uNebK.value = stand ? 0.42 : sky ? mix(0.16, 0.5, near) : 0.5; u.uMilkyK.value = stand ? 0.2 : sky ? mix(mix(1.1, 1.3, 1 - land), 0.3, near) : 0.3
-    S.uAir.value = sky ? land : 0; S.uPt.value = Math.max(1, s.out); S.uM0.value = sky ? mix(1.7, 1.2, near) : stand ? 0.9 : 1.2; S.uG.value = sky ? mix(0.62, 0.56, near) : 0.56; S.uGain.value = Math.pow(clamp(L.baseFov / L.fov, 1, 12), 0.55)
-    this.cam = { r: ax.r, u: ax.u, f: ax.f, p: this.pos, tan }
+    u.uRelief.value = stand ? 0.3 : 1; u.uNebK.value = stand ? 0.6 : sky ? mix(0.8 * glass, 0.75, near) : 0.75; u.uMilkyK.value = stand ? 0.12 : sky ? mix(mix(0.36, 0.7, 1 - land) * (1 - 0.92 * glass), 0.14, near) : 0.14; if (this.milkyIn > 0) this.milkyIn = Math.min(1, this.milkyIn + Math.max(dt, 0.02) / 1.2); u.uMilkyK.value *= this.milkyIn; u.uGrey.value = sky ? 0.75 * land : 0
+    S.uAir.value = sky ? land : 0; S.uTwk.value = sky ? 0.28 * land * (1 - 0.6 * glass) : 0.05; S.uSpike.value = sky ? Math.max(glass, near) : 1; S.uPt.value = Math.max(1, s.out)
+    S.uM0.value = sky ? mix(2.35 + 4.4 * Math.log10(z), 2.2, near) : stand ? 1.7 : 2.2; S.uG.value = sky ? mix(0.70 - 0.12 * glass, 0.56, near) : 0.56; S.uCut.value = sky ? mix(6.4 + 6.5 * Math.log10(z), 11, near) : 11; S.uGain.value = sky ? 1 : Math.pow(clamp(L.zoom, 1, 12), 0.55)
+    this.cam = { r: ax.r, u: ax.u, f: ax.f, p: eye, tan }
   }
   frame(dt) {
-    const s = this.stage, u = this.u, r = s.renderer; this._state(dt); u.uSeed.value = (u.uSeed.value + 1) % 16
-    // the dust and the ground stand still: once the picture has settled they are only refreshed now and then, which keeps the phone cool
-    const c = this.cam, key = [...c.f, ...c.u, ...c.p, ...c.tan, u.uLand.value].map((x) => x.toFixed(6)).join(); this.calm = key === this.key && !s.fresh && s.result ? (this.calm || 0) + 1 : 0; this.key = key
-    if (this.calm < 40 || this.calm % (this.which === 'stand' ? 12 : 3) === 0) { s.nextJitter(); s.pass(this.mat, s.hdr); s.blend(c) }
+    const s = this.stage, r = s.renderer; this._state(dt)
+    const c = this.cam, u = this.u, key = [...c.f, ...c.u, ...c.p, ...c.tan, u.uLand.value, u.uNebK.value, u.uMilkyK.value, this.which === 'sky' ? this.at : 0].map((x) => x.toFixed(7)).join(), moved = key !== this.key; this.key = key
+    const ground = this.which === 'stand' && this._groundStep(moved)
+    // the idle drift is far slower than a pixel a frame, so there the sky follows every third frame
+    const idle = this.which === 'stay' && !this.fly && !s.look.held && !s.look.back, now = moved && (!idle || (this.beat = (this.beat || 0) + 1) % 3 === 0)
+    if (now || ground || s.fresh || s.result !== s.hist[0]) { s.prev?.dispose(); s.prev = null; s.pass(this.mat, s.hist[0]); s.result = s.hist[0]; s.fresh = false; this.redrawn = (this.redrawn || 0) + 1 }
     s.lay()
     this.su.uSoft.value = s.result.texture; r.setRenderTarget(s.full); r.render(this.stars, s.qCam)
-    s.exposure = 1.6; s.glowK = 0.055; s.contrast = 1.08; s.sat = 1.12; s.vig = this.which === 'stand' ? 0.25 : 0.35; this._place()
+    s.exposure = 1.6; s.glowK = 0.05; s.contrast = 1.06; s.sat = 1.05; s.vig = this.which === 'stand' ? 0.25 : 0.3; this._place()
   }
 
   // ---- names
@@ -139,7 +191,7 @@ export default class PleiadesScene {
   _on(d) { const c = this.cam, z = dot(d, c.f); if (z < 0.05) return null; const x = dot(d, c.r) / z / c.tan[0], y = dot(d, c.u) / z / c.tan[1]; return Math.abs(x) > 1 || Math.abs(y) > 1 ? null : [(x + 1) / 2 * this.stage.w, (1 - y) / 2 * this.stage.h] }
   /** Everything with a name that can be tapped now: { name, dir, m }. */
   _named() {
-    const out = [], from = (p) => norm(sub(p, this.pos)), sky = this.which === 'sky' && !this.fly
+    const out = [], from = (p) => norm(sub(p, this.eye || this.pos)), sky = this.which === 'sky' && !this.fly
     for (const n of Object.keys(STARS7)) out.push({ name: n, dir: from(STARS7[n].p), m: magAt(STARS7[n].M, len(sub(STARS7[n].p, this.pos))) })
     if (this.which === 'stand') out.push({ name: 'HD 23514', dir: this.sun, m: -9 }, { name: 'HD 23514 B', dir: from(this.mate), m: -1 }); else out.push({ name: 'HD 23514', dir: from(HOST_P), m: 3 })
     if (sky) { for (const f of FACTS) if (f.ra != null) out.push({ name: f.name, dir: dirOf(f.ra, f.dec), m: f.m }); out.push(...this.planets); if (this.moonLit > 0) out.push({ name: 'The Moon', dir: this.moon, m: -9 }) }
@@ -163,11 +215,11 @@ export default class PleiadesScene {
     const base = { card: this.card, flying: !!this.fly, view: this.fly ? null : this.which }
     if (this.fly) { const go = Math.round(this.fly.left * LY); return { ...base, title: 'Journey to the Pleiades', light: 'Impossible speed', line: go < 1 ? 'Arriving' : `${go} light year${go === 1 ? '' : 's'} to go`, still: 'About 440 light years in under two minutes. Nothing real can do this: light itself needs 440 years. The stars slide past as they truly would.' } }
     if (this.which === 'stand') return { ...base, title: 'A young world at HD 23514', light: 'Imagined world', line: `About ${Math.round(HOST.pc * LY / 10) * 10} light years from home`, still: 'The star, its dust and the sky are real. No planet has been found here: this ground is imagined.' }
-    if (this.which === 'stay') return { ...base, title: 'The Pleiades', light: 'Beside the cluster', line: `Alcyone is ${(len(sub(STARS7.Alcyone.p, this.pos)) * LY).toFixed(0)} light years away from here`, still: 'Real stars in their real places. The dust is brightened and its shapes are artistic. Tap a star for its name.' }
+    if (this.which === 'stay') return { ...base, title: 'The Pleiades', light: 'Beside the cluster', line: `Alcyone is ${(len(sub(STARS7.Alcyone.p, this.pos)) * LY).toFixed(0)} light years away from here`, still: 'Real stars in their real places. The dust is a real photograph, brightened; its depth is artistic. Tap a star for its name.' }
     const k = this.k, tm = (d) => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), day = (d) => { const n = appNow(); return d.toDateString() === n.toDateString() ? 'today' : d - n < 36 * 3600e3 ? 'tomorrow' : `on ${d.toLocaleDateString([], { month: 'long', day: 'numeric' })}` }
     const where = this.here.isDefault ? 'Long Island, NY (your location is not shared)' : 'where you are', next = k.visible && `You can next see them in a dark sky ${day(k.visible)} from about ${tm(k.visible)}.`
     return { ...base, title: k.up ? 'The Pleiades tonight' : 'Below the horizon', light: k.live ? 'Your sky, now' : k.dark ? `Your sky at ${tm(k.date)}, once it is dark` : 'Your sky, now (it does not get fully dark)',
       line: k.up ? `${Math.round(k.alt)}° up in the ${compass(k.az)}` : k.rise ? `They rise at ${tm(k.rise)}, ${day(k.rise)}` : 'They never rise here', still: `The real sky for ${where}. ${!k.up || k.visible ? next || '' : 'Pinch to zoom in on them.'}`.trim() }
   }
-  dispose() { this.ac.abort(); this.box?.remove(); this.stage.dispose() }
+  dispose() { this.ac.abort(); this.box?.remove(); this.exact?.dispose(); this.stage.dispose() }
 }

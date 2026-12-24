@@ -123,5 +123,5 @@ export default function WatchScene({ scene: W }) {
 function Sharpness({ stage }) {
   const [v, set] = useState(() => stage.sharpness())
   useEffect(() => { const t = setInterval(() => set(stage.sharpness()), 1000); return () => clearInterval(t) }, [stage])
-  return <p className="w-more">Picture right now: {v.w} by {v.h} pixels ({v.out.toFixed(1)}x), built up over several frames drawn at {v.ray.toFixed(1)}x. It softens if the phone falls behind and sharpens again after a calm stretch.</p>
+  return <p className="w-more">Picture right now: {v.w} by {v.h} pixels ({v.out.toFixed(1)}x){v.direct ? '' : `, built up over several frames drawn at ${v.ray.toFixed(1)}x`}. It softens if the phone falls behind and sharpens again after a calm stretch.</p>
 }

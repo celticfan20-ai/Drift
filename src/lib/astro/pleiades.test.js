@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { STARS7, HOST_P, CENTRE, pleiadesAt, sunAltAt, mySky, nextRise, wellPlaced, magAt, placeOf, horizonAt } from './pleiades.js'
+import { STARS7, HOST_P, CENTRE, pleiadesAt, sunAltAt, mySky, nextRise, wellPlaced, magAt, placeOf, horizonAt, dirOf, eastNorth } from './pleiades.js'
 import { MEMBERS } from './pleiades.data.js'
+import { BOX } from '../../modes/watch/scenes/pleiadesShader.js'
 import { happening } from './happening.js'
 
 const NY = { lat: 40.79, lon: -73.13 }, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
@@ -14,6 +15,15 @@ describe('the cluster in space', () => {
   it('the star file holds whole rows, members first', () => {
     const b = readFileSync('public/watch/pleiades/stars.bin'), f = new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); expect(f.length % 5).toBe(0); expect(f.every(Number.isFinite)).toBe(true)
     for (let i = 0; i < MEMBERS; i++) expect(Math.hypot(f[i * 5], f[i * 5 + 1], f[i * 5 + 2])).toBeGreaterThan(119)
+  })
+})
+describe('the photograph of the dust', () => {
+  const onPhoto = (s) => { const [e, n] = eastNorth(CENTRE.ra, CENTRE.dec), c = dirOf(CENTRE.ra, CENTRE.dec), d = (a, b) => a.reduce((t, v, i) => t + v * b[i], 0); return [e, n].map((k) => d(s.p, k) / d(s.p, c) * 180 / Math.PI) }
+  it('covers all seven bright stars', () => { for (const [n, s] of Object.entries(STARS7)) { const [x, y] = onPhoto(s); expect(x > BOX[0] && x < BOX[2] && y > BOX[1] && y < BOX[3], n).toBe(true) } })
+  it('gives back faint stars inside its edges, none of them one of the bright ones', () => {
+    const b = readFileSync('public/watch/pleiades/faint.bin'), f = new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); expect(f.length % 4).toBe(0); expect(f.length / 4).toBeGreaterThan(1000); expect(f.every(Number.isFinite)).toBe(true)
+    const big = Object.values(STARS7).map(onPhoto)
+    for (let i = 0; i < f.length; i += 4) { expect(f[i] > BOX[0] - 0.001 && f[i] < BOX[2] + 0.001 && f[i + 1] > BOX[1] - 0.001 && f[i + 1] < BOX[3] + 0.001).toBe(true); expect(f[i + 2]).toBeGreaterThan(8); expect(Math.min(...big.map(([x, y]) => Math.hypot(x - f[i], y - f[i + 1])))).toBeGreaterThan(0.01) }
   })
 })
 describe('the cluster in your sky', () => {

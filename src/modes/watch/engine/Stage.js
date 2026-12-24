@@ -74,7 +74,7 @@ export class Stage {
     r.autoClear = false; r.toneMapping = THREE.NoToneMapping; r.outputColorSpace = THREE.LinearSRGBColorSpace
     r.domElement.className = 'w-canvas'
     host.appendChild(r.domElement)
-    this.look = new Look(opts.look)
+    this.look = new Look(opts.look); this.direct = !!opts.direct // direct: the scene draws every pixel of the finished picture itself, with no mixing of frames
     this.exposure = 1; this.glowK = 0.06; this.vig = 0.35; this.sat = 1; this.contrast = 1
     this.pace = new Pace(isSaver() ? 'saver' : isLow() ? 'low' : 'full'); this._level()
     const px = Number(new URLSearchParams(location.search).get('px')); if (px) { this.scale = px; this.out = Number(new URLSearchParams(location.search).get('out')) || px; this.fixed = true } // ?px=0.3&out=0.6 for quick tests
@@ -100,7 +100,7 @@ export class Stage {
   own(...x) { x.forEach((d) => d && this.owned.add(d)); return x[0] }
 
   /** scale: rays traced per CSS pixel. out: pixels in the finished picture per CSS pixel. */
-  _level() { const dpr = window.devicePixelRatio || 1, [ray, out] = this.pace.level; this.out = Math.min(dpr, out); this.scale = Math.min(this.out, ray) }
+  _level() { const dpr = window.devicePixelRatio || 1, [ray, out] = this.pace.level; this.out = Math.min(dpr, out); this.scale = this.direct ? this.out : Math.min(this.out, ray) }
   resize() {
     const w = Math.max(1, this.host.clientWidth), h = Math.max(1, this.host.clientHeight)
     const W = Math.round(w * this.scale), H = Math.round(h * this.scale), OW = Math.round(w * this.out), OH = Math.round(h * this.out)
@@ -169,7 +169,7 @@ export class Stage {
   }
   _adapt(dt) { if (this.fixed || location.search.includes('still=')) return; if (this.pace.tick(dt, 1 / Math.max(1, sceneFps()))) { this._level(); this.resize() } }
   /** What is on screen right now, for the info sheet. */
-  sharpness() { return { w: this.OW, h: this.OH, out: this.OW / this.w, ray: this.W / this.w } }
+  sharpness() { return { w: this.OW, h: this.OH, out: this.OW / this.w, ray: this.W / this.w, direct: this.direct } }
 
   _input() {
     const el = this.renderer.domElement, P = new Map(); let gap = 0

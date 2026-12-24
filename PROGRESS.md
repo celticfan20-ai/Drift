@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-24 — The Pleiades from a real photograph, and much lighter (v0.22.0)
+- Dust: the invented noise cloud and its streaks are gone. It is now a photograph (NASA, ESA and AURA/Caltech, Palomar), lined up with the star catalogue to about 1 arcsecond, its stars and lens glare taken out by `scripts/build-pleiades-nebula.py`. Past the photo's edge it fades into dark sky.
+- Three layers of the photo at different depths slide as you look around; the info says the depth is artistic. 1,400 faint stars from the photo come back as crisp points (`faint.bin`); their distance is not known and labelled so.
+- The bright stars have white-blue cores, a wide glow and fine spikes. Stand there: a faint band of dust light instead of the beam, and dark basalt instead of pale ground. My sky: by eye a small tight group; zoom (now 36x) brings the dust out.
+- No more ray marching per frame. The sky is redrawn only when the view moves; the ground is a panorama worked out once in strips, then redone at full sharpness when the view rests.
+- Software-rendered frame at 1056x2146, before / after, turning: Stay 3456 / 835 ms, My sky 404 / 372, Stand there 7802 / 750. Not measured on a real iPhone: speed, opening time, heat.
+
 ## 2026-12-23: Audit, cooler and lighter (v0.21.1)
 - `src/lib/perf/power.js`: `useCover` (a sheet lies over the scene: 8 fps; sleep timer over: 0) and a rest rate (20 fps after a minute without a touch, not in the 60 mode). `sceneFps()` is the rate right now: anything that steps quality down on slow frames must compare with it, not with `getFpsCap()`.
 - `src/lib/gl/contexts.js` holds the context bookkeeping without Three.js. The first screen must import that, never `gl/index.js`, or Three.js is back in the first download.
