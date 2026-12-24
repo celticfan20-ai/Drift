@@ -35,11 +35,11 @@ def cells(x, y, seed=0, jitter=.9):
         for b in (-1, 0, 1):
             ci, cj = i + a, j + b; dx = (x - ci - .5 - jitter * (h(ci, cj, 1) - .5)).astype(np.float32); dy = (y - cj - .5 - jitter * (h(ci, cj, 2) - .5)).astype(np.float32); d = np.hypot(dx, dy); m = d < f1; f2 = np.where(m, f1, np.minimum(f2, d)); f1 = np.where(m, d, f1); ident = np.where(m, h(ci, cj, 3), ident); ox = np.where(m, dx, ox); oy = np.where(m, dy, oy)
     return f2 - f1, ident, ox, oy
-def crust(x, y, size, px, seed=0, tip=.10, gap=.10, rise=.12):
+def crust(x, y, size, px, seed=0, tip=.10, gap=.10, rise=.12, rough=0):
     """A cracked, slightly tipped crust with plates about `size` metres across. Heights in metres, and how deep in a crack a point is (0..1)."""
     q = .30 * (fbm(x / size * 1.7, y / size * 1.7, 4, seed + 60, .42) - .5); r = .30 * (fbm(x / size * 1.7 + 40, y / size * 1.7, 4, seed + 61, .42) - .5); chip = np.clip(1.4 - 30 * px / size, 0, 1) * .055; e, n, dx, dy = cells(x / size + q + chip * (fbm(x / size * 9, y / size * 9, 5, seed + 63, .58) - .5), y / size + r + chip * (fbm(x / size * 9 + 30, y / size * 9, 5, seed + 64, .58) - .5), seed); # broken, chipped edges
     g = np.maximum(gap * (.45 + 1.1 * fbm(x / size / 2.4, y / size / 2.4, 3, seed + 62)), 9 * px / size)
-    near = np.clip(2 - 5 * px / size, 0, 1); k = np.clip(e / g, 0, 1); k = k * k * (3 - 2 * k); round_ = 1 - .35 * np.exp(-(e / (g * 2.2)) ** 2) # worn shoulders; the plates only ever meet at the bottom of a crack
+    near = np.clip(2 - 5 * px / size, 0, 1); k = np.clip(e / g, 0, 1); k = k * k * (3 - 2 * k); k = np.clip(k + rough * 4 * k * (1 - k) * (fbm(x / .13, y / .13, 5, seed + 66, .6, px=px / .13) - .5) * np.clip(1.5 - px / .04, 0, 1), 0, 1) if rough else k; round_ = 1 - .35 * np.exp(-(e / (g * 2.2)) ** 2) # worn shoulders; the plates only ever meet at the bottom of a crack
     return size * near * ((tip * ((n * 7 % 1 - .5) * dx + (n * 13 % 1 - .5) * dy) * 2 + rise * n) * k * round_ - .5 * gap * (1 - k)), (1 - k) * near
 def buried(crust_, level, soft):
     """Drifted frost or dust over a surface: fills it up to `level`, with soft edges. Returns heights and how covered a point is."""

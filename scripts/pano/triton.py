@@ -5,10 +5,10 @@ def build(S, quick):
     a = np.radians(AZ); U, V = (lambda x, y: x * np.sin(a) + y * np.cos(a)), (lambda x, y: x * np.cos(a) - y * np.sin(a))
     w0 = np.radians(62); W = lambda x, y: (x * np.sin(w0) + y * np.cos(w0), x * np.cos(w0) - y * np.sin(w0)) # along and across the wind
     def top(x, y, px):
-        K, k = crust(x, y, 5.5, px, 13, .07, .05, .08); K2, k2 = crust(x + 5, y, 1.3, px, 14, .06, .06, .05); c = K + .8 * K2; lv = -.02 + 1.7 * (fbm(x / 17 + 3, y / 17, 4, 92, .5, px=px / 17) - .47); p, q = W(x, y); lv = lv + .16 * (1 - np.abs(2 * fbm(p / 4.5, q / 1.5, 3, 93, px=px / 1.5) - 1)) ** 2
+        K, k = crust(x, y, 5.5, px, 13, .07, .055, .08, rough=.9); K2, k2 = crust(x + 5, y, 1.3, px, 14, .06, .07, .05, rough=.7); c = K + .8 * K2; lv = -.10 + 1.45 * (fbm(x / 17 + 3, y / 17, 4, 92, .5, px=px / 17) - .47); p, q = W(x, y); lv = lv + .16 * (1 - np.abs(2 * fbm(p / 4.5, q / 1.5, 3, 93, px=px / 1.5) - 1)) ** 2
         h, cov = buried(c, lv, .05); return h, cov, np.maximum(k, .7 * k2)
     def height(x, y, px):
-        R = np.hypot(x, y); near = np.clip(1.3 - R / 420, 0, 1); z = 14 * (fbm(x / 300, y / 300, 4, 1, .45, px=px / 300) - .5) * np.clip(R / 100, .1, 1) + top(x, y, px)[0] * near + .012 * (fbm(x / .3, y / .3, 4, 9, px=px / .3) - .5)
+        R = np.hypot(x, y); near = np.clip(1.3 - R / 420, 0, 1); z = 14 * (fbm(x / 300, y / 300, 4, 1, .45, px=px / 300) - .5) * np.clip(R / 100, .1, 1) + top(x, y, px)[0] * near + .020 * (fbm(x / .3, y / .3, 5, 9, .55, px=px / .3) - .5) + .030 * near * (1 - np.abs(2 * fbm(x / .9 + 2, y / .5, 4, 94, px=px / .5) - 1)) ** 3
         n = fbm(x / 5200, y / 5200, 9, 21, .55, px=px / 5200); rid = 1 - np.abs(2 * fbm(x / 7000 + 4, y / 7000, 10, 22, .56, px=px / 7000) - 1); return z + np.clip((R - 900) / 5000, 0, 1) * (420 * np.clip(n - .42, 0, 1) + 620 * np.clip(rid - .80, 0, 1) * 2 + 260 * np.clip((R - 9000) / 20000, 0, 1) * n)
     def colour(x, y, z, px, slope):
         C = lambda *c: np.array(c)[:, None, None]; mix = lambda p, q, k: p * (1 - k) + q * k; R = np.hypot(x, y); h, cov, k = top(x, y, px); nr = np.clip(1.3 - R / 420, 0, 1); p, q = W(x, y); n = fbm(x / 240, y / 240, 6, 61, px=px / 240); n2 = fbm(x / 2, y / 2, 5, 62, px=px / 2)
