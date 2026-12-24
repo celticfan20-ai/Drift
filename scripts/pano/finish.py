@@ -1,0 +1,37 @@
+"""python3 scripts/pano/finish.py <work folder> <place> [quick] : turns the renders into public/watch/places/<place>/{front,back,depth}.webp
+front, back: colour + where the ground is. depth.webp wraps the whole way round: r = how far (log), g = the place's own mask (a lake, for instance)."""
+import sys, os, importlib.util, numpy as np, cv2
+from PIL import Image
+S, name, quick = sys.argv[1], sys.argv[2], len(sys.argv) > 3
+OUT = f'{os.path.dirname(os.path.abspath(__file__))}/../../public/watch/places/{name}'; os.makedirs(OUT, exist_ok=True)
+OPT = {'lapland': dict(gain=1.15, a0=-75, a1=75, el=(-34, 30), lake=True), 'io-plume': dict(gain=1.05, a0=-4, a1=146, el=(-34, 34)), 'titan-shore': dict(gain=1.5, a0=-55, a1=95, el=(-34, 30)),
+       'moon-eclipse': dict(gain=5, a0=188, a1=338, el=(-34, 30), soft=True), 'pluto': dict(gain=1.25, a0=18, a1=168, el=(-34, 30)), 'triton': dict(gain=1.5, a0=277, a1=427, el=(-34, 30)), 'miranda': dict(gain=1.5, a0=-39, a1=111, el=(-34, 48)),
+       'desert': dict(gain=1.2, a0=53, a1=203, el=(-34, 30)), 'apollo': dict(gain=1.2, a0=275, a1=375, el=(-34, 30), q=90), 'comet': dict(gain=1.9, a0=-45, a1=105, el=(-34, 48)), 'mars-rim': dict(gain=2.0, a0=-70, a1=80, el=(-42, 18))}[name]
+def enc(c): c = np.clip(c, 0, 1); return np.where(c <= .0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - .055)
+def load(k): return np.load(f'{S}/pano/{name}-{k}.npy')
+def picture(a, out, q):
+    al = np.clip(a[..., 3:4], 0, 1); c = a[..., :3] / np.maximum(al, 1e-3) * OPT['gain']; solid = al[..., 0] > .5
+    # carry the edge colour a little way out under the sky, so no dark or bright line shows
+    w = cv2.GaussianBlur(al, (0, 0), 3)[..., None]; b = cv2.GaussianBlur(c * al, (0, 0), 3) / np.maximum(w, 1e-4); c = np.where(al > .04, c, b)
+    c = 1 - np.exp(-c * 1.35) if OPT.get('soft') else c; im = (np.dstack([enc(c), al]) * 255 + .5 + (np.random.default_rng(1).random(c.shape[:2])[..., None] - .5) * .9).clip(0, 255).astype(np.uint8); im[..., 3] = (al[..., 0] * 255 + .5).astype(np.uint8)
+    Image.fromarray(im, 'RGBA').save(f'{OUT}/{out}.webp', quality=q, method=5, alpha_quality=80, exact=True); print(out, im.shape, os.path.getsize(f'{OUT}/{out}.webp') // 1024, 'kB', 'brightest', np.percentile(c[solid], [50, 99, 99.9]).round(3)); return c
+if quick and name == 'apollo': f = load('quick'); b = f.copy()
+elif quick: # only for trying out the sky: the phone-shaped preview, in its place
+    top = {'miranda': 48, 'comet': 44, 'mars-rim': 22}.get(name, 32); a = load('phone')[max(0, int((top - OPT['el'][1]) * 20)):]; W_, H_ = 1500, int(10 * (OPT['el'][1] - OPT['el'][0])); f = np.zeros((H_, W_, 5), np.float32); f[..., 4] = 1e7; f[H_ // 2 + 40:, :, :4] = [.2, .2, .2, 1]; f[H_ // 2 + 40:, :, 4] = 50
+    a = cv2.resize(a, (380, a.shape[0] // 2), interpolation=cv2.INTER_AREA); y0 = max(0, int((OPT['el'][1] - top) * 10)); f[y0:y0 + len(a), 560:940] = a[:H_ - y0]; b = f
+else: f, b = load('front'), load('back')
+if name == 'apollo': # the real photograph goes in front, and its light is carried round behind
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from apollo_photo import paste; f, ratio = paste(f, S, (OPT['a0'], OPT['a1'], *OPT['el']), OPT['gain']); n_ = b.shape[1]; t = np.linspace(0, 1, n_)[None, :, None]; ends = [cv2.resize(ratio[:, [i]].astype(np.float32), (1, b.shape[0])).reshape(-1, 1, 3) for i in (-1, 0)]; b = b.copy(); b[..., :3] *= ends[0] * (1 - t) + ends[1] * t
+fc = picture(f, 'front', OPT.get('q', 82)); picture(b, 'back', 76)
+W, H = 2048, 512; el = OPT['el']; half = (OPT['a1'] - OPT['a0']) / 2; mid = (OPT['a0'] + OPT['a1']) / 2; az = (np.arange(W) + .5) / W * 360 - 180
+def rows(a): # to the size of the depth picture, near things winning
+    d = np.where(a[..., 3] > .4, a[..., 4], 1e7); k = max(1, a.shape[0] // H); d = cv2.erode(d.astype(np.float32), np.ones((k, k))); return d
+def pick(im, u, inter): return cv2.remap(im.astype(np.float32), np.repeat((u * im.shape[1] - .5)[None].astype(np.float32), H, 0), np.repeat(((np.arange(H) + .5) / H * im.shape[0] - .5)[:, None].astype(np.float32), W, 1), inter, borderMode=cv2.BORDER_REPLICATE)
+rel = (az - mid + 180) % 360 - 180; uf = (rel + half) / (2 * half); infront = (uf >= 0) & (uf <= 1); ub = ((az - (OPT['a1'] - .5)) % 360) / (360 - 2 * half + 1)
+lum = lambda a: np.where(a[..., 3] > .5, a[..., :3].max(-1), 9)
+D = np.where(infront[None], pick(rows(f), uf, cv2.INTER_NEAREST), pick(rows(b), ub, cv2.INTER_NEAREST) ); r = np.clip(np.log(np.maximum(D, 1)) / 11, 0, 1)
+r = cv2.GaussianBlur(cv2.erode(r.astype(np.float32), np.ones((3, 3))), (0, 0), 1.2); m = np.zeros((H, W), np.float32)
+if OPT.get('lake'): # dark ice: dark, and exactly where a level surface at the lake's height would be
+    down = np.sin(np.radians(el[1] - (np.arange(H) + .5) / H * (el[1] - el[0])))[:, None]; hgt = lambda D: D * down; thr = .16 if OPT['lake'] is True else OPT['lake']; dk = lambda a: (lum(a) < thr).astype(np.float32); K = np.where(infront[None], pick(dk(f), uf, cv2.INTER_LINEAR), pick(dk(b), ub, cv2.INTER_LINEAR) )
+    lev = np.median(hgt(D)[(K > .9) & (down < -.004) & (D > 60) & (D < 3000)]); print('lake surface', lev); flat = (abs(hgt(D) - lev) < np.maximum(.22, D * .004)) & (down < 0); m = cv2.GaussianBlur(cv2.dilate(flat.astype(np.float32), np.ones((3, 5))) , (0, 0), .8)
+Image.fromarray((np.dstack([r, m, m * 0]) * 255).round().astype(np.uint8)).save(f'{OUT}/depth.webp', lossless=True); print('depth', os.path.getsize(f'{OUT}/depth.webp') // 1024, 'kB')

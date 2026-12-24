@@ -96,7 +96,7 @@ def lava():
     edge = .28 + .10 * np.interp(np.arange(3072), np.linspace(0, 3072, 65), np.random.default_rng(4).normal(size=65) * .6) ; edge[-64:] = np.linspace(edge[-65], edge[0], 64); edge = cv2.GaussianBlur(edge[None].astype(np.float32), (0, 0), 14)[0]
     ele = TOPE - (np.arange(h)[:, None] + .5) / PX; al = np.clip((edge[None] - ele) * PX / 1.6 + .5, 0, 1)
     o = np.dstack([np.clip(t3[:, s] / 2.4, 0, 1), np.clip(.5 + gx[:, s] * amp, 0, 1), np.clip(.5 + gy[:, s] * amp, 0, 1), al]); o = (o * 255).round().astype(np.uint8); o[..., :3][al < .01] = (100, 128, 128)
-    q = f'{OUT}/pleiades/ground.webp'; Image.fromarray(o, 'RGBA').save(q, quality=80, method=5, exact=True); print('lava', o.shape, os.path.getsize(q) // 1024, 'kB'); Image.fromarray(o[..., 0]).save('/tmp/claude-0/s/695672277929/scratchpad/found/lava.png')
+    q = f'{OUT}/pleiades/ground.webp'; Image.fromarray(o, 'RGBA').save(q, quality=80, method=5, exact=True); print('lava', o.shape, os.path.getsize(q) // 1024, 'kB')
 
 JOBS = {k: v for k, v in globals().items() if k in ('jupiter', 'orion', 'pillars', 'carina', 'horsehead', 'crab', 'lava')}
 for k in WANT or JOBS: print(JOBS[k]() or '')

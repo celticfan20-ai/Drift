@@ -1,0 +1,28 @@
+import * as Astronomy from 'astronomy-engine'
+import { now as appNow } from '../../../lib/astro/clock.js'
+import { panoPlace } from './PanoPlace.js'
+import { onWorld } from './onWorld.js'
+
+const P = '/watch/places/moon-eclipse/', W = onWorld({ world: 'moon', site: { lat: 17, lon: 64 }, sun: [263, 20], days: 1, disc: 'earth' })
+let memo = null
+/** The middle of the next total eclipse of the Moon, which from here is a total eclipse of the Sun by Earth. */
+export function nextTotal(now) { if (memo && memo.date > now) return memo; let e = Astronomy.SearchLunarEclipse(now); while (e.kind !== 'total') e = Astronomy.NextLunarEclipse(e.peak); return memo = { date: e.peak.date, minutes: Math.round(e.sd_total * 2) } }
+export default panoPlace({
+  ground: { front: `${P}front.webp`, back: `${P}back.webp`, depth: `${P}depth.webp`, sizes: [[5632, 2403], [4608, 1398]], box: [188, 338, -34, 30] },
+  look: [263, 11, 46], high: 85, maxZoom: 9, views: [{ id: 'stay', look: [263, 11, 46] }, { id: 'ring', look: [263.2, 19.9, 6] }], milky: 0.05, reach: 0.12, glow: 0.05, stars: { gain: 0.8 }, frame: W.frame, when: () => nextTotal(appNow()),
+  disc: { tex: '/watch/earth/night-base.webp', k: 0, dark: 0.5, at: (s) => W.disc(s) }, points: (s) => W.points(s),
+  live(u, s) { u.uMilkyK.value *= Math.min(1, s.stage.look.fov / 30) },
+  front: true, land: true,
+  glsl: `// Sunlight bent through the edge of Earth's air: every sunrise and sunset in the world at once. Behind it, the Sun's own outer air, the corona.
+vec3 front(vec3 h,vec3 c,inout float hide){ float R=uDiscP.w; if(R<=0.) return c; vec3 q=h-uDiscP.xyz*dot(h,uDiscP.xyz), w=uDiscS-uDiscP.xyz*dot(uDiscS,uDiscP.xyz); float r=length(q)/R, off=length(w)/R; if(r>14.||dot(h,uDiscP.xyz)<0.) return c; float side=dot(normalize(q+1e-7),normalize(w+1e-7)), px=uPx/R;
+  float rs=length(h-uDiscS)/R, a=atan(dot(q,cross(uDiscP.xyz,normalize(w+1e-7))),dot(q,normalize(w+1e-7))); float cor=.05*pow(max(rs,.3),-2.6)*(1.+.18*sin(a*3.+1.)+.12*sin(a*7.+2.)); c+=vec3(.95,.96,1.)*cor*smoothstep(1.-px,1.+px,r);
+  float bright=exp(1.9*off*(side-1.)*1.6)*.85+.15, s=max(.0065,px*.7), x=(r-1.004)/s; float ring=exp(-x*x)*min(1.,.0065/s*1.6); vec3 hue=mix(vec3(1.,.16,.035),vec3(1.,.46,.16),smoothstep(-.8,.7,x)); hue=mix(hue,vec3(.55,.62,.85),.5*smoothstep(.9,2.,x)); c+=hue*ring*bright*3.2; float t=(r-1.)/.05; c+=vec3(1.,.24,.06)*bright*(.10*exp(-abs(t))+.018*exp(-abs(r-1.)*2.6)); return c; }
+vec3 land(vec3 h,vec3 L,vec4 g){ float l=dot(L,vec3(.33)); return L*vec3(.34,.088,.034)+vec3(.55,.70,1.)*l*.010; }`,
+  title: 'East of the Sea of Crises, the Moon', light: (s) => `As it will be on ${s.when.date.toLocaleDateString([], { month: 'long', day: 'numeric', year: 'numeric' })}`, line: 'Earth covers the Sun', still: 'Pinch in on Earth to see the ring. Tap Earth, the ground or the stars.',
+  facts: [
+    { name: 'Red ground', at: [258, -14], r: 110, fact: 'The only light left is the red ring, spread over the whole plain. People on Earth, looking up at the same moment, see a “blood moon”.' },
+    { name: 'Mountains', at: [284, 6], r: 80, fact: 'The hills are rounded because billions of years of tiny impacts have worn them down. Peaks like these ring the Sea of Crises, to the west.' },
+    { name: 'The cold', at: [240, -10], r: 90, fact: 'When Earth takes the Sun away, the ground here can cool by several hundred degrees Fahrenheit in a couple of hours, since there is no air to hold the warmth.' },
+  ],
+  more: (s) => [{ name: 'Earth', r: 70, at: s.discAt?.dir, fact: `Earth’s night side, with city lights. The ring is sunlight bent through our air: all the world’s sunrises and sunsets at once. Totality lasts about ${s.when.minutes} minutes. Earth is nearly four times as wide as the Sun from here.` }, ...(s.points || []).slice(0, 6).map((p) => ({ name: p.name, r: 34, at: p.dir[2] > 0.02 && p.mag < 3 ? p.dir : null, fact: 'In its real place at that moment.' }))],
+})
