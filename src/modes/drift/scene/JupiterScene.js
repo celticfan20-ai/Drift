@@ -675,7 +675,7 @@ export class JupiterScene {
       else if (pr > 1.0) pr = Math.max(1.0, pr * 0.9)
       else if (tier < TIERS.length - 1) tier++
       else if (pr > 0.85) pr = Math.max(0.85, pr * 0.9)
-    } else if (avg < target * 1.05 && t > (this._lockUntil || 0)) {
+    } else if (avg < target * 1.05 && want >= getFpsCap() && t > (this._lockUntil || 0)) { // few frames on purpose is no sign of time to spare
       this._good = (this._good || 0) + 1
       if (this._good >= 4) {
         this._good = 0

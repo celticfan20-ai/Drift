@@ -2,7 +2,7 @@
 // The picture size adapts to the phone (pace.js): sharp when there is time to spare, a little softer rather than a stutter.
 import * as THREE from 'three'
 import { createRenderer } from '../../../lib/gl/index.js'
-import { startLoop, isLow, isSaver, sceneFps } from '../../../lib/perf/power.js'
+import { startLoop, isLow, isSaver, sceneFps, getFpsCap } from '../../../lib/perf/power.js'
 import { Look, clamp } from './look.js'
 import { Pace } from './pace.js'
 
@@ -167,7 +167,7 @@ export class Stage {
     }
     this.stopLoop = startLoop(render, { gl: this.renderer.getContext(), skip: () => still && this.frames >= still, onResume: () => { last = 0 } })
   }
-  _adapt(dt) { if (this.fixed || location.search.includes('still=')) return; if (this.pace.tick(dt, 1 / Math.max(1, sceneFps()))) { this._level(); this.resize() } }
+  _adapt(dt) { if (this.fixed || location.search.includes('still=')) return; const fps = sceneFps(); if (this.pace.tick(dt, 1 / Math.max(1, fps), fps >= getFpsCap())) { this._level(); this.resize() } }
   /** What is on screen right now, for the info sheet. */
   sharpness() { return { w: this.OW, h: this.OH, out: this.OW / this.w, ray: this.W / this.w, direct: this.direct } }
 

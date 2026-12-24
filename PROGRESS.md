@@ -1,5 +1,8 @@
 # Progress
 
+## 2026-12-24: Audit, second pass
+- Quality steps never go up while frames are few on purpose (`sceneFps() < getFpsCap()`): `Pace.tick(dt, want, climb)` for Watch, the same rule in `JupiterScene._adaptQuality`. They still go down.
+
 ## 2026-12-24 — The Pleiades from a real photograph, and much lighter (v0.22.0)
 - Dust: the invented noise cloud and its streaks are gone. It is now a photograph (NASA, ESA and AURA/Caltech, Palomar), lined up with the star catalogue to about 1 arcsecond, its stars and lens glare taken out by `scripts/build-pleiades-nebula.py`. Past the photo's edge it fades into dark sky.
 - Three layers of the photo at different depths slide as you look around; the info says the depth is artistic. 1,400 faint stars from the photo come back as crisp points (`faint.bin`); their distance is not known and labelled so.
