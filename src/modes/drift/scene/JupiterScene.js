@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { startTilt, stopTilt, tiltInto } from '../../../lib/tilt.js'
 import { createRenderer } from '../../../lib/gl/index.js'
 import { vertexShader, fragmentShader } from './jupiterShader.js'
 import { cloudVertex, cloudFragment, shadowFragment } from './cloudShader.js'
@@ -164,7 +165,6 @@ export class JupiterScene {
     window.removeEventListener('resize', this._resize)
     window.visualViewport?.removeEventListener('resize', this._resize)
     this._unbindInput()
-    window.removeEventListener('deviceorientation', this._onOrient)
     this.rt.forEach((t) => t?.dispose())
     this.shadowRT.dispose()
     this.noise.dispose(); this.blue.dispose()
@@ -333,38 +333,8 @@ export class JupiterScene {
     window.removeEventListener('pointercancel', this._onUp)
   }
 
-  async enableTilt() {
-    const DOE = window.DeviceOrientationEvent
-    if (!DOE) return false
-    if (typeof DOE.requestPermission === 'function') {
-      try {
-        if ((await DOE.requestPermission()) !== 'granted') return false
-      } catch {
-        return false
-      }
-    }
-    let base = null
-    this._onOrient = (e) => {
-      if (e.alpha == null || e.beta == null) return
-      this._touched = performance.now()
-      if (!base) base = { alpha: e.alpha, beta: e.beta }
-      let da = e.alpha - base.alpha
-      if (da > 180) da -= 360
-      if (da < -180) da += 360
-      this.tiltYaw = -da * DEG
-      this.tiltPitch = (e.beta - base.beta) * DEG * 0.8
-    }
-    window.addEventListener('deviceorientation', this._onOrient)
-    this.tiltOn = true
-    return true
-  }
-
-  disableTilt() {
-    window.removeEventListener('deviceorientation', this._onOrient)
-    this.tiltOn = false
-    this.tiltYaw = 0
-    this.tiltPitch = 0
-  }
+  enableTilt() { return startTilt() }
+  disableTilt() { stopTilt() }
 
   // ---- descent -----------------------------------------------------------
   goToStation(i) {
@@ -457,6 +427,7 @@ export class JupiterScene {
       this.dragPitch = -0.17 + 0.25 * Math.sin(this.time * 0.35)
       this._touched = performance.now()
     }
+    tiltInto(this)
     const tYaw = this.dragYaw + this.tiltYaw + sway
     const tPitch = clamp(this.dragPitch + this.tiltPitch + swayP, -82 * DEG, 78 * DEG)
     const ease = 1 - Math.exp(-dt * 5)

@@ -22,8 +22,17 @@ const versionJson = () => ({
   },
 })
 
+// Writes /sw.js: the offline worker, with this build's own file list, so each version is kept whole.
+const offlineWorker = () => ({
+  name: 'drift-offline',
+  generateBundle(_, bundle) {
+    const files = ['/index.html', '/manifest.webmanifest', '/icon.svg', '/apple-touch-icon.png', ...Object.keys(bundle).filter((f) => /^assets\/.*\.(js|css|woff2?)$/.test(f)).map((f) => '/' + f)]
+    this.emitFile({ type: 'asset', fileName: 'sw.js', source: readFileSync(new URL('./scripts/sw.template.js', import.meta.url), 'utf8').replace('__SHA__', `${SHORT}-${Date.parse(BUILT).toString(36)}`).replace('__FILES__', JSON.stringify(files)) })
+  },
+})
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), versionJson()],
+  plugins: [react(), versionJson(), offlineWorker()],
   define: { __COMMIT__: JSON.stringify(SHORT), __COMMIT_FULL__: JSON.stringify(FULL), __BUILT__: JSON.stringify(BUILT), __VERSION__: JSON.stringify(VERSION) },
 })

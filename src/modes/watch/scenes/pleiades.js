@@ -15,6 +15,8 @@ import { compass } from '../../../lib/astro/sky.js'
 import { now as appNow } from '../../../lib/astro/clock.js'
 import { norm, dot, cross, add, sub, mul, len, clamp } from '../engine/look.js'
 import { FACTS } from './pleiadesFacts.js'
+import { startTilt, skyAxes, getTilt } from '../../../lib/tilt.js'
+import { declination } from '../../../lib/astro/declination.js'
 
 const D = Math.PI / 180, smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) }, mix = (a, b, t) => a + (b - a) * t
 const SEVEN = ['Alcyone', 'Atlas', 'Electra', 'Maia', 'Merope', 'Taygeta', 'Pleione']
@@ -107,7 +109,7 @@ export default class PleiadesScene {
 
   // ---- the views
   view(id) {
-    this.fly = null; this.which = id; this.card = null; const L = this.stage.look; L.maxZoom = id === 'sky' ? 36 : id === 'stand' ? 4 : 5; if (id === 'stand' && !this.pan && this.u) this._ground()
+    this.fly = null; if (id !== 'sky') this.pointing = false; this.which = id; this.card = null; const L = this.stage.look; L.maxZoom = id === 'sky' ? 36 : id === 'stand' ? 4 : 5; if (id === 'stand' && !this.pan && this.u) this._ground()
     if (id === 'sky') { this._sky(); this._locate() } else if (id === 'stand') {
       // no such world is known, so which way its ground faces is ours to choose: the cluster stands over the plain, its sun low beside it
       const c = norm(sub(MID, HOST_P)), t = turn(flat(N, c), c, -118 * D), el = 31 * D; this.up = add(mul(c, Math.sin(el)), mul(t, Math.cos(el))); this.fwd = flat(c, this.up)
@@ -116,8 +118,25 @@ export default class PleiadesScene {
     } else { this.which = 'stay'; this.pos = STAY; this.fwd = norm(sub(MID, STAY)); this.up = flat(STAY_UP, this.fwd); L.reset({ pitch: 0, fov: 62 }) }
     this._bodies(); this.stage.fresh = true; if (this.u) this._state(0); this.changed?.()
   }
+  /** Which moment the sky shows: tonight's darkness, or while you point the phone, exactly now. */
+  _moment() { return this.pointing ? { ...mySky(appNow(), this.here), date: appNow(), live: true, dark: true } : mySky(appNow(), this.here) }
+  /** The phone becomes a window on the real sky. From a tap. */
+  async point() {
+    if (this.pointing) { this.pointing = false; this.lost = false; this.view('sky'); return false }
+    if (!(await startTilt(false))) { this.lost = 'motion'; this.changed?.(); return false }
+    this.pointing = true; this.lost = false; this._sky(); this._bodies(); this.nudge0 = this.stage.look.dyaw; this.pointedAt = performance.now(); this.stage.fresh = true; this._locate(); this.changed?.(); return true
+  }
+  _axes() {
+    const L = this.stage.look
+    if (this.pointing && this.which === 'sky' && !this.fly) {
+      const A = skyAxes(this.decl ??= declination(this.here.lat, this.here.lon, appNow()), L.dyaw - this.nudge0), h = this.h, to = (v) => add(add(mul(h.west, -v[0]), mul(h.north, v[1])), mul(h.up, v[2]))
+      if (A) { this.lost = false; return { r: to(A.r), u: to(A.u), f: to(A.f) } }
+      if (performance.now() - this.pointedAt > 2500) this.lost = getTilt().needle ? 'level' : 'compass'
+    }
+    return L.axes(this.fwd, this.up)
+  }
   _sky(keepLook = false) {
-    const k = this.k = mySky(appNow(), this.here), h = this.h = horizonAt(k.date, this.here), L = this.stage.look; this.at = Date.now(); this.pos = [0, 0, 0]; this.up = h.up
+    const k = this.k = this._moment(), h = this.h = horizonAt(k.date, this.here), L = this.stage.look; this.at = Date.now(); this.pos = [0, 0, 0]; this.up = h.up
     // face the cluster, a little toward Orion; if they are down, face where they come up
     let az = k.az, alt = k.alt
     if (!k.up) { const r = k.rise && altAzOf(A, horizonAt(k.rise, this.here)); az = r ? r.az : 180; alt = 14 }
@@ -125,7 +144,7 @@ export default class PleiadesScene {
     this.fwd = norm(add(mul(h.north, Math.cos(az * D)), mul(h.west, -Math.sin(az * D))))
     const fov = clamp(alt + 14, 62, 84); if (!keepLook) L.reset({ pitch: clamp(alt - fov * 0.33, fov * 0.30, 60), fov }); else { L.basePitch = clamp(alt - fov * 0.33, fov * 0.30, 60); L.baseFov = fov }
   }
-  _locate() { if (this.asked) return; this.asked = true; getObserverLocation().then((l) => { if (this.stage.dead || (l.lat === this.here.lat && l.lon === this.here.lon)) return; if (l.isDefault && !this.here.isDefault) return; this.here = l; if (this.which === 'sky' && !this.fly) { this._sky(this.stage.look.held); this._bodies(); this.stage.fresh = true; this.changed?.() } }) }
+  _locate() { if (this.asked) return; this.asked = true; getObserverLocation().then((l) => { if (this.stage.dead || (l.lat === this.here.lat && l.lon === this.here.lon)) return; if (l.isDefault && !this.here.isDefault) return; this.here = l; this.decl = null; if (this.which === 'sky' && !this.fly) { this._sky(this.stage.look.held || this.pointing); this._bodies(); this.stage.fresh = true; this.changed?.() } }) }
   /** The Moon and planets for your sky, and the points only one view needs. */
   _bodies() {
     if (!this.geo) return
@@ -155,9 +174,9 @@ export default class PleiadesScene {
   _state(dt) {
     const s = this.stage, u = this.u, L = s.look, S = this.su; this.t += dt
     if (this.fly) this._flight(dt)
-    else if (this.which === 'sky' && Date.now() - this.at > 20000) { this._sky(true); this._bodies() } // the sky turns with the hour
+    else if (this.which === 'sky' && Date.now() - this.at > (this.pointing ? 4000 : 20000)) { this._sky(true); this._bodies() } // the sky turns with the hour
     L.update(dt, 0, s.finger)
-    const sky = this.which === 'sky', land = this.fly ? 1 - smooth(1, 8, this.fly.t) : 1, stand = this.which === 'stand', ax = L.axes(this.fwd, this.up), ty = Math.tan(L.fov * D / 2), tan = [ty * s.w / s.h, ty]
+    const sky = this.which === 'sky', land = this.fly ? 1 - smooth(1, 8, this.fly.t) : 1, stand = this.which === 'stand', ax = this._axes(), ty = Math.tan(L.fov * D / 2), tan = [ty * s.w / s.h, ty]
     // beside the cluster your head moves a little as it turns, and drifts by itself: that is what slides the layers and the stars past each other
     let eye = this.pos; if (this.which === 'stay' && !this.fly) { const g = smooth(0, 6, this.t - (this.t0 ?? (this.t0 = this.t))); eye = add(eye, add(mul(cross(this.fwd, this.up), 0.42 * Math.sin(L.yaw) + 0.05 * g * Math.sin(this.t * 0.075)), mul(this.up, 0.42 * Math.sin(L.pitch) + 0.035 * g * Math.sin(this.t * 0.053)))) } this.eye = eye
     const put = (k, a) => u[k].value.set(...a); put('uP', eye); put('uR', ax.r); put('uU', ax.u); put('uF', ax.f); u.uTan.value.set(...tan); u.uPx.value = 2 * ty / s.OH; u.uTime.value = this.t
@@ -216,6 +235,8 @@ export default class PleiadesScene {
     if (this.fly) { const go = Math.round(this.fly.left * LY); return { ...base, title: 'Journey to the Pleiades', light: 'Impossible speed', line: go < 1 ? 'Arriving' : `${go} light year${go === 1 ? '' : 's'} to go`, still: 'About 440 light years in under two minutes. Nothing real can do this: light itself needs 440 years. The stars slide past as they truly would.' } }
     if (this.which === 'stand') return { ...base, title: 'A young world at HD 23514', light: 'Imagined world', line: `About ${Math.round(HOST.pc * LY / 10) * 10} light years from home`, still: 'The star, its dust and the sky are real. No planet has been found here: this ground is imagined.' }
     if (this.which === 'stay') return { ...base, title: 'The Pleiades', light: 'Beside the cluster', line: `Alcyone is ${(len(sub(STARS7.Alcyone.p, this.pos)) * LY).toFixed(0)} light years away from here`, still: 'Real stars in their real places. The dust is a real photograph, brightened; its depth is artistic. Tap a star for its name.' }
+    if (this.pointing) return { ...base, title: 'Your sky, right now', light: this.lost === 'level' ? 'Finding north' : this.lost === 'compass' ? 'No compass on this device' : 'Pointing with your phone', line: `Looking ${compass(altAzOf(this.cam.f, this.h).az)}, ${Math.round(altAzOf(this.cam.f, this.h).alt)}° ${altAzOf(this.cam.f, this.h).alt < 0 ? '(below the horizon)' : 'up'}`, still: `${this.lost === 'level' ? 'Hold the phone upright and level with the horizon for a moment, then point it anywhere.' : this.lost === 'compass' ? 'Drag sideways until a star you know lines up.' : 'Phone compasses can be off by several degrees. Drag sideways to line up a star you know, and keep away from magnets.'}${sunAltAt(this.k.date, this.here) > -6 ? ' It is too light to see the stars outside, but this is where they are.' : ''}`, pointing: true }
+    if (this.lost === 'motion') base.note = 'Motion access is off. Close Drift fully, open it again, tap Point at the sky and choose Allow.'
     const k = this.k, tm = (d) => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), day = (d) => { const n = appNow(); return d.toDateString() === n.toDateString() ? 'today' : d - n < 36 * 3600e3 ? 'tomorrow' : `on ${d.toLocaleDateString([], { month: 'long', day: 'numeric' })}` }
     const where = this.here.isDefault ? 'Long Island, NY (your location is not shared)' : 'where you are', next = k.visible && `You can next see them in a dark sky ${day(k.visible)} from about ${tm(k.visible)}.`
     return { ...base, title: k.up ? 'The Pleiades tonight' : 'Below the horizon', light: k.live ? 'Your sky, now' : k.dark ? `Your sky at ${tm(k.date)}, once it is dark` : 'Your sky, now (it does not get fully dark)',

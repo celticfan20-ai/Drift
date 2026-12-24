@@ -9,6 +9,7 @@ import { MarsGround } from './mars/MarsGround.js'
 import { PhotoPano } from './mars/PhotoPano.js'
 import { startLoop, pixelCap } from '../../lib/perf/power.js'
 import { motionRate } from '../../lib/motion.js'
+import { startTilt, stopTilt, tiltInto } from '../../lib/tilt.js'
 import { probe } from '../../lib/perf/probe.js'
 
 const DEG = Math.PI / 180
@@ -514,34 +515,14 @@ export class SkyViewer {
     this.canvas.addEventListener('wheel', this._wheel, { passive: false })
   }
 
-  async enableTilt() {
-    const DOE = window.DeviceOrientationEvent
-    if (!DOE) return false
-    if (typeof DOE.requestPermission === 'function') {
-      try { if ((await DOE.requestPermission()) !== 'granted') return false } catch { return false }
-    }
-    let base = null
-    this._orient = (e) => {
-      if (e.alpha == null || e.beta == null) return
-      if (!base) base = { a: e.alpha, b: e.beta }
-      let da = e.alpha - base.a
-      if (da > 180) da -= 360
-      if (da < -180) da += 360
-      this.tiltYaw = -da * DEG
-      this.tiltPitch = (e.beta - base.b) * DEG * 0.8
-    }
-    addEventListener('deviceorientation', this._orient)
-    this.tiltOn = true
-    return true
-  }
-  disableTilt() { removeEventListener('deviceorientation', this._orient); this.tiltOn = false; this.tiltYaw = this.tiltPitch = 0 }
+  enableTilt() { return startTilt() }
+  disableTilt() { stopTilt() }
 
   dispose() {
     this._stopLoop?.()
     removeEventListener('resize', this._resize)
     removeEventListener('pointerdown', this._down); removeEventListener('pointermove', this._move)
     removeEventListener('pointerup', this._up); removeEventListener('pointercancel', this._up)
-    removeEventListener('deviceorientation', this._orient)
     this.points?.geometry.dispose(); this.spikes?.geometry.dispose(); this.moonPoints?.geometry.dispose()
     this.ground.dispose(); this.photo?.dispose(); this.lutTex.dispose(); this.bgMat.dispose()
     this.renderer.dispose()
@@ -561,6 +542,7 @@ export class SkyViewer {
     if (this.sky) this._updateMoons(this.now())
     if (this.sky && this.reveal < 1 && this.loaded) this.reveal = Math.min(1, this.reveal + dt / 1.2)
     const e = 1 - Math.exp(-dt * 7)
+    tiltInto(this)
     this.yaw += (this.dragYaw + this.tiltYaw - this.yaw) * e
     this.pitch += (clampPitch(this.dragPitch + this.tiltPitch) - this.pitch) * e
     this.fov += (this.targetFov - this.fov) * (1 - Math.exp(-dt * 6))

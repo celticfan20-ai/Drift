@@ -62,7 +62,7 @@ export const WATCH = [
   },
   {
     id: 'pleiades', name: 'The Pleiades', world: 'the Pleiades', card: 'Blue stars in a drifting cloud of dust, 440 light years away.', rate: 5,
-    views: [{ id: 'stay', label: 'Stay' }, { id: 'stand', label: 'Stand there' }, { id: 'sky', label: 'My sky' }], trip: 'Journey',
+    views: [{ id: 'stay', label: 'Stay' }, { id: 'stand', label: 'Stand there' }, { id: 'sky', label: 'My sky' }], trip: 'Journey', point: 'sky',
     load: () => import('./scenes/pleiades.js'),
     credit: 'Dust: photograph by NASA, ESA and AURA/Caltech (Palomar Observatory), with its stars taken out. Stars: Gaia, Hipparcos and Tycho-2 (ESA), through the AT-HYG and HYG catalogues, CC BY-SA 4.0. Milky Way: NASA Deep Star Maps.',
     about: [
@@ -81,6 +81,17 @@ export const WATCH = [
       ['Sweden', 'Sjustjärnorna, “the seven stars”, also Sjustjärnan.'],
       ['The Norse', 'Often called “Freyja’s hens” today. We found no old source for that: it turns up in modern books, while hens and chicks are common across Europe. What the old texts do have is sjaustirni, “seven-star”, and in the Icelandic sagas simply “the Star”, used to tell the time on winter nights.'],
       ['Subaru', 'The Japanese name for the Pleiades, also understood as “to unite”. The car maker was formed in 1953 from five companies: its badge shows one large star for the whole and five small ones for them.'],
+    ],
+  },
+  {
+    id: 'sky', name: 'Your sky', world: 'Earth', card: 'Point your phone at the real sky and see what is there.', rate: 5, place: true, point: true,
+    load: () => import('./scenes/sky.js'),
+    credit: 'Stars: Gaia, Hipparcos and Tycho-2 (ESA), through the AT-HYG and HYG catalogues, CC BY-SA 4.0. Milky Way: NASA Deep Star Maps. Compass correction: World Magnetic Model 2025, NOAA and BGS.',
+    about: [
+      ['Live', 'Where every star, planet and the Moon stands over your head, for your place and this moment. In daylight the picture shows tonight, unless you are pointing your phone: then it shows exactly now, with the daylight taken away.'],
+      ['Computed', '“Point at the sky” uses your phone’s motion sensors and compass, corrected from magnetic north to true north for where you are.'],
+      ['Uncertain', 'The compass. Phones are often off by 5 to 10 degrees, more near magnets, speakers, cars and steel. Drag sideways to line up one star you know, and the rest follows.'],
+      ['Imagined', 'The hills. There are no clouds or town lights. Your location stays on this phone.'],
     ],
   },
   ...PLACES,

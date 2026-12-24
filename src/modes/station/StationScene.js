@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { tiltInto } from '../../lib/tilt.js'
 import { createRenderer } from '../../lib/gl/index.js'
 import { STARS } from '../../lib/astro/stars.data.js'
 import { startLoop, getFpsCap, isSaver, isLow, pixelCap } from '../../lib/perf/power.js'
@@ -172,8 +173,10 @@ export class StationScene {
     U.uEqj2World.value.set(c[0][0], c[1][0], c[2][0], c[0][1], c[1][1], c[2][1], c[0][2], c[1][2], c[2][2])
   }
 
+  get dragYaw() { return this.look.yaw * D2R } set dragYaw(v) { this.look.yaw = v / D2R }
+  get dragPitch() { return this.look.pitch * D2R } set dragPitch(v) { this.look.pitch = clampPitch(v / D2R) }
   _camera(dt) {
-    const k = 1 - Math.exp(-dt * 14), V = this.view, L = this.look
+    tiltInto(this); const k = 1 - Math.exp(-dt * 14), V = this.view, L = { yaw: this.look.yaw + this.tiltYaw / D2R, pitch: clampPitch(this.look.pitch + this.tiltPitch / D2R) }
     V.yaw += (L.yaw - V.yaw) * k; V.pitch += (L.pitch - V.pitch) * k
     const az = V.yaw * D2R, p = V.pitch * D2R, U = this.U
     U.uCamF.value.set(Math.cos(p) * Math.sin(az), Math.sin(p), Math.cos(p) * Math.cos(az))
@@ -232,7 +235,7 @@ export class StationScene {
     this._updateSky(false)
     this._camera(dt)
     this._lightning(t0, dt)
-    if (this.dragging || this._flashing || Math.abs(this.look.yaw - this.view.yaw) + Math.abs(this.look.pitch - this.view.pitch) > 0.05 || U.uReveal.value < 1) this._activeAt = t0
+    if (this.dragging || this.tiltOn || this._flashing || Math.abs(this.look.yaw - this.view.yaw) + Math.abs(this.look.pitch - this.view.pitch) > 0.05 || U.uReveal.value < 1) this._activeAt = t0
     const calm = t0 - (this._activeAt ?? 0) > 6000 && this.frames > 120
     if (calm !== this._calm) probe.idle(calm) // tell the perf lab this slowdown is on purpose
     this._calm = calm

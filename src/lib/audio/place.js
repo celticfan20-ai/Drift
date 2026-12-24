@@ -6,7 +6,7 @@ import { DEFAULT_LOCATION } from '../astro/location.js'
 import { SITES } from '../astro/site.js'
 import { mainTime, MOODS } from './moods.js'
 
-const WATCH_WORLD = { iss: 'earth', saturn: 'saturn', moon: 'moon', jupiter: 'jupiter', enceladus: 'enceladus', pleiades: 'pleiades' }
+const WATCH_WORLD = { iss: 'earth', saturn: 'saturn', moon: 'moon', jupiter: 'jupiter', enceladus: 'enceladus', pleiades: 'pleiades', sky: 'earth' }
 const at = (world, s) => ({ world, lat: s.lat, lon: s.lon ?? s.lonEast })
 const EARTH = { world: 'earth', lat: DEFAULT_LOCATION.lat, lon: DEFAULT_LOCATION.lon }
 
@@ -23,7 +23,7 @@ export function placeForRoute(path = '/', search = '') {
   }
   if ((a === 'stand' || a === 'weather') && siteFor(world)) return at(world, siteFor(world, q.get('site')))
   if (a === 'station') return at('jupiter', siteFor('jupiter'))
-  if (a === 'drift' || a === 'drift-lab' || (a === 'view' && world === 'jupiter')) return { ...at('jupiter', SITES.jupiter), ...(a !== 'view' && Number.isFinite(num('sun')) && { el: num('sun') }) }
+  if (a === 'drift' || a === 'drift-lab' || (a === 'view' && (world === 'jupiter' || world === 'jupiter-clouds'))) return { ...at('jupiter', SITES.jupiter), ...(a !== 'view' && Number.isFinite(num('sun')) && { el: num('sun') }) }
   if (a === 'view') return at('mars', siteFor('mars', world))
   if (a === 'watch' && WATCH_WORLD[world]) return { world: WATCH_WORLD[world], watch: true }
   return EARTH

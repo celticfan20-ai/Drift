@@ -9,6 +9,7 @@ import { pointIds } from '../../lib/astro/worldsky.js'
 import { IconMore, IconRecenter } from '../../ui/Icons.jsx'
 import TopBar from '../../ui/layout/TopBar.jsx'
 import { Sheet, PeekSheet } from '../../ui/layout/Sheet.jsx'
+import { WindowRows } from '../../ui/Ambient.jsx'
 import { MusicRow } from '../../ui/MusicButton.jsx'
 import { ConditionsCard, ConditionsStrip } from '../../ui/ConditionsCard.jsx'
 import { useSleepTimer, SleepVeil, SleepButton, SleepSheet } from '../../audio/sleep.jsx'
@@ -51,7 +52,6 @@ function Stand({ world, info, site }) {
   const [sheet, setSheet] = useState('closed')
   const [actions, setActions] = useState(false)
   const [labels, setLabels] = useState(false)
-  const [tiltOn, setTiltOn] = useState(false)
   const [card, setCard] = useState(null)
   const [sleepOpen, setSleepOpen] = useState(false)
   const pv = usePreview(world, site.lat, site.lon, (mark) => {
@@ -161,7 +161,7 @@ function Stand({ world, info, site }) {
         {MOVES[world] && <MotionRow />}
         {targets.filter((t) => t.up).slice(0, 4).map((t) => <div className="m-row" key={t.id}><span><b>Look at {t.name.replace('The', 'the')}</b><small>{where(t)}</small></span><button className="seg-btn" onClick={() => goLook(t)}>Look</button></div>)}
         {!hazy && <div className="m-row"><span><b>What to look for</b><small>Labels on the Sun, planets and moons</small></span><button className="seg-btn" onClick={() => { setLabels(!labels); setActions(false) }}>{labels ? 'Hide' : 'Show'}</button></div>}
-        <div className="m-row"><span><b>Tilt to look</b><small>Move the phone to look around</small></span><button className="seg-btn" onClick={async () => { const v = viewerRef.current; setActions(false); if (tiltOn) { v.disableTilt(); setTiltOn(false) } else setTiltOn(await v.enableTilt()) }}>{tiltOn ? 'Turn off' : 'Turn on'}</button></div>
+        <WindowRows onDone={() => setActions(false)} />
         <SoundRow snd={snd} world={world} />
         <MusicRow />
         <div className="m-row"><span><b>Sleep timer</b></span><SleepButton on={sleep.active} onClick={() => { setActions(false); setSleepOpen(true) }} /></div>

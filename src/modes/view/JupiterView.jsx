@@ -10,6 +10,7 @@ import { IconMore, IconSound } from '../../ui/Icons.jsx'
 import TopBar from '../../ui/layout/TopBar.jsx'
 import { Sheet } from '../../ui/layout/Sheet.jsx'
 import { setMusicSleep, stopMusicQuiet, startMusic, getMusicState } from '../../lib/audio/musicStore.js'
+import { WindowRows } from '../../ui/Ambient.jsx'
 import { MusicRow } from '../../ui/MusicButton.jsx'
 
 import { IconButton, NightButton, useIdle, SheetGrab, Section, Readout } from '../../ui/Chrome.jsx'
@@ -41,7 +42,6 @@ export default function JupiterView() {
   const [sheet, setSheet] = useState('closed')
   const [curious, setCurious] = useState(false)
   const [sleepOpen, setSleepOpen] = useState(false)
-  const [tiltOn, setTiltOn] = useState(false)
   const [card, setCard] = useState(null)
   const [, tick] = useState(0)
   const idle = useIdle(4000, sheet === 'open' || !!card || sleepOpen)
@@ -130,10 +130,6 @@ export default function JupiterView() {
     return () => { stopLoop(); clearTimeout(timer) }
   }, [])
 
-  const toggleTilt = async () => {
-    const v = viewerRef.current
-    if (tiltOn) { v.disableTilt(); setTiltOn(false) } else setTiltOn(await v.enableTilt())
-  }
 
   const moment = astroNow()
   const sun = sunAtSite(place.site, moment)
@@ -166,7 +162,7 @@ export default function JupiterView() {
       <Sheet open={actions} onClose={() => setActions(false)} title={place.name}>
         <div className="m-row"><span><b>Things to look for</b></span><button className="seg-btn" onClick={() => { setCurious(!curious); setSheet(curious ? 'closed' : 'open'); setActions(false) }}>{curious ? 'Hide' : 'Show'}</button></div>
         <div className="m-row"><span><b>Sound</b></span><IconButton label={snd.on ? 'Sound off' : 'Sound on'} on={snd.on} onClick={snd.toggle}><IconSound off={!snd.on} /></IconButton></div>
-        <div className="m-row"><span><b>Tilt to look</b></span><button className="seg-btn" onClick={() => { toggleTilt(); setActions(false) }}>{tiltOn ? 'Turn off' : 'Turn on'}</button></div>
+        <WindowRows onDone={() => setActions(false)} />
         <MusicRow />
         <div className="m-row"><span><b>Sleep timer</b></span><SleepButton on={sleep.active} onClick={() => { setActions(false); setSleepOpen(true) }} /></div>
         <div className="m-row"><span><b>Night mode</b></span><NightButton /></div>

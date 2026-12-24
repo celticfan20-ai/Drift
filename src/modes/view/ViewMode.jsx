@@ -14,6 +14,7 @@ import { IconInfo, IconMore, IconRecenter } from '../../ui/Icons.jsx'
 import TopBar from '../../ui/layout/TopBar.jsx'
 import { Sheet, PeekSheet } from '../../ui/layout/Sheet.jsx'
 import { setMusicSleep, stopMusicQuiet, startMusic, getMusicState } from '../../lib/audio/musicStore.js'
+import { WindowRows } from '../../ui/Ambient.jsx'
 import { MusicRow } from '../../ui/MusicButton.jsx'
 import { ConditionsCard, ConditionsStrip, useRoverLatest } from '../../ui/ConditionsCard.jsx'
 import { roverForSite, roverSkyInput } from '../../lib/conditions/marsData.js'
@@ -60,7 +61,6 @@ export default function ViewMode({ placeId }) {
   const [sheet, setSheet] = useState('closed') // closed | open (peek | half)
   const [actions, setActions] = useState(false)
   const [curious, setCurious] = useState(false)
-  const [tiltOn, setTiltOn] = useState(false)
   const [card, setCard] = useState(null)
   const [sleepOpen, setSleepOpen] = useState(false)
   const [slowEv, setSlowEv] = useState(null)
@@ -182,10 +182,6 @@ export default function ViewMode({ placeId }) {
     if (o) setCard({ ...describeObject(o, astroNow()), key: id })
   }, [])
 
-  const toggleTilt = useCallback(async () => {
-    const v = viewerRef.current
-    if (tiltOn) { v.disableTilt(); setTiltOn(false) } else setTiltOn(await v.enableTilt())
-  }, [tiltOn])
 
   if (!place) {
     return (
@@ -250,7 +246,7 @@ export default function ViewMode({ placeId }) {
         {!photo && <PreviewRow p={pv} onOpen={() => { setActions(false); setSheet('closed') }} />}
         {!photo && <MotionRow />}
         <div className="m-row"><span><b>What to look for</b><small>Labels on the Sun, Earth and landmarks</small></span><button className="seg-btn" onClick={() => { setCurious(!curious); setActions(false) }}>{curious ? 'Hide' : 'Show'}</button></div>
-        <div className="m-row"><span><b>Tilt to look</b><small>Move the phone to look around</small></span><button className="seg-btn" onClick={() => { toggleTilt(); setActions(false) }}>{tiltOn ? 'Turn off' : 'Turn on'}</button></div>
+        <WindowRows onDone={() => setActions(false)} />
         <SoundRow snd={snd} world="mars" />
         <MusicRow />
         <div className="m-row"><span><b>Sleep timer</b></span><SleepButton on={sleep.active} onClick={() => { setActions(false); setSleepOpen(true) }} /></div>

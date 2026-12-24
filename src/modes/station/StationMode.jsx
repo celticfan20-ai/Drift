@@ -4,6 +4,7 @@ import { IconMore, IconRecenter } from '../../ui/Icons.jsx'
 import TopBar from '../../ui/layout/TopBar.jsx'
 import { Sheet, PeekSheet } from '../../ui/layout/Sheet.jsx'
 import { IconButton, NightButton, useIdle, Section, Readout } from '../../ui/Chrome.jsx'
+import { WindowRows } from '../../ui/Ambient.jsx'
 import { MusicRow } from '../../ui/MusicButton.jsx'
 import { useSleepTimer, SleepVeil, SleepButton, SleepSheet } from '../../audio/sleep.jsx'
 import { listenerFromLook } from '../../audio/synth.js'
@@ -139,6 +140,7 @@ export default function StationMode({ siteId = DEFAULT_SITE }) {
       {info && loaded && info.el < -3 && <p className="st-cap">Exposure-adapted: real night here is near-dark.</p>}
       <Sheet open={actions} onClose={() => setActions(false)} title="Station">
         <PreviewRow p={pv} onOpen={() => { setActions(false); setSheet('closed') }} />
+        <WindowRows onDone={() => setActions(false)} />
         <MotionRow />
         <div className="m-row"><span><b>Things to look for</b><small>Tap labels on the Sun, moons, towers and sky</small></span><button className="seg-btn" onClick={() => { setCurious(!curious); setCard(null); setActions(false) }}>{curious ? 'Hide' : 'Show'}</button></div>
         <SoundRow snd={snd} world="jupiter" />

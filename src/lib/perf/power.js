@@ -45,6 +45,8 @@ let touchedAt = 0, tunedAt = -1e9
 /** Something lies over the scene: draw at most `fps` until the returned function is called. 0 = hold the last picture. */
 export function coverScenes(fps = COVERED_FPS) { const k = {}; covers.set(k, fps); return () => covers.delete(k) }
 export const useCover = (on, fps = COVERED_FPS) => useEffect(() => (on ? coverScenes(fps) : undefined), [on, fps])
+/** The phone itself is being moved: that counts as touching it. */
+export const stirred = () => { touchedAt = performance.now() }
 /** The rate scenes should run at right now. Quality steps must compare frame times with this, not with getFpsCap(). */
 export function sceneFps() {
   if (probe.rec) return FPS[mode] // a performance test measures the plain rate

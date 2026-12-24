@@ -16,6 +16,7 @@ import StylePage from './ui/StylePage.jsx'
 import { NightVeil } from './ui/theme.jsx'
 import { loadingText } from './ui/SceneLoading.jsx'
 import MusicHost from './ui/MusicHost.jsx'
+import { AmbientHost } from './ui/Ambient.jsx'
 import './base.css'
 
 // Each mode is its own chunk: Home stays light, and Three.js only loads
@@ -100,6 +101,7 @@ export default function App() {
         </Suspense>
       </ErrorBoundary>
       <ErrorBoundary name="music" quiet><MusicHost /></ErrorBoundary>
+      <AmbientHost />
       <UpdatePill />
       <NightVeil />
     </AppShell>

@@ -4,7 +4,10 @@ import { IconChevron } from '../Icons.jsx'
 import { setNightPref, setNightScenes, setNightStrength, useNight } from '../theme.jsx'
 import { setPowerMode, usePowerMode } from '../../lib/perf/power.js'
 import { buildLabel, checkForUpdate, reloadNow, useUpdate } from '../../lib/version.js'
+import { useEffect, useState } from 'react'
 import { Sheet } from './Sheet.jsx'
+import { offlineState } from '../../lib/offline.js'
+import { TiltRow } from '../TiltRow.jsx'
 import { setUnits, useUnits, UNIT_LABELS } from '../../lib/units.js'
 
 
@@ -18,6 +21,12 @@ function BuildRow() {
       <button className="seg-btn" onClick={check}>Check for updates</button>
     </div>
   )
+}
+
+function OfflineRow() {
+  const [s, set] = useState(null)
+  useEffect(() => { offlineState().then(set) }, [])
+  return s && <div className="m-row"><span><b>Without a connection</b><small>{s.ready ? `Ready. The app and the places you have opened are kept on this phone${s.mb ? ` (${s.mb} MB)` : ''}` : 'Not ready yet. Open Drift once more while you are online'}</small></span></div>
 }
 
 export default function MoreSheet({ open, onClose }) {
@@ -47,6 +56,7 @@ export default function MoreSheet({ open, onClose }) {
         </div>
       </div>
       <MotionRow />
+      <TiltRow />
       <div className="m-row">
         <span><b>Units</b><small>{UNIT_LABELS[units]}</small></span>
         <div className="seg" role="group" aria-label="Units">
@@ -60,6 +70,7 @@ export default function MoreSheet({ open, onClose }) {
       <h3 className="sheet-h">Tools</h3>
       <button className="m-link" onClick={() => go('/drift')}><span><b>Drift float</b><small>Real-time Jupiter clouds, wind down</small></span><IconChevron /></button>
       <button className="m-link" onClick={() => go('/perf')}><span><b>Perf lab</b><small>Measure heat and battery use, copy a report</small></span><IconChevron /></button>
+      <OfflineRow />
       <BuildRow />
     </Sheet>
   )

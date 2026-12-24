@@ -28,3 +28,11 @@ body:has(.sheet-wrap, .psheet.half, .psheet.full, .globe-sheet-wrap) .music-hint
 .scene-loading { position: absolute; inset: 0; background: var(--ink); display: grid; place-items: center; padding: 0 var(--gutter); text-align: center; transition: opacity .8s var(--ease); }
 .scene-loading.done { opacity: 0; pointer-events: none; }
 .scene-failed { color: var(--text-2); font-size: var(--fs-16); max-width: 30ch; }
+
+/* Ambient mode: everything that is not (or does not hold) the picture is put away */
+html.ambient .page *:not(canvas):not(:has(canvas)) { visibility: hidden !important; }
+html.ambient { cursor: none; }
+html.ambient .music-hint, html.ambient .update-pill { display: none; }
+.amb { position: fixed; inset: 0; z-index: 900; touch-action: none; }
+.amb-out { position: absolute; left: 50%; bottom: calc(var(--safe-bottom) + 40px); transform: translateX(-50%); min-height: 44px; padding: 0 20px; border-radius: 22px; color: var(--text, #e9ecf5); font: inherit; font-size: 15px; opacity: 0; transition: opacity .6s ease; }
+.amb-out.show { opacity: 1; }

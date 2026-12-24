@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { appHeight } from '../../lib/viewport.js'
 import { createRenderer } from '../../lib/gl/index.js'
 import { startLoop, pixelCap } from '../../lib/perf/power.js'
+import { startTilt, stopTilt, tiltInto } from '../../lib/tilt.js'
 import { probe } from '../../lib/perf/probe.js'
 
 const DEG = Math.PI / 180
@@ -173,6 +174,7 @@ export class PanoramaViewer {
 
   // true while anything on screen is changing: the reveal, a flick, easing towards a new look
   _busy() {
+    tiltInto(this)
     return !this.loaded || this.reveal < 1 || this._dirty > 0 || Math.abs(this.velYaw) > 1e-4 || Math.abs(this.velPitch) > 1e-4 ||
       Math.abs(this.dragYaw + this.tiltYaw - this.yaw) > 1e-5 || Math.abs(this.dragPitch + this.tiltPitch - this.pitch) > 1e-5 ||
       Math.abs(this.targetFov - this.fov) > 1e-5
@@ -205,7 +207,6 @@ export class PanoramaViewer {
     this._stopLoop?.()
     window.removeEventListener('resize', this._resize)
     this._unbindInput()
-    window.removeEventListener('deviceorientation', this._onOrient)
     this.uniforms.uTex.value?.dispose()
     this.uniforms.uEdge.value?.dispose()
     this.renderer.dispose()
@@ -289,37 +290,8 @@ export class PanoramaViewer {
   }
 
   // Same iOS permission flow as Drift mode.
-  async enableTilt() {
-    const DOE = window.DeviceOrientationEvent
-    if (!DOE) return false
-    if (typeof DOE.requestPermission === 'function') {
-      try {
-        if ((await DOE.requestPermission()) !== 'granted') return false
-      } catch {
-        return false
-      }
-    }
-    let base = null
-    this._onOrient = (e) => {
-      if (e.alpha == null || e.beta == null) return
-      if (!base) base = { alpha: e.alpha, beta: e.beta }
-      let da = e.alpha - base.alpha
-      if (da > 180) da -= 360
-      if (da < -180) da += 360
-      this.tiltYaw = -da * DEG
-      this.tiltPitch = (e.beta - base.beta) * DEG * 0.8
-    }
-    window.addEventListener('deviceorientation', this._onOrient)
-    this.tiltOn = true
-    return true
-  }
-
-  disableTilt() {
-    window.removeEventListener('deviceorientation', this._onOrient)
-    this.tiltOn = false
-    this.tiltYaw = 0
-    this.tiltPitch = 0
-  }
+  enableTilt() { return startTilt() }
+  disableTilt() { stopTilt() }
 
   // Look somewhere (used by hotspot taps): a slow, eased turn.
   lookAt(yawDeg, pitchDeg) {

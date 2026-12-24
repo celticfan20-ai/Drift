@@ -150,7 +150,7 @@ export const LAND = {
   },
   europa: {
     S: {
-      fine: 4, seed: 83, eye: 1.7, sand: [0.70, 0.735, 0.765], dark: [0.33, 0.215, 0.145], rock: [0.70, 0.745, 0.79], slab: [0.72, 0.76, 0.80],
+      fine: 4, seed: 83, eye: 1.7, sand: [0.70, 0.735, 0.765], dark: [0.33, 0.215, 0.145], rock: [0.70, 0.745, 0.79], slab: [0.71, 0.75, 0.79],
       strata: 0, ripple: 0, beta: 0, low: 0, softShadow: 0.6, opp: 0.15, hue: 0, night: 0.36, nightTint: [0.90, 1.0, 1.14], pitted: 0, mix: [0.02, 0.12], rough: 0.4,
       height: (x, z) => {
         const r = raft(x, z)
