@@ -28,7 +28,7 @@ vec4 land(vec3 rd,float lod){ float a=atan(rd.x,rd.y), el=asin(clamp(rd.z,-1.,1.
 export const SKY = `${HEAD}${LAND}uniform vec3 uP,uE,uN,uA,uBand,uMoon,uMoonSun; uniform float uRelief,uNebK,uMilkyK,uGrey,uLand,uDusk,uMoonK; uniform int uMode; uniform sampler2D uNeb,uMid,uLow,uMilky,uMoonMap; uniform mat3 uMoonM; uniform vec2 uSize;
 const float ZM=134.7, DEG=57.29578; const vec4 BOX=vec4(${BOX.join()});
 vec3 moonPic(vec3 n){ vec3 m=uMoonM*n; float lod=log2(max(uPx/.00455*float(textureSize(uMoonMap,0).y)/3.14,1.)); return textureLod(uMoonMap,vec2(fract(atan(m.y,m.x)/(2.*PI)+.5),.5-asin(clamp(m.z,-1.,1.))/PI),lod).rgb; }
-vec3 milky(vec3 d){ vec2 m=vec2(.5-atan(d.y,d.x)/(2.*PI), .5-asin(clamp(d.z,-1.,1.))/PI), ax=dFdx(m), ay=dFdy(m); ax.x-=round(ax.x); ay.x-=round(ay.x); return pow(textureGrad(uMilky,m,ax,ay).rgb,vec3(1.35)); }
+vec3 milky(vec3 d){ vec2 m=vec2(.5-atan(d.y,d.x)/(2.*PI), .5-asin(clamp(d.z,-1.,1.))/PI), ax=dFdx(m), ay=dFdy(m); ax.x-=round(ax.x); ay.x-=round(ay.x); vec2 e=1.1/vec2(textureSize(uMilky,0)), f=vec2(-e.x*.45,e.y), g=vec2(e.x,e.y*.45); return pow((textureGrad(uMilky,m+f,ax,ay).rgb+textureGrad(uMilky,m-f,ax,ay).rgb+textureGrad(uMilky,m+g,ax,ay).rgb+textureGrad(uMilky,m-g,ax,ay).rgb)*.25,vec3(1.35)); } // four taps, so its picture dots never show
 
 
 vec2 at(vec3 c,vec3 r,float z){ vec3 p=c+r*((z-c.z)/r.z); return p.xy/(p.z+ZM)*DEG; } // where the ray meets the layer at depth z, as a place on Earth's sky
