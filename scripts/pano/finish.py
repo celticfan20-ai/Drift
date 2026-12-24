@@ -4,7 +4,7 @@ import sys, os, importlib.util, numpy as np, cv2
 from PIL import Image
 S, name, quick = sys.argv[1], sys.argv[2], len(sys.argv) > 3
 OUT = f'{os.path.dirname(os.path.abspath(__file__))}/../../public/watch/places/{name}'; os.makedirs(OUT, exist_ok=True)
-OPT = {'lapland': dict(gain=1.15, a0=-75, a1=75, el=(-34, 30), lake=True), 'io-plume': dict(gain=1.05, a0=-4, a1=146, el=(-34, 34)), 'titan-shore': dict(gain=1.5, a0=-55, a1=95, el=(-34, 30)),
+OPT = {'lapland': dict(gain=1.15, a0=-75, a1=75, el=(-34, 30), lake=True), 'io-plume': dict(gain=1.05, a0=-4, a1=146, el=(-34, 34)), 'titan-shore': dict(gain=1.5, q=90, a0=-55, a1=95, el=(-34, 30)),
        'moon-eclipse': dict(gain=5, a0=188, a1=338, el=(-34, 30), soft=True), 'pluto': dict(gain=1.25, a0=18, a1=168, el=(-34, 30)), 'triton': dict(gain=1.5, a0=277, a1=427, el=(-34, 30)), 'miranda': dict(gain=1.5, a0=-39, a1=111, el=(-34, 48)),
        'desert': dict(gain=1.2, a0=53, a1=203, el=(-34, 30)), 'apollo': dict(gain=1.2, a0=275, a1=375, el=(-34, 30), q=90), 'comet': dict(gain=1.9, a0=-45, a1=105, el=(-34, 48)), 'mars-rim': dict(gain=2.0, a0=-70, a1=80, el=(-42, 18))}[name]
 def enc(c): c = np.clip(c, 0, 1); return np.where(c <= .0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - .055)
@@ -22,7 +22,10 @@ elif quick: # only for trying out the sky: the phone-shaped preview, in its plac
 else: f, b = load('front'), load('back')
 if name == 'apollo': # the real photograph goes in front, and its light is carried round behind
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from apollo_photo import paste; f, ratio = paste(f, S, (OPT['a0'], OPT['a1'], *OPT['el']), OPT['gain']); n_ = b.shape[1]; t = np.linspace(0, 1, n_)[None, :, None]; ends = [cv2.resize(ratio[:, [i]].astype(np.float32), (1, b.shape[0])).reshape(-1, 1, 3) for i in (-1, 0)]; b = b.copy(); b[..., :3] *= ends[0] * (1 - t) + ends[1] * t
-fc = picture(f, 'front', OPT.get('q', 82)); picture(b, 'back', 76)
+if not quick: # the front softens over its last 9 degrees to the sharpness of the back, so the change is never a line in the ground
+    n_ = f.shape[1]; e_ = np.clip(1 - np.minimum(np.arange(n_), n_ - 1 - np.arange(n_)) / (9 * n_ / (OPT['a1'] - OPT['a0'])), 0, 1).astype(np.float32); e_ = (e_ * e_ * (3 - 2 * e_))[None, :, None]; al_ = np.clip(f[..., 3:4], 0, 1)
+    for s_ in (.6, 1.05): f[..., :3] += np.clip(e_ * 2 - (s_ > 1), 0, 1) * (cv2.GaussianBlur(f[..., :3] * 1., (0, 0), s_) / np.maximum(cv2.GaussianBlur(al_, (0, 0), s_)[..., None], 1e-3) * al_ - f[..., :3])
+fc = picture(f, 'front', OPT.get('q', 82)); picture(b, 'back', 84)
 W, H = 2048, 512; el = OPT['el']; half = (OPT['a1'] - OPT['a0']) / 2; mid = (OPT['a0'] + OPT['a1']) / 2; az = (np.arange(W) + .5) / W * 360 - 180
 def rows(a): # to the size of the depth picture, near things winning
     d = np.where(a[..., 3] > .4, a[..., 4], 1e7); k = max(1, a.shape[0] // H); d = cv2.erode(d.astype(np.float32), np.ones((k, k))); return d

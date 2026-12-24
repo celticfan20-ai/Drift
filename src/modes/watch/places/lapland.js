@@ -20,19 +20,21 @@ const AURORA = `${NOISE}vec2 bend(vec2 g,float t){ return g+vec2(26.*n2(g/70.+ve
 float phi(float x){ return tanh(1.13*x+.0*x); }
 // how much of a curtain w thick lies in one step, if the distance to it goes evenly from a to b; x: how far into the step
 float slab(float a,float b,float w,out float x){ float k=b-a; x=clamp(-a/(abs(k)<1e-3?1e-3:k),0.,1.); return abs(k)<.02*w ? exp(-a*a/(w*w)) : .886*w*(phi(b/w)-phi(a/w))/k; }
-vec3 glow(float alt,float tall,float fire){ float a=alt-100.; return smoothstep(-3.,5.,a)*exp(-max(a-5.,0.)/tall)*mix(vec3(.10,1.,.36),vec3(.42,1.,.55),fire*.6)+smoothstep(20.,90.,a)*exp(-max(a-100.,0.)/60.)*vec3(.044,.010,.016)+exp(-(a+1.)*(a+1.)/12.)*.42*fire*vec3(.9,.14,.80); }
+vec3 glow(float alt,float tall,float fire){ float a=alt-100.; return smoothstep(-3.,5.,a)*exp(-max(a-5.,0.)/tall)*mix(vec3(.10,1.,.36),vec3(.42,1.,.55),fire*.6)+smoothstep(20.,90.,a)*(1.-smoothstep(95.,168.,a))*exp(-max(a-100.,0.)/60.)*vec3(.044,.010,.016)+exp(-(a+1.)*(a+1.)/12.)*.42*fire*vec3(.9,.14,.80); }
 float rays(vec2 q,float t){ return max(.22,.66+.24*n2(vec2(q.x/2.4+q.y*.05,t*.045))+.26*n2(vec2(q.x/7.-t*.016,4.+t*.02))+.22*n2(vec2(q.x/23.+t*.01,q.y/40.+8.))); }
 // the nearest curtain comes up from the northwest, folds, and passes high over the northeast
 float main_(vec2 q,float t){ vec2 g=q-vec2(10.,205.); float a=dot(g,vec2(.90,-.43)); return dot(g,vec2(.43,.90))-52.*sin(a/74.+.9+t*.008)-16.*sin(a/29.-t*.011+2.*sin(a/160.)); }
+// curtains thin out toward their ends instead of stopping
+float ends(float x,float a,float b){ return 1.-smoothstep(a,b,abs(x)); }
 vec3 aurora(vec3 h,int N,float jit){ if(h.z<.015) return vec3(0.); float t=uTime, sR=6371.*h.z, tl=0., al=0.; vec3 sum=vec3(0.), ld=vec3(0.); vec2 lq=vec2(0.); bool on=false;
   for(int i=0;i<N;i++){ float k=(float(i)+jit)/float(N), alt=95.+175.*k*k, s=-sR+sqrt(sR*sR+2.*6371.*alt+alt*alt); vec2 g=h.xy*s; g.y+=(alt-95.)*.215; vec2 q=bend(g,t);
     vec3 d=vec3(main_(q,t),q.y-560.-85.*sin(q.x/165.+2.1-t*.004)-30.*sin(q.x/61.+t*.006),q.y+30.-34.*sin(q.x/150.+t*.005));
     if(on){ float ds=s-tl, x; vec3 c=vec3(0.);
-      float e=slab(ld.x,d.x,1.7,x); if(e>.002){ vec2 p=mix(lq,q,x); float w=smoothstep(-.7,.6,n2(vec2(p.x/105.-t*.012,t*.012+2.))); c+=e*(.12+w)*rays(p,t)*glow(mix(al,alt,x),13.+17.*w,w); }
-      e=slab(ld.y,d.y,3.,x); if(e>.002){ vec2 p=mix(lq,q,x); float w=smoothstep(-.5,.7,n2(vec2(p.x/150.+t*.009,9.+t*.010))); c+=e*(.2+.6*w)*rays(p*.5,t)*glow(mix(al,alt,x),17.,w*.5)*.62; }
-      e=slab(ld.z,d.z,1.8,x); if(e>.002){ vec2 p=mix(lq,q,x); float w=smoothstep(-.1,.9,n2(vec2(p.x/90.+t*.011,21.+t*.011))); c+=e*w*rays(p,t)*glow(mix(al,alt,x),20.,w)*.7; }
+      float e=slab(ld.x,d.x,1.7,x); if(e>.002){ vec2 p=mix(lq,q,x); float w=smoothstep(-.7,.6,n2(vec2(p.x/105.-t*.012,t*.012+2.))); c+=e*ends(p.x-20.,90.,300.)*(.12+w)*rays(p,t)*glow(mix(al,alt,x),13.+17.*w,w); }
+      e=slab(ld.y,d.y,3.,x); if(e>.002){ vec2 p=mix(lq,q,x); float w=smoothstep(-.5,.7,n2(vec2(p.x/150.+t*.009,9.+t*.010))); c+=e*ends(p.x,230.,700.)*(.2+.6*w)*rays(p*.5,t)*glow(mix(al,alt,x),17.,w*.5)*.62; }
+      e=slab(ld.z,d.z,1.8,x); if(e>.002){ vec2 p=mix(lq,q,x); float w=smoothstep(-.1,.9,n2(vec2(p.x/90.+t*.011,21.+t*.011))); c+=e*ends(p.x,60.,260.)*w*rays(p,t)*glow(mix(al,alt,x),20.,w)*.7; }
       // the faint wash of light behind every curtain
-      vec3 m=max((ld+d)*.5,0.); c+=.0055*(exp(-m.x/30.)*smoothstep(0.,8.,m.x)+.5*exp(-m.y/50.)*smoothstep(0.,12.,m.y))*glow(alt,24.,0.);
+      vec3 m=max((ld+d)*.5,0.); c+=.0055*(exp(-m.x/30.)*smoothstep(0.,8.,m.x)+.5*exp(-m.y/50.)*smoothstep(0.,12.,m.y))*glow(alt,24.,0.)*ends(q.x,110.,420.);
       sum+=c*ds*exp(-.10/max(h.z,.03)); }
     ld=d; lq=q; tl=s; al=alt; on=true; }
   sum*=.40; return 1.-exp(-sum); }`
