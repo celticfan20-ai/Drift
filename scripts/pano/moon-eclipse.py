@@ -11,5 +11,5 @@ def build(S, quick):
         n = fbm(x / 60, y / 60, 6, 41, px=px / 60); n2 = fbm(x / .4, y / .4, 4, 42, px=px / .4); g = (.30 + .12 * (n - .5) + .10 * (n2 - .5)) * (1 + .5 * np.clip((slope - .28) / .3, 0, 1)); return np.stack([g * 1.03, g, g * .94], -1).reshape(-1, 3)
     o, z0 = ground(height, colour, material('dust', oren=.55, grain=(18., .006, .10)), eye=1.65, naz=2400 if quick else 6000, nr=800 if quick else 1500, near=1.25, far=60000, radius=RAD)
     rng = np.random.default_rng(6); prot = [rock(80 + i, material(f'm{i}', (.36 + .03 * (i % 4),) * 3, attr=False, oren=.8, grain=(9., .02, .10)), detail=4 if quick else 5, flat=.68, rough=.18, facets=6) for i in range(8)]
-    x, y, s = stones(rng, 14000 if quick else 80000, 1.5, 700, .014, 2.4, .56, lambda x, y: (fbm(x / 24, y / 24, 4, 77) + .30 * rng.random(len(x))) > .53); h = height(x[None], y[None], np.full((1, len(x)), .03))[0] - z0 - 1.65; scatter(prot, np.c_[x, y, h], s, rng, sink=.12)
+    x, y, s = stones(rng, 14000 if quick else 80000, 1.5, 700, .014, 2.4, .56, lambda x, y: (fbm(x / 24, y / 24, 4, 77) + .30 * rng.random(len(x))) > .53); h = height(x[None], y[None], np.full((1, len(x)), .03))[0] - z0 - 1.65; scatter(prot, np.c_[x, y, h], s, rng, sink=.24)
     sun(263.3, 20, 4.2, angle=1.9); world((.012, .012, .013)); return dict(front=((AZ - 75, AZ + 75), (-34, 30), 1.65, 0))

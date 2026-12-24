@@ -23,6 +23,7 @@ The ground is a real or imagined shape, lit and drawn once in Blender (`scripts/
 | desert | heights of Monument Valley (`fetch-monument.py`) | Terrain Tiles on AWS | USGS 3DEP |
 | desert | the Milky Way (`scripts/build-deep-sky.py`) | svs.gsfc.nasa.gov/4851, Deep Star Maps 2020, 16k | NASA/Goddard SVS; Gaia: ESA/Gaia/DPAC |
 | mars-rim | heights of Valles Marineris | planetarymaps.usgs.gov, HRSC and MOLA blend, 200 m | USGS; ESA/DLR/FU Berlin; NASA/GSFC |
+| mars-rim | infrared mosaic, for the relief finer than 200 m | planetarymaps.usgs.gov, THEMIS day IR 100 m v12 | NASA/JPL-Caltech/Arizona State University |
 | apollo | the lander, Aldrin and the ground before you | images-assets.nasa.gov, AS11-40-5927 | Neil Armstrong, NASA |
 | saturn-shadow | the whole picture (`scripts/build-saturn-shadow.py`) | PIA17172, The Day the Earth Smiled | NASA/JPL-Caltech/SSI |
 | andromeda | the galaxy (`scripts/build-andromeda.py`) | Hubble M31 mosaic 2025; Kitt Peak; Adam Evans (three pictures, star matched to star) | NASA, ESA, B. Williams (University of Washington); T. Rector and B. Wolpa (NOAO/AURA/NSF); Adam Evans, CC BY 2.0 |
