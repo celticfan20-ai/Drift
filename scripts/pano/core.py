@@ -105,6 +105,10 @@ def ground(height, colour, mat, eye=1.65, az=(-180, 180), naz=4096, near=1.2, fa
     i = np.arange(nr * naz).reshape(nr, naz); q = np.stack([i[:-1, :-1], i[:-1, 1:], i[1:, 1:], i[1:, :-1]], -1).reshape(-1, 4)
     if keep is not None: k = keep(x, y).reshape(-1); q = q[k[q].any(1)]
     o = mesh(name, np.stack([x, y, zz], -1).reshape(-1, 3), quads=q, colour=np.moveaxis(np.asarray(col), 0, -1).reshape(-1, 3) if np.asarray(col).shape[0] == 3 else col.reshape(-1, 3), mat=mat); return o, z0
+def steep_rings(height, r0, r1, n, az, share=.7):
+    """n distances from r0 to r1, packed close where cliffs stand (between the two directions az), so their faces are not one long smear."""
+    r = np.geomspace(r0, r1, 3000); a = np.radians(np.linspace(*az, 700)); R, A = np.meshgrid(r, a, indexing='ij'); z = height(R * np.sin(A), R * np.cos(A), np.full(R.shape, 4.))
+    w = np.sqrt(np.mean(np.gradient(z, axis=0) ** 2, axis=1)) / r; w = np.convolve(w, np.ones(9) / 9, 'same'); w = share * w / w.sum() + (1 - share) / len(r); c = np.cumsum(w); return np.interp(np.linspace(c[0], c[-1], n, endpoint=False), c, r)
 def range_(height, colour, mat, r0, r1, rows=1300, naz=4000, eye=1.65, radius=None):
     """Mountains between r0 and r1 metres away, with rows spaced evenly up their slopes: the rings of ground() are far too few out there and leave long smears."""
     t = np.linspace(0, 1, rows); rings = r0 + (r1 - r0) * (.45 * t + .55 * t * t); return ground(height, colour, mat, eye=eye, naz=naz, radius=radius, name='range', rings=rings)
