@@ -13,7 +13,7 @@ const LOOK = {
   moon: { k: 12.5, main: 'earth', tex: '/stand/earth.webp', kind: 1, discK: 4.2, dark: 0.004, glowC: [0.86, 0.98, 1.18] },
   mercury: { k: 20, fierce: 2.4 },
   io: { k: 3.9, fierce: 0.5, main: 'jupiter', tex: '/stand/jupiter.webp', kind: 2, discK: 1.9, dark: 0.0025, glowC: [1.10, 1.0, 0.86], bounce: 0.06, plume: [48 * DEG, 13 * DEG, 11 * DEG, 0.115] },
-  europa: { k: 3.0, fierce: 0.5, main: 'jupiter', tex: '/stand/jupiter.webp', kind: 2, discK: 1.9, dark: 0.0025, glowC: [1.06, 1.0, 0.92], bounce: 0.09 },
+  europa: { k: 3.5, fierce: 0.5, ambTint: [0.62, 0.86, 1.22], main: 'jupiter', tex: '/stand/jupiter.webp', kind: 2, discK: 1.9, dark: 0.0025, glowC: [1.06, 1.0, 0.92], bounce: 0.30 },
   venus: { haze: HAZE.venus }, titan: { haze: HAZE.titan },
 }
 
@@ -65,7 +65,7 @@ export class WorldViewer extends SkyViewer {
       const dir = main.dir, up = clamp01((main.alt + main.radius / DEG) / (2 * main.radius / DEG))
       glow = { dir: [dir[0], Math.max(dir[1], 0.12), dir[2]], up: Math.max(0.03, dir[1]), level: main.phase * up, color: L.glowC }
     }
-    return airlessLight(alt, { k: L.k, half: sun.angularDiameterDeg / 2, cover: this.cover, glow, bounce: L.bounce })
+    return airlessLight(alt, { k: L.k, half: sun.angularDiameterDeg / 2, cover: this.cover, glow, bounce: L.bounce, ambTint: L.ambTint })
   }
   _bakeSky(alt) {
     if (this.lutAlt !== null && Math.abs(this.cover - (this.lutCover ?? 0)) > 0.02) this.lutAlt = null

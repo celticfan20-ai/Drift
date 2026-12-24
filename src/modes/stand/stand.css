@@ -2,3 +2,4 @@
 .stand-root .tb-title { text-wrap: balance; }
 .stand-root .v-pin.tag .v-pin-label { left: calc(10px + var(--r, 0px)); }
 .stand-root .v-pin.tag.flip .v-pin-label { left: auto; right: calc(10px + var(--r, 0px)); }
+.st-day { display: block; margin: var(--sp-2) auto 0; pointer-events: auto; }

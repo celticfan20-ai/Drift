@@ -97,7 +97,7 @@ export default function WatchScene({ scene: W }) {
             {W.again && <button className="w-pill glass" onClick={() => covered(() => api.current?.again?.())}>{W.again}</button>}
           </div>}
           <div className="w-row">
-            {W.trip ? <button className={`w-pill w-trip glass ${out?.flying ? 'on' : ''}`} aria-pressed={!!out?.flying} onClick={trip}>{out?.flying ? 'Stop' : W.trip}</button> : <div className="seg w-seg" role="group" aria-label="Speed">{[['real', 'Real'], ['relaxed', 'Relaxed']].map(([k, l]) => <button key={k} className={speed === k ? 'on' : ''} aria-pressed={speed === k} onClick={() => pick(k)}>{l}</button>)}</div>}
+            {W.trip ? <button className={`w-pill w-trip glass ${out?.flying ? 'on' : ''}`} aria-pressed={!!out?.flying} onClick={trip}>{out?.flying ? 'Stop' : W.trip}</button> : W.place ? null : <div className="seg w-seg" role="group" aria-label="Speed">{[['real', 'Real'], ['relaxed', 'Relaxed']].map(([k, l]) => <button key={k} className={speed === k ? 'on' : ''} aria-pressed={speed === k} onClick={() => pick(k)}>{l}</button>)}</div>}
             <span className="w-gap" />
             {moved && <button className="w-pill glass" onClick={recenter}><IconRecenter /> Recenter</button>}
             {musicSupported() && <button className={`w-pill glass ${music ? 'on' : ''}`} aria-label={music ? `${musicLabel(mu)}. Turn it off` : 'Quiet music'} aria-pressed={music} onClick={() => toggleMusic(false)}><IconMusic off={!music} /> Music</button>}

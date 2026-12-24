@@ -133,8 +133,8 @@ void main(){
   }
   vec3 ice = uSand * (0.84 + 0.26 * hgt) * (0.92 + 0.16 * grain) * mix(vec3(0.90, 0.97, 1.05), vec3(1.04, 1.0, 0.96), big);
   vec3 brown = uDark * mix(vec3(1.25, 1.05, 0.95), vec3(0.8, 0.72, 0.66), vnoise(p * 1.4 + 4.0)) * (0.8 + 0.4 * hgt);
-  alb = mix(ice, brown, smoothstep(0.22, 0.85, stain) * 0.88);
-  alb = mix(alb, brown, crack * 0.72 * smoothstep(0.2, 0.6, vnoise(p * 0.09 + 30.0) + 0.25));
+  alb = mix(ice, brown, smoothstep(0.22, 0.95, stain) * 0.62);
+  alb = mix(alb, brown, crack * 0.55 * smoothstep(0.2, 0.6, vnoise(p * 0.09 + 30.0) + 0.25));
   alb = mix(alb, uSlab * (0.9 + 0.2 * tone), smoothstep(0.12, 0.3, tone) * 0.5 * (1.0 - stain * 0.7));
   // raft walls: fresh, faintly blue ice in rough courses
   alb = mix(alb, vec3(0.55, 0.62, 0.68) * (0.55 + 0.75 * hgt) * (0.88 + 0.24 * vnoise(vec2(vP.y * 0.35 + vnoise(p * 0.05) * 5.0, 2.0))), steep * 0.8);

@@ -16,6 +16,7 @@ export const APP_ROUTES = [
   { id: 'weather', match: /^\/weather$/, test: 'page', samples: one('/weather', 'Weather') },
   { id: 'worldWeather', match: /^\/weather\/[^/]+$/, test: 'page', samples: () => WEATHER_WORLDS.map((w) => ({ path: `/weather/${w}`, name: `Weather: ${cap(w)}` })) },
   { id: 'jupiterView', match: /^\/view\/jupiter$/, test: 'scene', samples: one('/view/jupiter', 'Jupiter view') },
+  { id: 'jupiterClouds', match: /^\/view\/jupiter-clouds$/, test: 'scene', samples: one('/view/jupiter-clouds', 'Among Jupiter’s clouds') },
   { id: 'view', match: /^\/view\/[\w-]+$/, test: 'scene', samples: () => [{ path: '/view/jezero', name: 'Mars: Jezero' }, { path: '/view/gale', name: 'Mars: Gale' }] },
   { id: 'globe', match: /^\/globe(\/[\w-]+)?$/, test: 'scene', samples: () => WORLD_ORDER.map((w) => ({ path: `/globe/${w}`, name: `Globe: ${cap(w)}` })) },
   { id: 'stand', match: /^\/stand\/[\w-]+$/, test: 'scene', samples: () => STAND_WORLDS.map((w) => ({ path: `/stand/${w}`, name: `Stand on ${cap(w)}` })) },

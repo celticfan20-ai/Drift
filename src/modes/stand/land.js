@@ -150,8 +150,8 @@ export const LAND = {
   },
   europa: {
     S: {
-      fine: 4, seed: 83, eye: 1.7, sand: [0.60, 0.615, 0.625], dark: [0.27, 0.165, 0.105], rock: [0.58, 0.60, 0.62], slab: [0.62, 0.64, 0.66],
-      strata: 0, ripple: 0, beta: 0, low: 0, softShadow: 0.6, opp: 0.15, hue: 0, night: 0.36, nightTint: [0.90, 1.0, 1.14], pitted: 0, mix: [0.02, 0.62], rough: 0.7,
+      fine: 4, seed: 83, eye: 1.7, sand: [0.70, 0.735, 0.765], dark: [0.33, 0.215, 0.145], rock: [0.70, 0.745, 0.79], slab: [0.72, 0.76, 0.80],
+      strata: 0, ripple: 0, beta: 0, low: 0, softShadow: 0.6, opp: 0.15, hue: 0, night: 0.36, nightTint: [0.90, 1.0, 1.14], pitted: 0, mix: [0.02, 0.12], rough: 0.4,
       height: (x, z) => {
         const r = raft(x, z)
         const lumps = Math.abs(fbm(x / 9 + 3, z / 9, 4) - 0.5) * -3.2 + roll(x, z, 7, 30, 3.0) + roll(x, z, 2, 1.8, 0.16) // the jumbled matrix between
@@ -162,7 +162,7 @@ export const LAND = {
         const r = raft(x, z), low = fbm(x / 9 + 3, z / 9, 4), rd = Math.abs(((x * 0.72 + z * 0.55 + (fbm(x / 40, z / 40, 2) - 0.5) * 30) / 26 + r.id * 7) % 1 - 0.5)
         return [clamp(smooth(0.13, 0.02, Math.abs(low - 0.5)) * 0.95 * (1 - r.foot) + smooth(0.52, 0.70, fbm(x * 0.03 + 3, z * 0.03, 3)) * 0.55 * (1 - r.wall) + r.wall * 0.85 * smooth(0.07, 0.01, rd), 0, 1), r.wall]
       },
-      fields: [[3600, 1.2, 8, 0.010, 0.05, 1.8], [4200, 2, 34, 0.04, 0.22, 2.4], [5200, 6, 170, 0.14, 1.5, 2.3], [3400, 30, 640, 0.6, 5.0, 2.4]],
+      fields: [[1700, 1.2, 8, 0.010, 0.05, 1.8], [1700, 2, 34, 0.04, 0.20, 2.6], [2600, 9, 170, 0.14, 1.5, 2.4], [3400, 30, 640, 0.6, 5.0, 2.4]],
       rockAt: (x, z) => { const r = raft(x, z); return (0.08 + 0.85 * r.foot * (1 - r.wall) + 0.75 * smooth(0.46, 0.62, fbm(x * 0.09 + 5, z * 0.09 + 83, 3))) * (1 - 0.95 * r.wall) },
     },
     hills: [

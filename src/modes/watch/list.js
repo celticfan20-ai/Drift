@@ -1,3 +1,4 @@
+import { PLACES, JUPITER_STILL } from './places/list.js'
 // The Watch scenes, in the order the cards show them. `load` brings in the scene's own code; `rate` is how fast Relaxed runs.
 export const WATCH = [
   {
@@ -82,5 +83,6 @@ export const WATCH = [
       ['Subaru', 'The Japanese name for the Pleiades, also understood as “to unite”. The car maker was formed in 1953 from five companies: its badge shows one large star for the whole and five small ones for them.'],
     ],
   },
+  ...PLACES,
 ]
-export const watchScene = (id) => WATCH.find((s) => s.id === id) || null
+export const watchScene = (id) => WATCH.find((s) => s.id === id) || (id === JUPITER_STILL.id ? JUPITER_STILL : null)

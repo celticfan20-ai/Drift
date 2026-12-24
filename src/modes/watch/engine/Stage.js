@@ -23,7 +23,7 @@ void main(){ vec3 c=vec3(0.);
   c+=2.*(texture(tex,vUv+vec2(0,-1)*px).rgb+texture(tex,vUv+vec2(0,1)*px).rgb+texture(tex,vUv+vec2(-1,0)*px).rgb+texture(tex,vUv+vec2(1,0)*px).rgb)+4.*texture(tex,vUv).rgb;
   o=vec4(c/16.*k,1.); }`
 // ACES-like curve (Hill's fit): highlights roll off to white instead of clipping, the way film and mission cameras do
-const FINAL = `precision highp float; in vec2 vUv; out vec4 o; uniform sampler2D tex, glow; uniform float exposure, glowK, seed, vig, sat, con; uniform vec2 res; uniform float sharp;
+const FINAL = `precision highp float; in vec2 vUv; out vec4 o; uniform sampler2D tex, glow; uniform float exposure, glowK, seed, vig, sat, con, film; uniform vec2 res; uniform float sharp;
 const mat3 I=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777);
 const mat3 O=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602);
 float h(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }
@@ -35,8 +35,10 @@ void main(){
     float s=l0+(l0-(b1+b2+b3+b4)*.25)*sharp*smoothstep(.004,.05,l0); float m=(hi-lo)*.10; s=clamp(s,max(lo-m,0.),min(hi+m,.9995)); if(l0>1e-5) c*=(s/(1.-s))/(l0/(1.-l0)); }
   c=mix(c,g,glowK)*exposure;
   vec2 q=vUv-.5; c*=1.-vig*dot(q,q);
+  vec3 raw=c/(1.+max(max(c.r,max(c.g,c.b))-.8,0.)); // for photographs: their own colours as published, only light brighter than the photo's white is rolled off
   c.g=mix(c.g,c.b,.11); c.r=mix(c.r,c.b,.015); c=pow(max(c,vec3(0.)),vec3(con))*pow(.18,1.-con); c=I*c; c=(c*(c+.0245786)-.000090537)/(c*(.983729*c+.4329510)+.238081); c=clamp(O*c,0.,1.);
   float l=dot(c,vec3(.2126,.7152,.0722)); c=clamp(mix(vec3(l),c,sat),0.,1.);
+  c=mix(clamp(raw,0.,1.),c,film);
   c=mix(c*12.92,1.055*pow(max(c,1e-5),vec3(1./2.4))-.055,step(.0031308,c));
   float n=h(gl_FragCoord.xy+seed*61.7)+h(gl_FragCoord.yx*1.31+seed*17.3)-1.;
   o=vec4(c+n*(1.1/255.),1.);
@@ -75,7 +77,7 @@ export class Stage {
     r.domElement.className = 'w-canvas'
     host.appendChild(r.domElement)
     this.look = new Look(opts.look); this.direct = !!opts.direct // direct: the scene draws every pixel of the finished picture itself, with no mixing of frames
-    this.exposure = 1; this.glowK = 0.06; this.vig = 0.35; this.sat = 1; this.contrast = 1
+    this.exposure = 1; this.glowK = 0.06; this.vig = 0.35; this.sat = 1; this.contrast = 1; this.film = 1 // film 0: a photograph keeps its own tones
     this.pace = new Pace(isSaver() ? 'saver' : isLow() ? 'low' : 'full'); this._level()
     const px = Number(new URLSearchParams(location.search).get('px')); if (px) { this.scale = px; this.out = Number(new URLSearchParams(location.search).get('out')) || px; this.fixed = true } // ?px=0.3&out=0.6 for quick tests
     this.samples = opts.samples || 0; this.depth = !!opts.depth
@@ -89,7 +91,7 @@ export class Stage {
     this.camera = new THREE.PerspectiveCamera(60, 1, 0.01, 100)
     this.mDown = quadMaterial(DOWN, { tex: { value: null }, px: { value: new THREE.Vector2() }, first: { value: 0 } })
     this.mUp = quadMaterial(UP, { tex: { value: null }, px: { value: new THREE.Vector2() }, k: { value: 1 } }, { blending: THREE.AdditiveBlending, transparent: true })
-    this.mFinal = quadMaterial(FINAL, { tex: { value: null }, glow: { value: null }, exposure: { value: 1 }, glowK: { value: 0 }, seed: { value: 0 }, sharp: { value: 0.55 }, vig: { value: 0 }, sat: { value: 1 }, con: { value: 1 }, res: { value: new THREE.Vector2() } })
+    this.mFinal = quadMaterial(FINAL, { tex: { value: null }, glow: { value: null }, exposure: { value: 1 }, glowK: { value: 0 }, seed: { value: 0 }, sharp: { value: 0.55 }, vig: { value: 0 }, sat: { value: 1 }, con: { value: 1 }, film: { value: 1 }, res: { value: new THREE.Vector2() } })
     const V3 = () => ({ value: new THREE.Vector3() }), V2 = () => ({ value: new THREE.Vector2() })
     this.mBlend = quadMaterial(BLEND, { tex: { value: null }, old: { value: null }, res: V2(), resO: V2(), ratio: V2(), jit: V2(), first: { value: 0 }, limb: { value: 1 }, tanN: V2(), tanO: V2(), rN: V3(), uN: V3(), fN: V3(), pN: V3(), rO: V3(), uO: V3(), fO: V3(), pO: V3(), keep: { value: 0 } })
     this.jitter = new THREE.Vector2(); this.n = 0; this.keep = 0.9
@@ -150,7 +152,7 @@ export class Stage {
     for (let i = LEVELS - 1; i > 0; i--) { u.uniforms.tex.value = mips[i].texture; u.uniforms.px.value.set(1 / mips[i].width, 1 / mips[i].height); u.uniforms.k.value = 0.9; this.pass(u, mips[i - 1]) }
     const v = f.uniforms
     v.tex.value = pic.texture; v.glow.value = mips[0].texture; v.exposure.value = this.exposure; v.glowK.value = this.glowK
-    v.vig.value = this.vig; v.sat.value = this.sat; v.con.value = this.contrast; v.seed.value = (v.seed.value + 0.618) % 1; v.res.value.set(this.OW, this.OH)
+    v.vig.value = this.vig; v.sat.value = this.sat; v.con.value = this.contrast; v.film.value = this.film; v.seed.value = (v.seed.value + 0.618) % 1; v.res.value.set(this.OW, this.OH)
     this.pass(f, null)
   }
 
