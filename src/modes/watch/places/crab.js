@@ -5,8 +5,8 @@ const P = '/watch/places/crab/'
 const TURN = 0.0338 * 60
 export const flash = (t) => { const p = (t / TURN) % 1, g = (c, w) => { const d = Math.min(Math.abs(p - c), 1 - Math.abs(p - c)); return Math.exp(-0.5 * (d / w) ** 2) }; return g(0, 0.034) + 0.5 * g(0.4, 0.055) }
 export default photoPlace({
-  sky: { ra: 83.633, dec: 22.015, up: 0 }, milky: 0.14, glow: 0.04, spike: 0.55, title: 'Crab Nebula', light: 'What is left of a star', line: '6,500 light years from home', still: 'A real Hubble photograph. The flashing star is slowed down 60 times. Tap it.',
-  stars: [{ at: [0.5218, 0.5069], z: 0.5, ci: -0.05, mag: 9, pulse: (t) => -7.6 - 4.4 * Math.log10(0.006 + flash(t)) }],
+  sky: { ra: 83.633, dec: 22.015, up: 0 }, milky: 0.14, glow: 0.04, spike: 0.4, title: 'Crab Nebula', light: 'What is left of a star', line: '6,500 light years from home', still: 'A real Hubble photograph. The flashing star is slowed down 60 times. Tap it.',
+  stars: [{ at: [0.5218, 0.5069], z: 0.5, ci: -0.05, mag: 9, pulse: (t) => -6.4 - 4.2 * Math.log10(0.006 + flash(t)) }],
   views: [{
     id: 'in', photo: `${P}photo.webp`, depth: `${P}depth.webp`, size: [3864, 3864], span: [88, 88], look: [2, 1, 62], deep: 0.24, edge: 10, maxZoom: 2.6,
     facts: [

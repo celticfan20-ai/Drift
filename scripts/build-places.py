@@ -70,7 +70,7 @@ def crab():
     m = cv2.medianBlur(a, 25); on = (line > 0) & (np.abs(a.astype(int) - m).max(2) < 60); b = np.where(cv2.dilate(on.astype(np.uint8), np.ones((3, 3), np.uint8))[..., None] > 0, m, a).astype(np.uint8)
     b = cv2.fastNlMeansDenoisingColored(b, None, 5, 8, 5, 13).astype(np.float32); 
     q = cv2.fastNlMeansDenoisingColored(b.astype(np.uint8), None, 13, 16, 5, 15).astype(np.float32); g = cv2.cvtColor(b.astype(np.uint8), cv2.COLOR_RGB2GRAY).astype(np.float32); busy = cv2.GaussianBlur(np.abs(cv2.GaussianBlur(g, (0, 0), 2.2) - cv2.GaussianBlur(g, (0, 0), 9)), (0, 0), 16); k = np.clip((busy - 1.) / 9., 0, 1); k = (.12 + .88 * k * k * (3 - 2 * k))[..., None]; b = q * (1 - k) + b * k # grain goes where there is only haze; the threads keep their detail
-    b = np.clip((b - 20) / 235, 0, 1); b = b ** 1.22; l = b @ np.float32([.3, .5, .2]); b = l[..., None] + (b - l[..., None]) * .88; b = (np.clip(b, 0, 1) * 255).astype(np.uint8); save(b, 'crab', 'photo', 88); h = 512; yy, xx = np.mgrid[0:h, 0:h] / h - .5; t = np.radians(-38); u, v = xx * np.cos(t) - (yy + .02) * np.sin(t), xx * np.sin(t) + (yy + .02) * np.cos(t)
+    k = np.clip((busy - 3.) / 12., 0, 1)[..., None]; k = .25 + .75 * k * k * (3 - 2 * k); b = q * (1 - k) + b * k; b = np.clip((b - 24) / 231, 0, 1); b = b ** 1.5; l = b @ np.float32([.3, .5, .2]); b = l[..., None] + (b - l[..., None]) * .80; b = (np.clip(b, 0, 1) * 255).astype(np.uint8); save(b, 'crab', 'photo', 88); h = 512; yy, xx = np.mgrid[0:h, 0:h] / h - .5; t = np.radians(-38); u, v = xx * np.cos(t) - (yy + .02) * np.sin(t), xx * np.sin(t) + (yy + .02) * np.cos(t)
     save(small(np.sqrt(np.clip(1 - (u / .47) ** 2 - (v / .36) ** 2, 0, 1))), 'crab', 'depth', 92); card(b, 'crab', (.08, .1, .95, .8))
 
 def lava():
