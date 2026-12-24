@@ -9,14 +9,14 @@ let memo = null
 export function nextTotal(now) { if (memo && memo.date > now) return memo; let e = Astronomy.SearchLunarEclipse(now); while (e.kind !== 'total') e = Astronomy.NextLunarEclipse(e.peak); return memo = { date: e.peak.date, minutes: Math.round(e.sd_total * 2) } }
 export default panoPlace({
   ground: { front: `${P}front.webp`, back: `${P}back.webp`, depth: `${P}depth.webp`, sizes: [[5632, 2403], [4608, 1398]], box: [188, 338, -34, 30] },
-  look: [263, 11, 46], high: 85, maxZoom: 9, views: [{ id: 'stay', look: [263, 11, 46] }, { id: 'ring', look: [263.2, 19.9, 6] }], milky: 0.04, reach: 0.12, glow: 0.05, stars: { gain: 0.8 }, frame: W.frame, when: () => nextTotal(appNow()),
+  look: [263, 13.5, 36], high: 85, maxZoom: 9, views: [{ id: 'stay', look: [263, 13.5, 36] }, { id: 'ring', look: [263.2, 19.9, 6] }], milky: 0.04, reach: 0.12, glow: 0.05, stars: { gain: 0.8 }, frame: W.frame, when: () => nextTotal(appNow()),
   disc: { tex: '/watch/earth/night-base.webp', k: 0, dark: 0.5, at: (s) => W.disc(s) }, points: (s) => W.points(s),
   live(u, s) { u.uMilkyK.value *= Math.min(1, s.stage.look.fov / 30) },
   front: true, land: true,
   glsl: `// Sunlight bent through the edge of Earth's air: every sunrise and sunset in the world at once. Behind it, the Sun's own outer air, the corona.
 vec3 front(vec3 h,vec3 c,inout float hide){ float R=uDiscP.w; if(R<=0.) return c; vec3 q=h-uDiscP.xyz*dot(h,uDiscP.xyz), w=uDiscS-uDiscP.xyz*dot(uDiscS,uDiscP.xyz); float r=length(q)/R, off=length(w)/R; if(r>14.||dot(h,uDiscP.xyz)<0.) return c; float side=dot(normalize(q+1e-7),normalize(w+1e-7)), px=uPx/R;
   float rs=length(h-uDiscS)/R, a=atan(dot(q,cross(uDiscP.xyz,normalize(w+1e-7))),dot(q,normalize(w+1e-7))); float cor=.05*pow(max(rs,.3),-2.6)*(1.+.18*sin(a*3.+1.)+.12*sin(a*7.+2.)); c+=vec3(.95,.96,1.)*cor*smoothstep(1.-px,1.+px,r);
-  float bright=exp(1.9*off*(side-1.)*1.6)*.85+.15, s=max(.0065,px*.7), x=(r-1.004)/s; float ring=exp(-x*x)*min(1.,.0065/s*1.6); vec3 hue=mix(vec3(1.,.16,.035),vec3(1.,.46,.16),smoothstep(-.8,.7,x)); hue=mix(hue,vec3(.55,.62,.85),.5*smoothstep(.9,2.,x)); c+=hue*ring*bright*3.2; float t=(r-1.)/.05; c+=vec3(1.,.24,.06)*bright*(.10*exp(-abs(t))+.018*exp(-abs(r-1.)*2.6)); return c; }
+  float bright=exp(1.9*off*(side-1.)*1.6)*.70+.30, s=max(.010,px*.75), x=(r-1.004)/s; float ring=exp(-x*x)*min(1.,.010/s*1.6); vec3 hue=mix(vec3(1.,.16,.035),vec3(1.,.46,.16),smoothstep(-.8,.7,x)); hue=mix(hue,vec3(.55,.62,.85),.5*smoothstep(.9,2.,x)); c+=hue*ring*bright*3.2; float t=(r-1.)/.05; c+=vec3(1.,.24,.06)*bright*(.26*exp(-abs(t))+.045*exp(-abs(r-1.)*2.2)); return c; }
 vec3 land(vec3 h,vec3 L,vec4 g){ float l=dot(L,vec3(.33)); return L*vec3(.34,.088,.034)+vec3(.55,.70,1.)*l*.010; }`,
   title: 'East of the Sea of Crises, the Moon', light: (s) => `As it will be on ${s.when.date.toLocaleDateString([], { month: 'long', day: 'numeric', year: 'numeric' })}`, line: 'Earth covers the Sun', still: 'Pinch in on Earth to see the ring. Tap Earth, the ground or the stars.',
   facts: [
