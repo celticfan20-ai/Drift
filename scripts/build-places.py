@@ -69,7 +69,7 @@ def crab():
     line = cv2.dilate(inside, np.ones((9, 9), np.uint8)) - cv2.erode(inside, np.ones((9, 9), np.uint8)); line[8:-8, 8:-8] |= 0 # the seams where the pictures were joined show as thin lines
     m = cv2.medianBlur(a, 25); on = (line > 0) & (np.abs(a.astype(int) - m).max(2) < 60); b = np.where(cv2.dilate(on.astype(np.uint8), np.ones((3, 3), np.uint8))[..., None] > 0, m, a).astype(np.uint8)
     b = cv2.fastNlMeansDenoisingColored(b, None, 5, 8, 5, 13).astype(np.float32); 
-    q = cv2.fastNlMeansDenoisingColored(b.astype(np.uint8), None, 13, 16, 5, 15).astype(np.float32); g = cv2.cvtColor(b.astype(np.uint8), cv2.COLOR_RGB2GRAY).astype(np.float32); busy = cv2.GaussianBlur(np.abs(cv2.GaussianBlur(g, (0, 0), 2.2) - cv2.GaussianBlur(g, (0, 0), 9)), (0, 0), 5); k = np.clip((busy - 1.6) / 4.5, 0, 1)[..., None]; b = q * (1 - k) + b * k # grain goes where there is only haze; the threads keep their detail
+    q = cv2.fastNlMeansDenoisingColored(b.astype(np.uint8), None, 13, 16, 5, 15).astype(np.float32); g = cv2.cvtColor(b.astype(np.uint8), cv2.COLOR_RGB2GRAY).astype(np.float32); busy = cv2.GaussianBlur(np.abs(cv2.GaussianBlur(g, (0, 0), 2.2) - cv2.GaussianBlur(g, (0, 0), 9)), (0, 0), 16); k = np.clip((busy - 1.) / 9., 0, 1); k = (.12 + .88 * k * k * (3 - 2 * k))[..., None]; b = q * (1 - k) + b * k # grain goes where there is only haze; the threads keep their detail
     b = np.clip((b - 20) / 235, 0, 1); b = b ** 1.22; l = b @ np.float32([.3, .5, .2]); b = l[..., None] + (b - l[..., None]) * .88; b = (np.clip(b, 0, 1) * 255).astype(np.uint8); save(b, 'crab', 'photo', 88); h = 512; yy, xx = np.mgrid[0:h, 0:h] / h - .5; t = np.radians(-38); u, v = xx * np.cos(t) - (yy + .02) * np.sin(t), xx * np.sin(t) + (yy + .02) * np.cos(t)
     save(small(np.sqrt(np.clip(1 - (u / .47) ** 2 - (v / .36) ** 2, 0, 1))), 'crab', 'depth', 92); card(b, 'crab', (.08, .1, .95, .8))
 
@@ -80,16 +80,16 @@ def lava():
     g = a[..., 1] - np.maximum(a[..., 0] * .93, a[..., 2]); E = lambda n: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (n, n))
     gs = cv2.GaussianBlur(g, (0, 0), 4); ys = cv2.GaussianBlur(np.minimum(a[..., 0], a[..., 1]) - a[..., 2], (0, 0), 4); m = ((gs > 8) | (ys > 20) | ((ys > 13) & (gs > 4.5))).astype(np.uint8); m[:int(hor) + 60] = 0
     m = cv2.dilate(cv2.morphologyEx(m, cv2.MORPH_OPEN, E(9)), E(45)); m = cv2.erode(cv2.dilate(m, E(31)), E(31))
-    r = a.mean(2).astype(np.float32); bad = m > 0; print('  plants cover', round(bad[int(hor):].mean() * 100, 1), '%'); B, ST, F = 88, 44, 10; todo = bad.copy(); used = np.zeros((H, W), np.float32); n = 0; e1 = np.clip(np.minimum(np.arange(B), np.arange(B)[::-1]) / 14, 0, 1); tap = np.minimum.outer(e1, e1)
+    r = a.mean(2).astype(np.float32); bad = m > 0; full = ~bad; print('  plants cover', round(bad[int(hor):].mean() * 100, 1), '%'); B, ST, F = 88, 44, 10; todo = bad.copy(); used = np.zeros((H, W), np.float32); n = 0; e1 = np.clip(np.minimum(np.arange(B), np.arange(B)[::-1]) / 14, 0, 1); tap = np.minimum.outer(e1, e1)
     lo = cv2.GaussianBlur(np.where(bad, 0, r), (0, 0), 40) / (cv2.GaussianBlur((~bad).astype(np.float32), (0, 0), 40) + 1e-3); cell = [(y, x) for y in range(int(hor) - 20, H - B + 1, ST) for x in range(0, W - B + 1, ST)] + [(H - B, x) for x in range(0, W - B + 1, ST)]
     cell = [c for c in cell if todo[c[0]:c[0]+B, c[1]:c[1]+B].any()] # each piece is covered by the bare rock, from about the same distance, that fits what is already round it best
     while cell:
         cell.sort(key=lambda c: todo[c[0]:c[0]+B, c[1]:c[1]+B].mean()); y, x = cell.pop(0); q = todo[y:y+B, x:x+B]
         if not q.any(): continue
-        y0, y1 = max(int(hor) + 4, y - 60), min(H, y + B + 60); y0 = min(y0, y1 - B); T, K = r[y:y+B:2, x:x+B:2], (~q[::2, ::2]).astype(np.float32); R = r[y0:y1:2, ::2]
+        y0, y1 = max(int(hor) + 4, y - 60), min(H, y + B + 60); y0 = min(y0, y1 - B); T, K = r[y:y+B:2, x:x+B:2], full[y:y+B:2, x:x+B:2].astype(np.float32); K = K if K.sum() > 40 else np.ones_like(K); R = r[y0:y1:2, ::2]
         e = cv2.matchTemplate(R, T, cv2.TM_SQDIFF, mask=K) / max(K.sum(), 1); ov = cv2.boxFilter(bad[y0:y1:2, ::2].astype(np.float32), -1, (B // 2, B // 2), anchor=(0, 0), borderType=cv2.BORDER_CONSTANT)[:e.shape[0], :e.shape[1]]
         e = e + ov * 4e5 + used[y0:y1:2, ::2][:e.shape[0], :e.shape[1]]; _, _, (X, Y), _ = cv2.minMaxLoc(e); X, Y = min(X * 2, W - B), min(y0 + Y * 2, H - B); src = r[Y:Y+B, X:X+B]
-        k = np.clip(cv2.GaussianBlur(cv2.dilate(q.astype(np.uint8), E(2 * F + 1)).astype(np.float32), (0, 0), F / 2.2), 0, 1); k = np.maximum(k * tap, q); r[y:y+B, x:x+B] = r[y:y+B, x:x+B] * (1 - k) + src * k; todo[y:y+B, x:x+B] = False; used[max(0, Y-50):Y+50, max(0, X-50):X+50] += 900; n += 1
+        k = np.clip(cv2.GaussianBlur(cv2.dilate(q.astype(np.uint8), E(2 * F + 1)).astype(np.float32), (0, 0), F / 2.2), 0, 1); k = np.maximum(np.maximum(k, q) * tap, ~full[y:y+B, x:x+B]); r[y:y+B, x:x+B] = r[y:y+B, x:x+B] * (1 - k) + src * k; full[y:y+B, x:x+B] = True; todo[y:y+B, x:x+B] &= tap < .999; used[max(0, Y-50):Y+50, max(0, X-50):X+50] += 900; n += 1
     print('  pieces', n)
     w = round((PER + LAP) * PX); h = round((TOPE - LOWE) * PX); az = np.radians((np.arange(w) + .5) / PX - (PER + LAP) / 2 - 5.8); el = np.radians(TOPE - (np.arange(h) + .5) / PX); az, el = np.meshgrid(az, el)
     p = np.arctan((H / 2 - hor) / f); d = np.stack([np.sin(az) * np.cos(el), np.cos(az) * np.cos(el), np.sin(el)]); z = d[1] * np.cos(p) - d[2] * np.sin(p); y = d[1] * np.sin(p) + d[2] * np.cos(p)

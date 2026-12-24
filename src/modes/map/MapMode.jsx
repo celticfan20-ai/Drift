@@ -11,7 +11,7 @@ export default function MapMode() {
   const all = everyPlace(), been = all.filter((p) => wasAt(p.path)).length, strip = useRef(null)
   useLayoutEffect(() => { const e = strip.current; if (e) e.scrollLeft = 60 }, [])
   return (
-    <Screen className="map" title="Star map" lede={been ? `You have been to ${been} of ${all.length} places.` : `${all.length} places to visit. The ones you open light up here.`} back={{ label: 'Home', onClick: () => navigate('/') }}>
+    <Screen className="map" title="Star map" lede={been ? `You have been to ${been} of ${all.length} places.` : `${all.length} places. Each one you open lights up.`} back={{ label: 'Home', onClick: () => navigate('/') }}>
       <h2 className="map-h t-display">Among the stars</h2>
       <div className="map-strip" ref={strip}>
         <div className="map-sky">

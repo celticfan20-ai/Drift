@@ -5,7 +5,7 @@
 const TREK = 'https://trek.nasa.gov/tiles'
 const trek = (path, ext) => `${TREK}/${path}/1.0.0/default/default028mm/{z}/{y}/{x}.${ext}`
 
-export const WORLD_ORDER = ['mars', 'moon', 'venus', 'mercury', 'io', 'europa', 'titan', 'jupiter', 'saturn']
+export { WORLD_ORDER } from './worldOrder.js'
 
 export const WORLDS = {
   mars: {

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
-import { sunAtSite, sunEvents, earthFromSite, starsAtSite, northPoleOf, dayState, sunWords, compassWord } from './site.js'
+import { sunAtSite, sunEvents, earthFromSite, northPoleOf, dayState, sunWords, compassWord } from './site.js'
 import { marsLocalTime, MARS_SITES } from './mars.js'
+import { starsAtSite } from './siteStars.js'
 import { STARS } from './stars.data.js'
 
 const utc = (s) => new Date(s)

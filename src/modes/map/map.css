@@ -1,13 +1,14 @@
 .gl { position: relative; flex: none; display: block; border-radius: 50%; } .gl img { width: 100%; height: 100%; display: block; object-fit: cover; border-radius: 50%; }
-.gl.saturn svg { position: absolute; inset: -18%; width: 136%; height: 136%; overflow: visible; fill: none; stroke: rgba(226,205,166,.75); stroke-width: 3; }
+.gl.saturn img { border-radius: 0; transform: scale(1.62); }
 .map-h { margin: var(--sp-5) 0 var(--sp-3); font-size: var(--fs-28); line-height: 1.15; font-weight: 400; }
 .map-note { margin: var(--sp-2) 0 0; font-size: 11px; line-height: 1.5; color: var(--text-3); }
 .map-strip { margin: 0 calc(-1 * var(--gutter)); overflow-x: auto; scrollbar-width: none; background: #050609; } .map-strip::-webkit-scrollbar { display: none; }
 .map-sky { position: relative; width: 1371px; height: 320px; } .map-sky img { display: block; width: 100%; height: 100%; }
 .map-dot { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; display: grid; place-items: center; color: var(--text-1); }
 .map-dot i { width: 13px; height: 13px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.75); }
+.map-dot.over { height: 34px; margin-top: -26px; place-items: end center; padding: 0 0 1.5px; } .map-dot.under { height: 34px; margin-top: -8px; place-items: start center; padding: 1.5px 0 0; }
 .map-dot.on i { border-color: #ffe6bd; background: #ffe6bd; box-shadow: 0 0 14px 4px rgba(255,214,150,.45); }
-.map-dot span { position: absolute; left: 50%; transform: translateX(-50%); top: 35px; white-space: nowrap; font-size: var(--fs-12); opacity: .82; text-shadow: 0 0 6px #000, 0 0 3px #000; } .map-dot.over span { top: auto; bottom: 35px; } .map-dot.on span { opacity: 1; color: #ffe6bd; }
+.map-dot span { position: absolute; left: 50%; transform: translateX(-50%); top: 20px; white-space: nowrap; font-size: var(--fs-12); opacity: .82; text-shadow: 0 0 6px #000, 0 0 3px #000; } .map-dot.over span { top: auto; bottom: 20px; } .map-dot.on span { opacity: 1; color: #ffe6bd; }
 .map-worlds { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--sp-4) var(--sp-2); }
 .map-worlds button { display: grid; justify-items: center; gap: 5px; width: 100%; } .map-worlds .gl { margin-bottom: 4px; opacity: .55; filter: grayscale(.45); } .map-worlds .on .gl { opacity: 1; filter: none; }
 .map-worlds b { font-weight: 500; font-size: var(--fs-14); color: var(--text-2); } .map-worlds .on b { color: var(--text-1); } .map-worlds small { font-size: 10px; color: var(--text-3); }
@@ -15,6 +16,6 @@
 .map-earth img { width: 76px; height: 52px; object-fit: cover; border-radius: 12px; } .map-earth span { flex: 1; } .map-earth i { width: 12px; height: 12px; margin-right: 6px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.4); } .map-earth .on { color: var(--text-1); } .map-earth .on i { background: #ffe6bd; border-color: #ffe6bd; box-shadow: 0 0 10px 2px rgba(255,214,150,.4); }
 /* Worlds: a globe, and every place on it */
 .wl2 { list-style: none; margin: 0; padding: 0; } .wl2 li { border-top: 1px solid var(--hairline); padding: var(--sp-3) 0 var(--sp-4); }
-.wl2-row { display: flex; align-items: center; gap: var(--sp-4); width: 100%; min-height: 64px; text-align: left; color: var(--muted); } .wl2-row b { display: block; font-weight: 500; font-size: var(--fs-20); color: var(--text-1); } .wl2-row small { display: block; font-size: var(--fs-14); color: var(--text-2); } .wl2-row > span:nth-child(2) { flex: 1; min-width: 0; } .wl2-row svg { flex: none; } .wl2-row .gl svg { width: 136%; height: 136%; }
+.wl2-row { display: flex; align-items: center; gap: var(--sp-4); width: 100%; min-height: 64px; text-align: left; color: var(--muted); } .wl2-row b { display: block; font-weight: 500; font-size: var(--fs-20); color: var(--text-1); } .wl2-row small { display: block; font-size: var(--fs-14); color: var(--text-2); } .wl2-row > span:nth-child(2) { flex: 1; min-width: 0; } .wl2-row svg { flex: none; }
 .wl2-places { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-2); padding-left: 72px; } .wl2-places button { min-height: 40px; padding: 0 14px; border-radius: var(--r-pill); border: 1px solid var(--hairline-strong); color: var(--brand); font-size: var(--fs-12); }
 .screen-right .wc-all { white-space: nowrap; }

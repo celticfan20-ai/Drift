@@ -4,7 +4,7 @@
 //   full  too slow for Quick, Full test only     skip  never tested (the tester itself)
 import { STAND_WORLDS, WEATHER_WORLDS } from './ui/layout/routes.js'
 import { WATCH } from './modes/watch/list.js'
-import { WORLD_ORDER } from './modes/globe/worlds.js'
+import { WORLD_ORDER } from './modes/globe/worldOrder.js'
 
 const cap = (s) => s[0].toUpperCase() + s.slice(1)
 const one = (path, name) => () => [{ path, name }]

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import * as Astronomy from 'astronomy-engine'
-import { starsAtSite, sunAtSite } from './site.js'
+import { sunAtSite } from './site.js'
+import { starsAtSite } from './siteStars.js'
 import { moonsFromSite, MOONS, findTransits, planetsFromSite, planetSeenFrom, PLANETS, galacticRowsAtSite, galacticLB, galacticCentreAtSite, horizonDir } from './skyobjects.js'
 
 const R2D = 180 / Math.PI, D2R = Math.PI / 180

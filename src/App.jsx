@@ -12,8 +12,6 @@ import { matchRoute, scenes } from './appRoutes.js'
 import Home from './home/Home.jsx'
 import AppShell from './ui/layout/AppShell.jsx'
 import Worlds from './ui/layout/Worlds.jsx'
-import Runner from './modes/perf/Runner.jsx'
-import StylePage from './ui/StylePage.jsx'
 import { NightVeil } from './ui/theme.jsx'
 import { loadingText } from './ui/SceneLoading.jsx'
 import MusicHost from './ui/MusicHost.jsx'
@@ -22,6 +20,8 @@ import './base.css'
 
 // Each mode is its own chunk: Home stays light, and Three.js only loads
 // when you actually go somewhere.
+const Runner = lazy(() => import('./modes/perf/Runner.jsx'))
+const StylePage = lazy(() => import('./ui/StylePage.jsx'))
 const DriftMode = lazy(() => import('./modes/drift/DriftMode.jsx'))
 const ViewMode = lazy(() => import('./modes/view/ViewMode.jsx'))
 const JupiterView = lazy(() => import('./modes/view/JupiterView.jsx'))
@@ -99,7 +99,7 @@ export default function App() {
 
   return (
     <AppShell>
-      <ErrorBoundary name="runner" quiet><Runner /></ErrorBoundary>
+      <ErrorBoundary name="runner" quiet><Suspense fallback={null}><Runner /></Suspense></ErrorBoundary>
       <ErrorBoundary name="page" resetKey={path} homeOnFail>
         <Suspense fallback={<div className="boot"><span className="loading-note">{loadingText(path)}</span></div>}>
           {shown === path

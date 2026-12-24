@@ -1,6 +1,5 @@
 import * as Astronomy from 'astronomy-engine'
 import { MARS_SITES } from './mars.js'
-import { STARS } from './stars.data.js'
 import { AU_KM } from './constants.js'
 
 /**
@@ -181,30 +180,6 @@ export function earthFromSite(placeId, date = new Date()) {
   return { alt, az, distanceAU: delta, distanceKm: delta * AU_KM, phaseAngleDeg: alpha * R2D, illuminatedFraction: (1 + Math.cos(alpha)) / 2, magnitude, elongationDeg: elongation, aboveHorizon: alt > 0 }
 }
 
-// Pre-computed unit vectors for the catalogue (J2000).
-const STAR_VECS = STARS.map(([ra, dec]) => {
-  const a = ra * D2R, d = dec * D2R
-  return [Math.cos(d) * Math.cos(a), Math.cos(d) * Math.sin(a), Math.sin(d)]
-})
-
-/**
- * Every catalogued star's altitude/azimuth from the site. Uses the world's real
- * spin axis, so Mars's north pole sits near Deneb, not Polaris. Stars are so far
- * away that no parallax is applied.
- */
-export function starsAtSite(placeId, date = new Date(), { minAlt = -90, maxMag = 99 } = {}) {
-  const s = getSite(placeId)
-  const R = bodyFrame(s.body, date)
-  const out = []
-  for (let i = 0; i < STARS.length; i++) {
-    const [ra, dec, mag, bv, name] = STARS[i]
-    if (mag > maxMag) continue
-    const { alt, az } = toHorizon(R(STAR_VECS[i]), s.lat, s.lonEast)
-    if (alt < minAlt) continue
-    out.push({ alt, az, mag, bv, name, ra, dec })
-  }
-  return out
-}
 
 /** The point a world's north pole points at on the sky, J2000 (degrees). */
 export function northPoleOf(bodyKey, date = new Date()) {
