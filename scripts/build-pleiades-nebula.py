@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The dust of /watch/pleiades, from a real photograph: public/watch/pleiades/nebula.webp and faint.bin.
+"""The dust of /watch/pleiades, from a real photograph: public/watch/pleiades/m45.webp and faint.bin.
 
   python3 scripts/build-pleiades-nebula.py STScI-01EVVEYWX1TA3MGBK5F6EFQVGQ.jpg
 
@@ -101,7 +101,7 @@ w = np.clip(cutall / .02, 0, 1)[..., None]; ch = blur((ch * (1 - w) + ramp[q] * 
 e = enc(L1).astype(np.float32); t = np.clip((blur(e, 10) - .13) / .15, 0, 1); d1 = blur(e, 3.4) * (1 - t) + blur(e, 1.25) * t; d1 = np.maximum(d1 + .7 * t * (blur(e, 2) - blur(e, 18)), 0)
 L2 = dec(d1); neb = L2[..., None] * ch; sky = np.percentile(L2[::9, ::9], 14); print('dark sky %.4f' % sky); neb *= (np.logaddexp(0, (L2 - sky) / (sky * .3)) * sky * .3 / np.maximum(L2, 1e-5))[..., None]; print('brightest', np.percentile(neb @ LUM, 99.9).round(3))
 out = np.where(neb < .0031308, neb * 12.92, 1.055 * np.maximum(neb, 1e-7) ** (1 / 2.4) - .055); rng = np.random.default_rng(45)
-u8 = np.clip(out * 255 + rng.random(out.shape) - .5, 0, 255).astype(np.uint8); cv2.imwrite('public/watch/pleiades/nebula.webp', u8[..., ::-1], [cv2.IMWRITE_WEBP_QUALITY, 90])
+u8 = np.clip(out * 255 + rng.random(out.shape) - .5, 0, 255).astype(np.uint8); cv2.imwrite('public/watch/pleiades/m45.webp', u8[..., ::-1], [cv2.IMWRITE_WEBP_QUALITY, 90])
 med = lambda i, s: cv2.resize(cv2.medianBlur((np.clip(np.sqrt(cv2.resize(i, (W // 4, H // 4), interpolation=cv2.INTER_AREA)), 0, 1) * 255).astype(np.uint8), s).astype(np.float32) / 255, (W, H), interpolation=cv2.INTER_CUBIC) ** 2
 # ---- 4. the faint stars, as points
 q = whole @ np.array([.3, .4, .3], np.float32); b = med(q, 15); s = blur(q, 1.4) - b; peak = (s == cv2.dilate(s, np.ones((13, 13)))) & (s > .035); py, pxx = np.nonzero(peak)
@@ -112,5 +112,5 @@ ap = lambda c: cv2.boxFilter(c, -1, (9, 9), normalize=False); C = np.stack([ap(w
 cp = np.array([px(u) for u in cat]); ok = (cp[:, 0] > 20) & (cp[:, 0] < W - 20) & (cp[:, 1] > 20) & (cp[:, 1] < H - 20) & (mag > 9) & (mag < 12.5); zero = np.median(mag[ok] + 2.5 * np.log10(np.maximum(flux[cp[ok, 1].round().astype(int), cp[ok, 0].round().astype(int)], 1e-3))); print('brightness fitted on', ok.sum(), 'stars')
 F = flux[py, pxx]; m = zero - 2.5 * np.log10(np.maximum(F, 1e-3)); rb = C[py, pxx, 0] / np.maximum(C[py, pxx, 2], 1e-3); ci = np.clip(.45 + 1.0 * np.log10(np.maximum(rb, .05)) * 2, -.1, 1.6)
 o = np.argsort(m[keep])[:1400]; T = np.stack([pos[keep, 0][o], pos[keep, 1][o], m[keep][o], ci[keep][o]], 1).astype('<f4'); T.tofile('public/watch/pleiades/faint.bin')
-import os; print(len(T), 'faint stars, magnitude %.1f to %.1f;' % (T[0, 2], T[-1, 2]), H, 'rows; nebula', os.path.getsize('public/watch/pleiades/nebula.webp') // 1024, 'KB, faint', T.nbytes // 1024, 'KB')
+import os; print(len(T), 'faint stars, magnitude %.1f to %.1f;' % (T[0, 2], T[-1, 2]), H, 'rows; nebula', os.path.getsize('public/watch/pleiades/m45.webp') // 1024, 'KB, faint', T.nbytes // 1024, 'KB')
 if debug: cv2.imwrite(debug, cv2.resize(u8[::-1, ::-1, ::-1], (1536, H // 2), interpolation=cv2.INTER_AREA)); cv2.imwrite(debug.replace('.png', '_hole.png'), (cv2.resize(hole[::-1, ::-1], (1536, H // 2)) * 255).astype(np.uint8))
