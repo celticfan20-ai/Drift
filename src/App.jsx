@@ -29,6 +29,7 @@ const LabMode = lazy(() => import('./modes/lab/LabMode.jsx'))
 const PerfScreen = lazy(() => import('./modes/perf/PerfScreen.jsx'))
 const StandMode = lazy(() => import('./modes/stand/StandMode.jsx'))
 const StationMode = lazy(() => import('./modes/station/StationMode.jsx'))
+const JourneyMode = lazy(() => import('./modes/journey/JourneyMode.jsx'))
 const WatchMode = lazy(() => import('./modes/watch/WatchMode.jsx'))
 const Weather = lazy(() => import('./ui/layout/Weather.jsx'))
 const WorldWeather = lazy(() => import('./ui/layout/WorldWeather.jsx'))
@@ -49,6 +50,7 @@ const SCREENS = {
   station: (path, id) => <StationMode siteId={id === 'jupiter' || !id ? undefined : id} />,
   watchList: () => <WatchMode />,
   watch: (path, id) => <WatchMode id={id} />,
+  journey: () => <JourneyMode />,
   drift: () => <DriftMode />,
   driftLab: () => <LabMode />,
   style: () => <StylePage />,

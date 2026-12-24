@@ -83,6 +83,10 @@ export default function Home() {
         {PLACES.map((p) => <PlaceCard key={p.id} place={p} t={t} />)}
       </section>
 
+      <button className="nj" onClick={() => navigate('/journey')}>
+        <img src="/watch/cards/orion.webp" alt="" decoding="async" /><span className="wc-shade" />
+        <span className="nj-text"><span className="nj-name t-display">Night journey</span><span className="nj-line">About 20 calm minutes, from home to another galaxy.</span></span><span className="hn-go">Begin</span>
+      </button>
       <Tonight />
       <Happening />
 

@@ -9,7 +9,7 @@ import { MusicHint } from './MusicButton.jsx'
 // Lives once in the app shell. It owns no sound itself: it keeps the shared music engine in step with
 // the place on screen and the time of day there (also in Preview time), the page visibility, and the browser's "needs a tap" rule.
 // a Watch scene starts silent: there, music only plays when its own button is tapped
-const watching = () => /^\/watch\/./.test(window.location.pathname)
+const watching = () => /^\/(watch\/.|journey)/.test(window.location.pathname)
 export default function MusicHost() {
   const path = usePath()
   const s = useMusicState()

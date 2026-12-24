@@ -25,6 +25,7 @@ export function placeForRoute(path = '/', search = '') {
   if ((a === 'stand' || a === 'weather') && siteFor(world)) return at(world, siteFor(world, q.get('site')))
   if (a === 'station') return at('jupiter', siteFor('jupiter'))
   if (a === 'drift' || a === 'drift-lab' || (a === 'view' && (world === 'jupiter' || world === 'jupiter-clouds'))) return { ...at('jupiter', SITES.jupiter), ...(a !== 'view' && Number.isFinite(num('sun')) && { el: num('sun') }) }
+  if (a === 'journey') return { world: 'pleiades', watch: true } // each stop reports its own world
   if (a === 'view') return at('mars', siteFor('mars', world))
   if (a === 'watch' && PLACE_MOODS[world]) return { world, watch: true }
   if (a === 'watch' && WATCH_WORLD[world]) return { world: WATCH_WORLD[world], watch: true }

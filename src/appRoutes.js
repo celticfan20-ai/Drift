@@ -23,6 +23,7 @@ export const APP_ROUTES = [
   { id: 'station', match: /^\/station(\/[\w-]+)?$/, test: 'scene', heavy: true, samples: one('/station/jupiter', 'Station') },
   { id: 'watchList', match: /^\/watch$/, test: 'page', samples: one('/watch', 'Watch') },
   { id: 'watch', match: /^\/watch\/[\w-]+$/, test: 'scene', samples: () => WATCH.map((w) => ({ path: `/watch/${w.id}`, name: `Watch: ${w.name}` })) },
+  { id: 'journey', match: /^\/journey$/, test: 'page', samples: one('/journey', 'Night journey') },
   { id: 'drift', match: /^\/drift$/, test: 'scene', heavy: true, samples: one('/drift?autostart&station=1', 'Drift float') },
   { id: 'driftLab', match: /^\/drift-lab$/, test: 'full', samples: one('/drift-lab?sun=30', 'Drift lab') },
   { id: 'style', match: /^\/style$/, test: 'page', samples: one('/style', 'Style page') },

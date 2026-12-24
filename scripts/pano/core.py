@@ -37,7 +37,8 @@ def cells(x, y, seed=0, jitter=.9):
     return f2 - f1, ident, ox, oy
 def crust(x, y, size, px, seed=0, tip=.10, gap=.10, rise=.12):
     """A cracked, slightly tipped crust with plates about `size` metres across. Heights in metres, and how deep in a crack a point is (0..1)."""
-    q = .30 * (fbm(x / size * 1.7, y / size * 1.7, 4, seed + 60, .42) - .5); r = .30 * (fbm(x / size * 1.7 + 40, y / size * 1.7, 4, seed + 61, .42) - .5); e, n, dx, dy = cells(x / size + q, y / size + r, seed); g = np.maximum(gap * (.45 + 1.1 * fbm(x / size / 2.4, y / size / 2.4, 3, seed + 62)), 4 * px / size)
+    q = .30 * (fbm(x / size * 1.7, y / size * 1.7, 4, seed + 60, .42) - .5); r = .30 * (fbm(x / size * 1.7 + 40, y / size * 1.7, 4, seed + 61, .42) - .5); chip = np.clip(1.4 - 30 * px / size, 0, 1) * .055; e, n, dx, dy = cells(x / size + q + chip * (fbm(x / size * 9, y / size * 9, 5, seed + 63, .58) - .5), y / size + r + chip * (fbm(x / size * 9 + 30, y / size * 9, 5, seed + 64, .58) - .5), seed); # broken, chipped edges
+    g = np.maximum(gap * (.45 + 1.1 * fbm(x / size / 2.4, y / size / 2.4, 3, seed + 62)), 9 * px / size)
     near = np.clip(2 - 5 * px / size, 0, 1); k = np.clip(e / g, 0, 1); k = k * k * (3 - 2 * k); round_ = 1 - .35 * np.exp(-(e / (g * 2.2)) ** 2) # worn shoulders; the plates only ever meet at the bottom of a crack
     return size * near * ((tip * ((n * 7 % 1 - .5) * dx + (n * 13 % 1 - .5) * dy) * 2 + rise * n) * k * round_ - .5 * gap * (1 - k)), (1 - k) * near
 def buried(crust_, level, soft):
