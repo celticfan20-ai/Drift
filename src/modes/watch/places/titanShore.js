@@ -22,7 +22,7 @@ vec3 land(vec3 h,vec3 L,vec4 g){ return mix(pow(L,vec3(1.06))*1.05,air(h),1.-exp
 // methane rain: drops up to four tenths of an inch wide, falling at walking pace in thick air and weak gravity
 vec3 over(vec3 h,vec3 c,float ga){ if(abs(h.z)>.93) return c; float az=atan(h.x,h.y), t=h.z/length(h.xy); vec3 lit=haze(normalize(vec3(h.xy,.5)));
   for(int i=0;i<7;i++){ float d=.95*pow(1.5,float(i)), wide=.15/pow(d,.45); float n=floor(2.*PI/wide+.5); float u=(az/(2.*PI)+.5)*n+float(i)*.37, col=floor(u); float s=hh(vec2(col,float(i)*17.)), v=1.5+.35*s; float y=t+uTime*v/d+s*9., H=(.55+.35*s)*.85/pow(d,.35), row=floor(y/H), k=hh(vec2(col+3.,row+float(i)*9.)); if(k>.72) continue;
-    vec2 q=vec2((fract(u)-.5-.6*(hh(vec2(row,col+5.))-.5))*2.*PI/n,(fract(y/H)-.5-.5*(k-.5))*H)*d; float r=.0030+.0018*k, e=uPx*d*1.2, l=.014; r=max(r,e); q.y/=l+r; float a=exp(-1.8*q.x*q.x/(r*r))*smoothstep(1.25,.2,abs(q.y))*min(1.,.0036/e); float m=q.x/r; c=mix(c,lit*(.80+.75*smoothstep(.1,-.6,m)),a*.62*smoothstep(-.94,-.7,-abs(t))); }
+    vec2 q=vec2((fract(u)-.5-.6*(hh(vec2(row,col+5.))-.5))*2.*PI/n,(fract(y/H)-.5-.5*(k-.5))*H)*d; float r=.0030+.0018*k, e=uPx*d*1.2, l=.014; r=max(r,e); q.y/=l+r; float a=exp(-1.8*q.x*q.x/(r*r))*smoothstep(1.25,.2,abs(q.y))*min(1.,.0036/e); float m=q.x/r; c=mix(c,max(c*1.02,lit*(.80+.75*smoothstep(.1,-.6,m))),a*.62*smoothstep(-.94,-.7,-abs(t))); }
   return c; }`,
   title: 'Ligeia Mare, Titan', light: 'Daytime, in haze', line: 'Methane rain on a methane sea', still: 'The rain falls at its real speed. Tap the lake, the rain, the stones or the sky.',
   facts: [
