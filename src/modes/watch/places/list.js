@@ -56,7 +56,7 @@ const ALL = [
     ],
   },
   {
-    id: 'lapland', name: 'Under the northern lights', world: 'Lapland', card: 'A frozen lake in northern Sweden, with tonight’s real stars.', rate: 5, place: true, hum: 'lapland', group: 'home', air: true,
+    id: 'lapland', wait: true, name: 'Under the northern lights', world: 'Lapland', card: 'A frozen lake in northern Sweden, with tonight’s real stars.', rate: 5, place: true, hum: 'lapland', group: 'home', air: true,
     load: () => import('./lapland.js'), credit: 'Hills and lake: Terrain Tiles on AWS (Mapzen; elevation data courtesy of NASA, USGS, the European Environment Agency and others). Stars: Hipparcos, ESA. Moon: NASA/GSFC/Arizona State University.',
     about: [
       ['Real', 'The place: the south shore of Lake Langas at Saltoluokta in Swedish Lapland, 67.4° north. The hills across the water have their true shapes, from height measurements. The stars, the planets, the Moon and its phase are where they are tonight, seen from there.'],

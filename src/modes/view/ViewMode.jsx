@@ -183,6 +183,8 @@ export default function ViewMode({ placeId }) {
   }, [])
 
 
+  const quickKey = Math.floor(moment.getTime() / 60000)
+  const quickEv = useMemo(() => (place ? nextQuickEvents(place.site, moment) : null), [quickKey, place]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!place) {
     return (
       <div className="v-missing">
@@ -197,8 +199,6 @@ export default function ViewMode({ placeId }) {
   const lm = marsLocalTime(place.site, moment)
   const ev = sunEvents(place.site, moment)
   const next = [ev.sunrise && ['Sunrise', ev.sunrise], ev.sunset && ['Sunset', ev.sunset]].filter(Boolean).sort((a, b) => a[1].date - b[1].date)
-  const quickKey = Math.floor(moment.getTime() / 60000)
-  const quickEv = useMemo(() => nextQuickEvents(place.site, moment), [quickKey, place.site]) // eslint-disable-line react-hooks/exhaustive-deps
   const dist = distanceFromEarth('mars', moment)
   const delay = lightTime('mars', moment)
   const live = !pv.on

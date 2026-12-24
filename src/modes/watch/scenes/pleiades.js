@@ -56,7 +56,7 @@ export default class PleiadesScene {
     pos.set(this.mate, (n + 5) * 3); att.set([17.5, 1.9], (n + 5) * 2); pos.set(HOST_P, (n + 6) * 3); this.n = n
     const g = this.geo = s.own(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aStar', new THREE.BufferAttribute(att, 2))
     const range = r.getContext().getParameter(r.getContext().ALIASED_POINT_SIZE_RANGE)
-    this.su = { uP: u.uP, uR: u.uR, uU: u.uU, uF: u.uF, uZ: u.uZ, uTan: u.uTan, uTime: u.uTime, uSoft: { value: null }, uPt: { value: 1 }, uM0: { value: 1 }, uG: { value: 0.6 }, uGain: { value: 1 }, uAir: { value: 0 }, uTwk: { value: 0 }, uSpike: { value: 1 }, uCut: { value: 11 }, uMaxPt: { value: Math.min(480, range?.[1] || 64) } }
+    this.su = { uP: u.uP, uR: u.uR, uU: u.uU, uF: u.uF, uZ: u.uZ, uTan: u.uTan, uTime: u.uTime, uSoft: { value: null }, uPt: { value: 1 }, uM0: { value: 1 }, uG: { value: 0.6 }, uGain: { value: 1 }, uAir: { value: 0 }, uTwk: { value: 0 }, uSpike: { value: 1 }, uCut: { value: 11 }, uGlare: { value: new THREE.Vector4() }, uMaxPt: { value: Math.min(480, range?.[1] || 64) } }
     this.starMat = s.own(new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: STAR_V, fragmentShader: STAR_F, uniforms: this.su, transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor }))
     const pts = new THREE.Points(g, this.starMat); pts.frustumCulled = false; this.stars = new THREE.Scene(); this.stars.add(pts)
     this._labels(); this.view(this.which); this._state(0); s.tri.material = this.mat
@@ -162,7 +162,7 @@ export default class PleiadesScene {
     let eye = this.pos; if (this.which === 'stay' && !this.fly) { const g = smooth(0, 6, this.t - (this.t0 ?? (this.t0 = this.t))); eye = add(eye, add(mul(cross(this.fwd, this.up), 0.42 * Math.sin(L.yaw) + 0.05 * g * Math.sin(this.t * 0.075)), mul(this.up, 0.42 * Math.sin(L.pitch) + 0.035 * g * Math.sin(this.t * 0.053)))) } this.eye = eye
     const put = (k, a) => u[k].value.set(...a); put('uP', eye); put('uR', ax.r); put('uU', ax.u); put('uF', ax.f); u.uTan.value.set(...tan); u.uPx.value = 2 * ty / s.OH; u.uTime.value = this.t
     put('uZ', sky ? this.h.up : this.up); if (sky) { put('uY', this.h.north); put('uX', mul(this.h.west, -1)); put('uMoon', this.moon); put('uMoonSun', this.moonSun); u.uMoonK.value = this.moonLit; u.uDusk.value = this.dusk } else { put('uY', this.fwd); put('uX', cross(this.fwd, this.up)) }
-    if (stand) { put('uSun', this.sun); put('uBand', this.band) }
+    if (stand) { S.uGlare.value.set(...this.sun, 1); put('uSun', this.sun); put('uBand', this.band) }
     const near = this.fly ? smooth(60, 4, this.fly.left) : 0, z = clamp(L.zoom, 1, 36), glass = sky ? smooth(1.6, 7, z) : 0 // glass: how much of a telescope the zoom has become
     u.uMode.value = stand ? 1 : sky && land > 0 ? 2 : 0; u.uLand.value = sky ? land : 0
     u.uRelief.value = stand ? 0.3 : 1; u.uNebK.value = stand ? 0.6 : sky ? mix(0.8 * glass, 0.75, near) : 0.75; u.uMilkyK.value = stand ? 0.12 : sky ? mix(mix(0.36, 0.7, 1 - land) * (1 - 0.92 * glass), 0.14, near) : 0.14; if (this.milkyIn > 0) this.milkyIn = Math.min(1, this.milkyIn + Math.max(dt, 0.02) / 1.2); u.uMilkyK.value *= this.milkyIn; u.uGrey.value = sky ? 0.75 * land : 0

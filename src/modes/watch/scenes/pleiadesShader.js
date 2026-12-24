@@ -44,7 +44,7 @@ vec3 dust(vec3 d){
 
 // ---- the star of the imagined world and the dust that circles it: a faint, soft band of light along the planets' plane, like the zodiacal light at home, only stronger
 vec3 zodi(vec3 d){ float e=acos(clamp(dot(d,uSun),-1.,1.)), b=asin(clamp(dot(d,uBand),-1.,1.)), w=.085+.13*e; float band=exp(-b*b/(w*w))*exp(-e*1.15)*.040, round=.020*exp(-e*7.);
-  return vec3(1.,.86,.70)*(band+round)+vec3(1.,.96,.90)*(smoothstep(.0050,.0044,e)*420.+.045*exp(-e*30.)+.85*exp(-e*150.)); }
+  return vec3(1.,.86,.70)*(band+round)+vec3(1.,.96,.90)*(smoothstep(.0056,.0050,e)*26.+.026*exp(-e*26.)+.22*exp(-e*170.)); }
 
 // ---- standing at home
 float ridge(float a){ float x=a/(2.*PI); float h=textureLod(uNoise,vec2(x*2.,.37),1.).g*.055+textureLod(uNoise,vec2(x*7.,.81),1.).g*.020; float t=textureLod(uNoise,vec2(x*46.,.23),0.).b; return h*.9-.006+t*t*.013*smoothstep(.30,.62,textureLod(uNoise,vec2(x*5.,.11),1.).g); }
@@ -64,14 +64,14 @@ void main(){
   o=vec4(min(col,vec3(600.)),dist); }`
 
 // ---- the stars: drawn every frame. Size and light come from the real magnitude at the camera
-export const STAR_V = `in vec2 aStar; out vec3 vT; out vec4 vS; uniform sampler2D uSoft; uniform vec3 uP,uR,uU,uF,uZ; uniform vec2 uTan; uniform float uPt,uM0,uG,uGain,uAir,uTwk,uSpike,uTime,uMaxPt,uCut;
+export const STAR_V = `in vec2 aStar; out vec3 vT; out vec4 vS; uniform sampler2D uSoft; uniform vec3 uP,uR,uU,uF,uZ; uniform vec2 uTan; uniform float uPt,uM0,uG,uGain,uAir,uTwk,uSpike,uTime,uMaxPt,uCut; uniform vec4 uGlare;
 vec3 tone(float c){ c=clamp(c,-.3,1.9); return c<.35 ? mix(vec3(.42,.62,1.),vec3(.94,.96,1.),smoothstep(-.22,.40,c)) : mix(vec3(1.,.97,.93),vec3(1.,.62,.34),smoothstep(.35,1.75,c)); }
 void main(){ vec3 v=position-uP; float r=length(v); vec3 d=v/max(r,1e-6); float m=aStar.x+5.*log(max(r,1e-4)/10.)/2.302585, z=dot(d,uF), up=dot(d,uZ);
   vec4 p=vec4(dot(d,uR)/uTan.x,dot(d,uU)/uTan.y,0.,z); float f=0.;
   if(z>.02&&abs(p.x)<z*1.3&&abs(p.y)<z*1.3&&m<uCut){
     if(uAir>0.) m+=uAir*(.18*min(1./(max(up,0.)+.02),22.)); f=pow(10.,-.4*(m-uM0)*uG)*uGain;
     f*=1.+uTwk*(.25+.75*exp(-max(up,0.)*3.5))*sin(uTime*(3.1+mod(position.x*7.,3.))+position.x*91.)*sin(uTime*2.3+position.y*57.);
-    if(textureLod(uSoft,clamp(p.xy/z*.5+.5,0.,1.),0.).a>.5) f=0.; }
+    if(uGlare.w>0.) f*=smoothstep(.004,.16,acos(clamp(dot(d,uGlare.xyz),-1.,1.))); if(textureLod(uSoft,clamp(p.xy/z*.5+.5,0.,1.),0.).a>.5) f=0.; }
   if(f<.006){ gl_Position=vec4(9.,9.,9.,1.); gl_PointSize=0.; vT=vec3(0.); vS=vec4(1.); return; }
   float sp=uSpike*smoothstep(6.,26.,f), s=min((3.4+13.*pow(f,.42)+sp*92.)*uPt,uMaxPt); gl_Position=p; gl_PointSize=s; vS=vec4(s/uPt*.5,f,sp,uPt); vT=tone(aStar.y); }`
 export const STAR_F = `precision highp float; in vec3 vT; in vec4 vS; out vec4 o; void main(){ vec2 q=gl_PointCoord*2.-1.; float e=dot(q,q); if(e>=1.) discard; float r=sqrt(e)*vS.x, f=vS.y, w=.50+.22*log2(1.+f*.45); vec2 a=abs(q)*vS.x; float edge=1.-e; edge*=edge;

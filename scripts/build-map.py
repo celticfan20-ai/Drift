@@ -22,7 +22,7 @@ A = np.load(f'{S}/dl/deepstar/mw16.npy', mmap_mode='r'); H, W = A.shape[:2]; w, 
 M = np.array([[-.0548755604, -.8734370902, -.4838350155], [.4941094279, -.4448296300, .7469822445], [-.8676661490, -.1980763734, .4559837762]]) # J2000 to galactic
 l = np.radians(240 - (np.arange(w) + .5) / w * 360)[None, :]; b = np.radians(42 - (np.arange(h) + .5) / h * 84)[:, None]; g = np.stack([np.cos(b) * np.cos(l), np.cos(b) * np.sin(l), np.sin(b) * np.ones_like(l)], -1); e = g @ M
 ra = np.degrees(np.arctan2(e[..., 1], e[..., 0])) % 360; dec = np.degrees(np.arcsin(e[..., 2])); small = np.stack([cv2.resize(np.asarray(A[..., i], np.float32), (4096, 2048), interpolation=cv2.INTER_AREA) for i in range(3)], -1)
-c = cv2.remap(small, (((.5 - ra / 360) % 1) * 4096).astype(np.float32), ((.5 - dec / 180) * 2048).astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP); c = np.clip((c - .004) * 4.2, 0, 1)
+c = cv2.remap(small, (((.5 - ra / 360) % 1) * 4096).astype(np.float32), ((.5 - dec / 180) * 2048).astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP); c = np.clip((c - .0012) * 3.8, 0, 1)
 f = np.frombuffer(open(f'{R}/watch/pleiades/stars.bin', 'rb').read(), '<f4').reshape(-1, 5); d = np.linalg.norm(f[:, :3], axis=1); m = f[:, 3] + 5 * np.log10(np.maximum(d, 1e-3) / 10);  v = f[:, :3] / np.maximum(d, 1e-6)[:, None]; k = (m < 5.2) & (d > .1); v, m, ci = v[k], m[k], f[k, 4]; p = v @ M.T
 x = ((240 - np.degrees(np.arctan2(p[:, 1], p[:, 0]))) % 360) / 360 * w; y = (42 - np.degrees(np.arcsin(np.clip(p[:, 2], -1, 1)))) / 84 * h; yy, xx = np.mgrid[-7:8, -7:8]
 for X, Y, mm, cc in zip(x, y, m, ci):

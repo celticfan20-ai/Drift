@@ -43,7 +43,7 @@ export const EARTH = [w('sky'), w('lapland'), w('desert'), w('iss')].filter((p) 
 const deep = ['pleiades', 'orion', 'pillars', 'carina', 'horsehead', 'andromeda', 'crab'], earth = EARTH.map((p) => p.id)
 export const SHELVES = [
   { name: 'From Earth', line: 'Real skies over real places.', scenes: earth.map(watchScene) },
-  { name: 'Among the stars', line: 'Built from real photographs by Hubble and Webb.', scenes: deep.filter(has).map(watchScene) },
+  { name: 'Among the stars', line: 'Built from real photographs, most by Hubble and Webb.', scenes: deep.filter(has).map(watchScene) },
   { name: 'Other worlds', line: 'Planets, moons and rings.', scenes: WATCH.filter((s) => !deep.includes(s.id) && !earth.includes(s.id)) },
 ]
 export const everyPlace = () => { const m = new Map(); for (const p of [...EARTH, ...DEEP, ...WORLDS.flatMap(placesOf)]) m.set(p.path, p); return [...m.values()] }
