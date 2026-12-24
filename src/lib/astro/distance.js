@@ -20,7 +20,7 @@ function resolve(body) {
   return b
 }
 
-/** Straight-line distance from Earth's centre to the body's centre right now. */
+/** Straight-line distance from Earth's center to the body's centre right now. */
 export function distanceFromEarth(body, date = new Date()) {
   const v = Astronomy.GeoVector(resolve(body), date, true) // true = aberration-corrected
   const au = Math.hypot(v.x, v.y, v.z)

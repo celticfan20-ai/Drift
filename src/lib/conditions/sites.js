@@ -22,7 +22,7 @@ export const WORLD_NAMES = {
 export const WORLD_SITES = {
   moon: [{ key: 'tranquility', name: 'Tranquility Base', lat: 0.6741, lon: 23.4730, altKm: 0, surface: true, why: 'Apollo 11 landed here on 20 July 1969: the first footsteps on another world.' }],
   mercury: [{ key: 'caloris', name: 'Caloris Basin', lat: 30, lon: 160, altKm: 0, surface: true, why: 'One of the largest impact basins in the Solar System, near one of Mercury’s two “hot poles”, where noon is hottest.' }],
-  venus: [{ key: 'venera13', name: 'Venera 13 landing site', lat: -7.5, lon: -57, altKm: 0, surface: true, why: 'Venera 13 sent the first colour pictures from the surface here on 1 March 1982, then lasted 127 minutes in the heat.' }],
+  venus: [{ key: 'venera13', name: 'Venera 13 landing site', lat: -7.5, lon: -57, altKm: 0, surface: true, why: 'Venera 13 sent the first color pictures from the surface here on 1 March 1982, then lasted 127 minutes in the heat.' }],
   mars: [
     { key: 'jezero', name: MARS_SITES.jezero.name, lat: 18.4, lon: 77.5, altKm: 0, surface: true, why: 'An ancient lake bed with a river delta, where Perseverance landed in February 2021 and still drives.' },
     { key: 'gale', name: MARS_SITES.gale.name, lat: -5.4, lon: 137.8, altKm: 0, surface: true, why: 'Curiosity has been climbing Mount Sharp, the mound in the middle of this crater, since August 2012.' },

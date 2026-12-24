@@ -9,7 +9,7 @@ export default photoPlace({
       { name: 'The core', at: at(515, 803), r: 60, fact: 'Old yellow stars, packed close. A black hole of about 100 million Suns sits in the middle, some 25 times heavier than the one in our own galaxy.' },
       { name: 'Dust lanes', at: at(485, 945), r: 46, fact: 'Dark lanes of cold dust, seen against the glow behind them. New stars form in clouds like these.' },
       { name: 'NGC 206', at: at(322, 1160), r: 46, fact: 'The brightest cloud of young blue stars in the whole galaxy, about 4,000 light years wide.' },
-      { name: 'Blue arms', at: at(615, 420), r: 70, fact: 'Young, hot stars colour the arms blue. They burn fast and die young, so blue marks the places where stars were born recently.' },
+      { name: 'Blue arms', at: at(615, 420), r: 70, fact: 'Young, hot stars color the arms blue. They burn fast and die young, so blue marks the places where stars were born recently.' },
       { name: 'M32', at: at(288, 900), r: 40, fact: 'A small companion galaxy, very tightly packed. It may be the core of a larger galaxy that Andromeda pulled apart.' },
       { name: 'M110', at: at(857, 955), r: 60, fact: 'Another companion galaxy, with a few billion stars of its own.' },
       { name: 'The far edge', at: at(860, 170), r: 80, fact: 'The outer disc runs on, fainter and fainter. From edge to edge it is roughly 200,000 light years, about twice as wide as the Milky Way.' },

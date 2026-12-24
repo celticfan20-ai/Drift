@@ -14,7 +14,7 @@ const ALL = [
   { id: 'orion', words: ['The Orion Nebula. New stars are lighting up in here.', 'Four hot young stars near the middle make most of it glow.', 'About 3,000 stars are in this one picture.', 'The light you see left it about 1,350 years ago.'] },
   { id: 'horsehead', words: ['The Horsehead, seen in infrared light that passes partly through the dust.', 'It is cold gas and dust. The bright edge is where starlight wears it away.', 'In about five million years it will be gone.', 'The small smudges behind it are whole galaxies.'] },
   { id: 'pillars', words: ['The Pillars of Creation.', 'Towers of cold gas, several light years tall. Stars are forming at the tips.', 'The colors stand for infrared light, which no eye can see.', 'The light left here about 6,500 years ago.'] },
-  { id: 'andromeda', words: ['Another galaxy: Andromeda. About a trillion suns.', 'From a dark place it is a faint grey smudge, the farthest thing most eyes can see.', 'Its light set out 2.5 million years ago, before there were people like us.', 'Home is somewhere behind you, in a galaxy much like this one.'] },
+  { id: 'andromeda', words: ['Another galaxy: Andromeda. About a trillion suns.', 'From a dark place it is a faint gray smudge, the farthest thing most eyes can see.', 'Its light set out 2.5 million years ago, before there were people like us.', 'Home is somewhere behind you, in a galaxy much like this one.'] },
 ]
 /** Only places that are finished; the twenty minutes are shared between them. */
 export const STOPS = ALL.map((s) => ({ ...s, scene: watchScene(s.id) })).filter((s) => s.scene)

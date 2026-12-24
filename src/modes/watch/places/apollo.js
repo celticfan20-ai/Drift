@@ -13,7 +13,7 @@ vec3 back(vec3 h,vec3 c,inout float hide){ float d=acos(clamp(dot(h,SUN),-1.,1.)
   facts: [
     { name: 'Buzz Aldrin', at: [322.6, -2], r: 34, fact: 'Unpacking two experiments from the side of the lander. One was a mirror that still sends laser light back to Earth today, which is how we know the Moon moves away about an inch and a half every year.' },
     { name: 'Eagle', at: [325.5, 14], r: 120, fact: 'The lunar module, 23 feet tall. The upper part flew the two men back up to Michael Collins in orbit. The lower part, on its gold legs, is still standing here.' },
-    { name: 'Gold foil', at: [331, 4], r: 50, fact: 'Thin plastic film coated with aluminum, many layers deep. It kept out heat and cold. The amber colour is the plastic itself.' },
+    { name: 'Gold foil', at: [331, 4], r: 50, fact: 'Thin plastic film coated with aluminum, many layers deep. It kept out heat and cold. The amber color is the plastic itself.' },
     { name: 'A rock', at: [325.4, -13.4], r: 44, fact: 'The men brought home about 47 pounds of rock and dust from here. The rocks turned out to be lava, around 3.6 billion years old.' },
     { name: 'Footprints', at: [331, -16], r: 60, fact: 'With no wind or rain, prints like these can last for millions of years. Only tiny meteorites slowly wear them away.' },
     { name: 'The Sun', at: [88, 14.5], r: 60, fact: 'Low in the east. The landing was planned for early morning, when long shadows made craters and boulders easy to see.' },

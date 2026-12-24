@@ -26,5 +26,5 @@ vec3 front(vec3 h,vec3 c,inout float hide){ vec2 e=1./vec2(textureSize(uSoftPic,
     { name: 'Pink frost', at: [2, -20], r: 110, fact: 'Frozen nitrogen with a little methane, tinted pink by sunlight. At about 390 degrees below zero this is one of the coldest surfaces we have measured.' },
     { name: 'The Sun', at: [255, 25], r: 60, fact: 'About 2.8 billion miles away: a dazzling point, 900 times fainter than on Earth.' },
   ],
-  more: (s) => [{ name: 'Neptune', r: 90, at: s.discAt?.dir, fact: 'Sixteen times wider than our Moon looks from Earth, and fixed in this sky. Triton circles it backwards, so it was probably captured long ago from beyond. Its true colour is a pale blue, not the deep blue of older pictures.' }],
+  more: (s) => [{ name: 'Neptune', r: 90, at: s.discAt?.dir, fact: 'Sixteen times wider than our Moon looks from Earth, and fixed in this sky. Triton circles it backwards, so it was probably captured long ago from beyond. Its true color is a pale blue, not the deep blue of older pictures.' }],
 })

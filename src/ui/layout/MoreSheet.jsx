@@ -44,7 +44,7 @@ export default function MoreSheet({ open, onClose }) {
         </div>
       </div>
       <div className="m-row">
-        <span><b>Warm scenes at night too</b><small>{night.scenes ? 'Scenes are tinted: colours are no longer accurate' : 'Scenes keep their true colours'}</small></span>
+        <span><b>Warm scenes at night too</b><small>{night.scenes ? 'Scenes are tinted: colors are no longer accurate' : 'Scenes keep their true colors'}</small></span>
         <div className="seg" role="group" aria-label="Warm scenes at night too">
           {[[false, 'Off'], [true, 'On']].map(([v, l]) => <button key={l} className={night.scenes === v ? 'on' : ''} aria-pressed={night.scenes === v} onClick={() => setNightScenes(v)}>{l}</button>)}
         </div>

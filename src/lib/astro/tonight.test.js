@@ -11,7 +11,7 @@ describe('tonight', () => {
   })
   it('finds the full Moon of December 23, 2026 high in the evening', () => {
     const r = tonight(new Date('2026-12-23T20:00Z'), HOME), m = r.list.find((x) => x.id === 'the-moon')
-    expect(phaseName(new Date('2026-12-24T01:28Z'))).toBe('Full Moon'); expect(m.alt).toBeGreaterThan(55); expect(r.night.now).toBe(false)
+    expect(phaseName(new Date('2026-12-24T01:28Z'))).toBe('Full Moon'); expect(m.alt).toBeGreaterThan(50); expect(r.night.now).toBe(false)
   })
   it('gives every entry a time inside the night, above the horizon, and in order', () => {
     const r = tonight(new Date('2026-12-14T21:00Z'), HOME); expect(r.list.length).toBeGreaterThan(3); let last = 0

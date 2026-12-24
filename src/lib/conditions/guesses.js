@@ -36,7 +36,7 @@ function sunRows(world, site, date) {
   const nowMs = date.getTime()
   const giant = GIANTS[world]
   const horizon = giant ? 'There is no ground: this is when the Sun clears the cloud-top horizon.' : world === 'venus' ? 'You would not see it: the clouds turn sunrise into a slow brightening of an orange sky.' : world === 'titan' ? 'Through Titan’s haze, sunrise is a slow brightening of an orange sky.' : 'With no air to scatter light, the sky stays black even in full sunlight.'
-  const how = `Steps the real Sun position through one full day here (${durText(ev.dayH)}) and finds when its centre crosses a flat horizon. Ignores hills, haze and the bending of light.`
+  const how = `Steps the real Sun position through one full day here (${durText(ev.dayH)}) and finds when its center crosses a flat horizon. Ignores hills, haze and the bending of light.`
   const polarWord = ev.polar === 'day' ? 'Not today: the Sun stays up' : 'Not today: the Sun stays down'
   const rows = []
   rows.push({ id: 'g-rise', label: 'Next sunrise here', value: ev.rise ? ev.rise.getTime() : null, display: ev.rise ? `in ${durText((ev.rise - nowMs) / 3.6e6)}` : polarWord, unit: '', tag: E, note: ev.rise ? yourClock(ev.rise) : 'Polar day or night at this latitude for now.', plain: horizon, how })

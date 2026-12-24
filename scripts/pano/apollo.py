@@ -7,5 +7,5 @@ def build(S, quick):
         n = fbm(x / 60, y / 60, 6, 41, px=px / 60); n2 = fbm(x / .4, y / .4, 4, 42, px=px / .4); g = .24 + .06 * (n - .5) + .09 * (n2 - .5); return np.stack([g * 1.05, g, g * .95], -1).reshape(-1, 3)
     o, z0 = ground(height, colour, material('dust', oren=1., grain=(24., .006, .12)), eye=1.6, naz=2400 if quick else 6400, nr=800 if quick else 1700, near=1.2, far=9000, radius=RAD)
     rng = np.random.default_rng(11); prot = [rock(80 + i, material(f'm{i}', (.27 + .025 * (i % 4),) * 3, attr=False, oren=.8, grain=(9., .02, .10)), detail=4 if quick else 5, flat=.68, rough=.18, facets=6) for i in range(8)]
-    x, y, s = stones(rng, 30000 if quick else 90000, 1.3, 300, .010, .5, .60, lambda x, y: (fbm(x / 9, y / 9, 4, 77) + .40 * rng.random(len(x))) > .60); h = height(x[None], y[None], np.full((1, len(x)), .03))[0] - z0 - 1.6; scatter(prot, np.c_[x, y, h], s, rng, sink=.16)
+    x, y, s = stones(rng, 30000 if quick else 90000, 1.3, 300, .010, .34, .50, lambda x, y: (fbm(x / 9, y / 9, 4, 77) + .40 * rng.random(len(x))) > .60); h = height(x[None], y[None], np.full((1, len(x)), .03))[0] - z0 - 1.6; scatter(prot, np.c_[x, y, h], s, rng, sink=.16)
     sun(88, 14.5, 4.2, angle=.53); world((.010, .010, .011)); return dict(front=((AZ - 50, AZ + 50), (-34, 30), 1.6, 0))

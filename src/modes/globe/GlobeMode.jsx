@@ -332,7 +332,7 @@ export default function GlobeMode({ bodyId }) {
     const sc = sceneRef.current
     if (!sc || !facts) return null
     const lat = pin ? pin.lat : sc.cam.lat, lon = pin ? pin.lon : sc.cam.lon
-    return { text: fmtClock(localSolarHours(lon, facts.sub.lon)), where: pin ? pin.name : 'the centre of the view' }
+    return { text: fmtClock(localSolarHours(lon, facts.sub.lon)), where: pin ? pin.name : 'the center of the view' }
   }
 
   // where "Conditions" are read: the open pin, else the centre of the view (only while the sheet is open)
@@ -340,7 +340,7 @@ export default function GlobeMode({ bodyId }) {
     const sc = sceneRef.current
     const lat = pin ? pin.lat : sc?.cam?.lat, lon = pin ? pin.lon : sc?.cam?.lon
     if (lat == null || lon == null || Number.isNaN(lat)) return null
-    return { key: id === 'mars' ? marsKeyFor(lat, lon) : undefined, lat, lon, altKm: 0, label: pin ? pin.name : 'centre of view' }
+    return { key: id === 'mars' ? marsKeyFor(lat, lon) : undefined, lat, lon, altKm: 0, label: pin ? pin.name : 'center of view' }
   })()
 
   const noteChip = [status.failed && 'Tiles failed to load: showing the low-resolution map only.', status.pending && 'Texture pending: this is a procedural placeholder, not a real map.', world.note].filter(Boolean).join(' ')
@@ -493,12 +493,12 @@ export default function GlobeMode({ bodyId }) {
                       <li><b>Differential rotation</b> is modelled: the equatorial band slides at the System I rate (9 h 50 m 30 s), belts at about the System II rate, and the highest latitudes slower, with the shear kept gentle. It starts from "now" each time you open the page, so the map is the real December 2000 Cassini picture until it has had time to slide.</li>
                       <li><b>The Great Red Spot's longitude is approximate:</b> 66° System II on 13 December 2024, drifting about 21° a year, converted to the map's frame. The spot itself is the one in the 2000 photograph, moved there.</li>
                       <li><b>Lightning positions are modelled</b> from Juno's findings that it clusters near the poles; individual flashes are random, and the places repeat because the storm regions are fixed.</li>
-                      <li><b>Auroras are modelled:</b> Jupiter's auroras are mostly ultraviolet; the colours here follow Hubble's false-colour images. Their shape and position (a magnetic axis tilted about 10°) are approximate, and the bright spot follows Io's real position.</li>
-                      <li>Moons are drawn larger than true scale so they can be seen. Their colours are simplified.</li>
+                      <li><b>Auroras are modelled:</b> Jupiter's auroras are mostly ultraviolet; the colors here follow Hubble's false-color images. Their shape and position (a magnetic axis tilted about 10°) are approximate, and the bright spot follows Io's real position.</li>
+                      <li>Moons are drawn larger than true scale so they can be seen. Their colors are simplified.</li>
                     </ul>
                   </>
                 )}
-                {world.jupiter && <p>Jupiter's relief is invented: heights are guessed from cloud brightness (bright = high), and the extra cloud layers, their slow sliding and the fine swirls up close are made up to look like cloud decks. Colours and bands are from the Cassini map. The Great Red Spot's position is approximate.</p>}
+                {world.jupiter && <p>Jupiter's relief is invented: heights are guessed from cloud brightness (bright = high), and the extra cloud layers, their slow sliding and the fine swirls up close are made up to look like cloud decks. Colors and bands are from the Cassini map. The Great Red Spot's position is approximate.</p>}
                 <p>On Mars and the Moon the terrain is raised from NASA elevation tiles (true height, multiplied by the Relief slider). The elevation data is coarser than the imagery, so fine detail is shading, not geometry. Other worlds use relief shading only.</p>
                 <p className="mute">NASA imagery is in the public domain. Please credit NASA/JPL, USGS and the mission teams named above.</p>
               </>

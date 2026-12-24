@@ -15,5 +15,5 @@ export default panoPlace({
     { name: 'A patchwork moon', at: [92, 4], r: 70, fact: 'Great cracks, ridges and old craters lie side by side here. Tides from Uranus once warmed Miranda’s inside and broke its surface into pieces.' },
     { name: 'The Sun', at: [169, 13.3], r: 60, fact: 'About 1.8 billion miles away and 370 times fainter than on Earth. Here it was late in a 42-year-long summer day at the south pole. This cliff is in winter darkness now.' },
   ],
-  more: (s) => [{ name: 'Uranus', r: 130, at: s.discAt?.dir, fact: 'More than 40 times wider than our Moon looks from Earth. It lies on its side, so its pole faces us and the Sun here. Its true colour is a pale greenish blue, with almost no markings.' }],
+  more: (s) => [{ name: 'Uranus', r: 130, at: s.discAt?.dir, fact: 'More than 40 times wider than our Moon looks from Earth. It lies on its side, so its pole faces us and the Sun here. Its true color is a pale greenish blue, with almost no markings.' }],
 })

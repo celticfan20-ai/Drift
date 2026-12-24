@@ -4,7 +4,7 @@ const P = '/watch/places/pillars/'
 export default photoPlace({
   sky: { ra: 274.72, dec: -13.84, up: 0 }, milky: 0.1, glow: 0.03, title: 'Pillars of Creation', light: 'In infrared light', line: '6,500 light years from home', still: 'A real Webb photograph. Tap a red tip, or drag to look around.',
   views: [{
-    id: 'webb', photo: `${P}photo.webp`, depth: `${P}depth.webp`, size: [2365, 4096], span: [53, 91.8], look: [2, 11, 60], deep: 0.15, edge: 8, maxZoom: 3.6, fine: { url: `${P}fine.webp`, size: [3000, 3604], box: [0.36, 0.13, 0.98, 0.56] },
+    id: 'webb', photo: `${P}photo.webp`, depth: `${P}depth.webp`, size: [2365, 4096], span: [53, 91.8], look: [6, 11, 60], deep: 0.15, edge: 8, maxZoom: 3.6, fine: { url: `${P}fine.webp`, size: [3000, 3604], box: [0.36, 0.13, 0.98, 0.56] },
     facts: [
       { name: 'The tallest pillar', at: [0.7, 0.25], r: 70, fact: 'Cold hydrogen and dust. From its foot to its tip light needs about four years, as long as from the Sun to the nearest star.' },
       { name: 'The second pillar', at: [0.76, 0.41], r: 60, fact: 'Radiation from hot young stars, out of the picture above, slowly eats the pillars away. The densest parts last longest and shade what is behind them.' },

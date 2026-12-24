@@ -1,4 +1,4 @@
-// The Moon from low orbit: NASA's real heights and colours, ray marched, with real shadows; small craters below the map's detail are generated.
+// The Moon from low orbit: NASA's real heights and colors, ray marched, with real shadows; small craters below the map's detail are generated.
 // Moon-fixed frame in km. Earth is drawn from its true direction, distance, phase and rotation.
 export const MOON = `precision highp float; precision highp sampler2D; precision highp int; in vec2 vUv; out vec4 o;
 uniform vec3 uP,uR,uU,uF,uSun,uEarth; uniform vec2 uTan,uJit; uniform float uSeed,uPx,uAng,uShine,uSunR; uniform vec4 uWin; uniform mat3 uToEarth;

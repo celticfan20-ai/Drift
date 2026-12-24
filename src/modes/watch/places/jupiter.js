@@ -21,7 +21,7 @@ export default photoPlace({
         { name: 'The shadow of a moon', at: [0.3, 0.14], r: 90, fact: 'Ganymede, the largest moon in the solar system, is passing between Jupiter and the Sun. Anyone floating inside this dark oval would see a total solar eclipse.' },
         { name: 'A white oval', at: [0.555, 0.45], r: 50, fact: 'A long-lived storm, big enough to cover much of a continent on Earth.' },
         { name: 'A folded belt', at: [0.45, 0.4], r: 60, fact: 'Fast jet streams run beside each other in opposite directions. Where they rub, clouds roll up into these folded, feather-like edges.' },
-        { name: 'The blue south', at: [0.3, 0.8], r: 90, fact: 'Clearer, deeper air scatters blue light. The colours are strengthened in this picture so the differences can be seen; by eye it would be a much softer grey-blue.' },
+        { name: 'The blue south', at: [0.3, 0.8], r: 90, fact: 'Clearer, deeper air scatters blue light. The colors are strengthened in this picture so the differences can be seen; by eye it would be a much softer gray-blue.' },
       ] },
   ],
 })

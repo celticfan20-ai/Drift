@@ -33,7 +33,7 @@ export default function StylePage() {
         ))}
         <div className="sty-row"><span className="t-mono unit">eyebrow</span><span className="t-eyebrow" style={{ '--accent': 'var(--accent-jupiter)' }}>Best view right now</span></div>
 
-        <h2 className="t-display">Colour</h2>
+        <h2 className="t-display">Color</h2>
         <div className="sty-swatches">
           {colors.map(([v, n]) => (
             <div key={v}><span style={{ background: `var(${v})` }} /><b>{n}</b><small className="t-mono">{v}</small></div>

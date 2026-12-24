@@ -43,19 +43,27 @@ def even(z): lo, hi = np.percentile(z, [2, 98]); return np.clip((z - lo) / (hi -
 def small(z, cover=None, w=512): h = round(z.shape[0] * w / z.shape[1]); z = cv2.resize(z.astype(np.float32), (w, h)); return pack(z, np.ones_like(z) if cover is None else cv2.resize(cover.astype(np.float32), (w, h)))
 def cut(a, box): h, w = a.shape[:2]; return a[int(box[1]*h):int(box[3]*h), int(box[0]*w):int(box[2]*w)]
 
+def specks(a):
+    """Fills tiny black flecks that sit in bright gas: dust on the camera, not in the sky."""
+    g = cv2.cvtColor(a, cv2.COLOR_RGB2GRAY); m = cv2.medianBlur(g, 31).astype(int); bad = ((m - g > 38) & (m > 120)).astype(np.uint8); n, lab, st, _ = cv2.connectedComponentsWithStats(bad); ok = np.r_[False, st[1:, 4] < 420]; bad = cv2.dilate(ok[lab].astype(np.uint8), np.ones((5, 5), np.uint8)); print('  specks', int(ok.sum())); f = cv2.medianBlur(a, 31); w = cv2.GaussianBlur(bad.astype(np.float32), (0, 0), 1.2)[..., None]; w = np.maximum(w, bad[..., None]); return (a * (1 - w) + f * w).astype(np.uint8)
+def still(a, h=8, lo=1.4, hi=5.):
+    """Takes the grain out of smooth, dark gas and leaves every edge and star alone."""
+    q = cv2.fastNlMeansDenoisingColored(a, None, h, h + 3, 5, 13).astype(np.float32); g = cv2.cvtColor(a, cv2.COLOR_RGB2GRAY).astype(np.float32); busy = cv2.GaussianBlur(np.abs(cv2.GaussianBlur(g, (0, 0), 2.2) - cv2.GaussianBlur(g, (0, 0), 9)), (0, 0), 5); k = np.clip((busy - lo) / (hi - lo), 0, 1)[..., None]; return (q * (1 - k) + a * k).astype(np.uint8)
+def tone(a, gamma, top): x = a.astype(np.float32) / 255; l = x.max(2, keepdims=True); m = l ** gamma; m = m * (1 - (1 - top) * m ** 3); return (np.clip(x * m / np.maximum(l, 1e-3), 0, 1) * 255).astype(np.uint8)
 def orion():
-    a = load('orion'); save(size(a, 4096), 'orion', 'photo', 86); save(size(cut(a, (.32, .27, .62, .57)), 3600), 'orion', 'fine', 84)
+    a = size(load('orion'), 6000); a = tone(specks(a), 1.16, .84); save(size(a, 4096), 'orion', 'photo', 86); save(size(cut(a, (.32, .27, .62, .57)), 3600), 'orion', 'fine', 84)
     q = lum(quiet(a)); z = 1 - even(soft(q, 14)); z = .5 * z + .5 * even(np.hypot(*np.meshgrid(np.linspace(-1, 1, z.shape[1]) + .1, np.linspace(-1, 1, z.shape[0]) + .12))) # a bright hollow, its walls coming toward you
     save(small(soft(z, 10)), 'orion', 'depth', 92); card(a, 'orion', (.2, .2, .75, .66))
 def warm(a, s): q = quiet(a).astype(np.float32); return soft(even(soft(q[..., 0] - q[..., 2], 4)), s)
 def pillars():
-    a = load('pillars'); save(size(a, 2365), 'pillars', 'photo', 88); save(size(cut(a, (.36, .13, .98, .56)), 3000), 'pillars', 'fine', 84)
+    a = load('pillars'); o = cv2.morphologyEx(a, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9))).astype(np.float32); d = a - o; l = cv2.dilate(d.max(2), np.ones((7, 7), np.uint8)); a = (o + d * (.55 + .45 * np.clip((l - 70) / 110, 0, 1))[..., None]).astype(np.uint8) # the thousands of faintest stars a little quieter, so the pillars stand out
+    save(size(a, 2365), 'pillars', 'photo', 88); save(size(cut(a, (.36, .13, .98, .56)), 3000), 'pillars', 'fine', 84)
     save(small(warm(a, 9), w=400), 'pillars', 'depth', 92); card(a, 'pillars', (.1, .14, 1, .56))
 def carina():
     a = load('carina'); save(size(a, 4096), 'carina', 'photo', 86); save(size(cut(a, (.2, .1, .68, .9)), 3900), 'carina', 'fine', 84)
     y = np.linspace(0, 1, 405)[:, None]; w = warm(a, 10); save(small(np.clip(.65 * w + .45 * cv2.resize(y, (w.shape[1], w.shape[0])) - .05, 0, 1), w=600), 'carina', 'depth', 92); card(a, 'carina', (.1, .1, .75, .82))
 def horsehead():
-    a = load('horseir'); save(a, 'horsehead', 'photo', 90); q = quiet(a).astype(np.float32); z = even(soft(q[..., 0] - .55 * q[..., 2], 6)); save(small(soft(z, 12)), 'horsehead', 'depth', 92); card(a, 'horsehead', (.05, .05, .98, .8))
+    a = still(load('horseir'), 9, 1.6, 6.); save(a, 'horsehead', 'photo', 90); q = quiet(a).astype(np.float32); z = even(soft(q[..., 0] - .55 * q[..., 2], 6)); save(small(soft(z, 12)), 'horsehead', 'depth', 92); card(a, 'horsehead', (.05, .05, .98, .8))
 def crab():
     a, n = load('crabs'), load('crabn'); inside = cv2.morphologyEx((n.max(2) > 8).astype(np.uint8), cv2.MORPH_CLOSE, np.ones((41, 41), np.uint8))
     line = cv2.dilate(inside, np.ones((9, 9), np.uint8)) - cv2.erode(inside, np.ones((9, 9), np.uint8)); line[8:-8, 8:-8] |= 0 # the seams where the pictures were joined show as thin lines

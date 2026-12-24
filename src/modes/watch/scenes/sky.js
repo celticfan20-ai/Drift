@@ -9,7 +9,7 @@ import { compass } from '../../../lib/astro/sky.js'
 import { dot, norm, add, mul } from '../engine/look.js'
 
 const D = Math.PI / 180, POOL = 24
-const PLANET = { Mercury: 'The smallest planet, never far from the Sun in our sky.', Venus: 'The brightest planet, wrapped in thick cloud.', Mars: 'The red planet. Its colour is rust.', Jupiter: 'The largest planet. Good binoculars show four of its moons.', Saturn: 'A small telescope shows its rings.' }
+const PLANET = { Mercury: 'The smallest planet, never far from the Sun in our sky.', Venus: 'The brightest planet, wrapped in thick cloud.', Mars: 'The red planet. Its color is rust.', Jupiter: 'The largest planet. Good binoculars show four of its moons.', Saturn: 'A small telescope shows its rings.' }
 const slug = (s) => s.toLowerCase().replace(/[^a-z]+/g, '-')
 
 export default class SkyScene extends Base {

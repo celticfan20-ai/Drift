@@ -7,7 +7,7 @@ export const JUPITER_STILL = {
   credit: 'Photographs: NASA/JPL-Caltech/SwRI/MSSS. The planet: processed by Kevin M. Gill, CC BY (PIA22946). Moon’s shadow: Thomas Thomopoulos, CC BY (PIA25015).',
   about: [
     ['Photograph', 'Both views are real pictures from the JunoCam camera on NASA’s Juno spacecraft, which has circled Jupiter since 2016. “The planet” joins three pictures from 12 February 2019, taken between 16,700 and 59,300 miles above the clouds. “Moon’s shadow” is from 25 February 2022, about 44,000 miles up.'],
-    ['Brightened', 'Colour and contrast were strengthened by the people who processed the pictures, so the clouds stand out. By eye Jupiter is paler: cream, tan and soft brown.'],
+    ['Brightened', 'Color and contrast were strengthened by the people who processed the pictures, so the clouds stand out. By eye Jupiter is paler: cream, tan and soft brown.'],
     ['Artistic', 'The sense of depth as you look around. The photographs are flat; they are wrapped onto a ball of Jupiter’s shape. The stars are a real chart but are not lined up with the pictures, and with Jupiter this bright you would hardly see them.'],
     ['Invented', 'The sound. Space is silent, and nobody has recorded Jupiter’s wind.'],
   ],
@@ -18,30 +18,30 @@ const ALL = [
   {
     id: 'orion', name: 'Orion Nebula', world: 'Orion', card: 'Inside the glowing gas where new stars are lighting up.', rate: 5, place: true, hum: 'orion', group: 'deep',
     load: () => import('./orion.js'), credit: 'Photograph: NASA, ESA, M. Robberto (STScI/ESA) and the Hubble Space Telescope Orion Treasury Project Team.',
-    about: nebulaAbout('One of the most detailed pictures ever made of this nebula, joined from 520 Hubble images taken in 2004 and 2005. More than 3,000 stars are in it. The picture here is about 13 light years wide.', 'Everything. Red shows glowing hydrogen and near infrared light, green and blue the shorter colours. Through a telescope most people see soft grey, sometimes a little green.', DEPTH),
+    about: nebulaAbout('One of the most detailed pictures ever made of this nebula, joined from 520 Hubble images taken in 2004 and 2005. More than 3,000 stars are in it. The picture here is about 13 light years wide.', 'Everything. Red shows glowing hydrogen and near infrared light, green and blue the shorter colors. Through a telescope most people see soft gray, sometimes a little green.', DEPTH),
   },
   {
     id: 'pillars', name: 'Pillars of Creation', world: 'Pillars', card: 'Towers of cold gas and dust, with stars forming at their tips.', rate: 5, place: true, hum: 'pillars', group: 'deep',
     load: () => import('./pillars.js'), credit: 'Photograph: NASA, ESA, CSA, STScI. Image processing: Joseph DePasquale, Anton M. Koekemoer and Alyssa Pagan (STScI).',
-    about: nebulaAbout('Taken by the James Webb Space Telescope’s near infrared camera, released in October 2022.', 'The colours stand for infrared light, which no eye can see. In light we can see, the pillars are dark and mostly opaque; infrared passes through the dust and brings out the stars behind.', DEPTH),
+    about: nebulaAbout('Taken by the James Webb Space Telescope’s near infrared camera, released in October 2022.', 'The colors stand for infrared light, which no eye can see. In light we can see, the pillars are dark and mostly opaque; infrared passes through the dust and brings out the stars behind.', DEPTH),
   },
   {
     id: 'carina', name: 'The Cosmic Cliffs', world: 'Carina', card: 'The glowing edge of a huge cavity, carved by young stars.', rate: 5, place: true, hum: 'carina', group: 'deep',
     load: () => import('./carina.js'), credit: 'Photograph: NASA, ESA, CSA, STScI.',
-    about: nebulaAbout('Taken by the James Webb Space Telescope and released on 12 July 2022, among its very first pictures. It shows the edge of a star-forming region called NGC 3324, in the Carina Nebula.', 'The colours stand for infrared light, which no eye can see. The longest waves are shown orange and red, the shorter ones blue.', DEPTH),
+    about: nebulaAbout('Taken by the James Webb Space Telescope and released on 12 July 2022, among its very first pictures. It shows the edge of a star-forming region called NGC 3324, in the Carina Nebula.', 'The colors stand for infrared light, which no eye can see. The longest waves are shown orange and red, the shorter ones blue.', DEPTH),
   },
   {
     id: 'horsehead', name: 'Horsehead Nebula', world: 'Horsehead', card: 'A cold dark cloud, seen in heat-like light that shines through it.', rate: 5, place: true, hum: 'horsehead', group: 'deep',
     load: () => import('./horsehead.js'), credit: 'Photograph: NASA, ESA and the Hubble Heritage Team (AURA/STScI).',
-    about: nebulaAbout('Taken by Hubble in near infrared light, released in 2013 for its 23rd birthday.', 'The colours stand for two kinds of infrared light. In ordinary light the horse’s head is a black shape in front of glowing red gas; infrared passes partly through the dust, so it looks soft and see-through.', DEPTH),
+    about: nebulaAbout('Taken by Hubble in near infrared light, released in 2013 for its 23rd birthday.', 'The colors stand for two kinds of infrared light. In ordinary light the horse’s head is a black shape in front of glowing red gas; infrared passes partly through the dust, so it looks soft and see-through.', DEPTH),
   },
   {
     id: 'andromeda', name: 'Andromeda galaxy', world: 'Andromeda', card: 'A trillion suns: the nearest big galaxy, filling a dark sky.', rate: 5, place: true, hum: 'andromeda', group: 'deep',
     load: () => import('./andromeda.js'), credit: 'Photographs: NASA, ESA, B. Williams (University of Washington); T. Rector and B. Wolpa (NOAO/AURA/NSF); Adam Evans, CC BY 2.0. Joined for Drift.',
     about: [
       ['Photographs', 'Three real ones, lined up star by star. The sharp body of the galaxy is the largest mosaic Hubble has made, finished in 2025 from more than 600 separate views. The edges beside it come from a telescope at Kitt Peak, Arizona, and the soft outer glow from a wide photograph by Adam Evans.'],
-      ['Matched', 'The two wider pictures were given the same colours and brightness as Hubble’s, so the joins do not show. Stars near the edges were drawn again as points, in their real places.'],
-      ['Brightened', 'The galaxy, very much. By eye, from a dark place, only the core shows, as a small grey smudge. The colours are close to real but stronger: yellow for old stars, blue for young ones, brown for dust.'],
+      ['Matched', 'The two wider pictures were given the same colors and brightness as Hubble’s, so the joins do not show. Stars near the edges were drawn again as points, in their real places.'],
+      ['Brightened', 'The galaxy, very much. By eye, from a dark place, only the core shows, as a small gray smudge. The colors are close to real but stronger: yellow for old stars, blue for young ones, brown for dust.'],
       ['Much larger', 'In our sky it really is about six full Moons long. Here it is about 45 times larger than that.'],
       ['Artistic', DEPTH.replace('The photograph is flat.', 'The photographs are flat.').replace(' It is also spread much wider around you than it looks from Earth.', '')],
       ['Invented', 'The sound. Space is silent.'],
@@ -51,7 +51,7 @@ const ALL = [
     id: 'crab', name: 'Crab Nebula', world: 'The Crab', card: 'A star that exploded in 1054, and the flashing star left inside.', rate: 5, place: true, hum: 'crab', group: 'deep',
     load: () => import('./crab.js'), credit: 'Photograph: NASA, ESA, STScI, William Blair (JHU). Image processing: Joseph DePasquale (STScI).',
     about: [
-      ...nebulaAbout('Taken by Hubble in 2024. The threads are gas from the star itself, still flying outward.', 'The colours stand for different glowing gases, mostly sulfur and oxygen, and the pale blue haze is light from fast electrons whirling in a magnetic field.', DEPTH),
+      ...nebulaAbout('Taken by Hubble in 2024. The threads are gas from the star itself, still flying outward.', 'The colors stand for different glowing gases, mostly sulfur and oxygen, and the pale blue haze is light from fast electrons whirling in a magnetic field.', DEPTH),
       ['Slowed down', 'The flashing star is the real pulsar, in its real place. It really flashes about 30 times a second, far too fast to see. Here it is slowed 60 times, to one turn every two seconds, and made much brighter. Its two flashes per turn, one stronger and one weaker, are real.'],
     ],
   },
@@ -60,9 +60,9 @@ const ALL = [
     load: () => import('./lapland.js'), credit: 'Hills and lake: Terrain Tiles on AWS (Mapzen; elevation data courtesy of NASA, USGS, the European Environment Agency and others). Stars: Hipparcos, ESA. Moon: NASA/GSFC/Arizona State University.',
     about: [
       ['Real', 'The place: the south shore of Lake Langas at Saltoluokta in Swedish Lapland, 67.4° north. The hills across the water have their true shapes, from height measurements. The stars, the planets, the Moon and its phase are where they are tonight, seen from there.'],
-      ['Not live', 'The northern lights. Whether they are really out at this moment is not shown. Their height, their colours and the way they stand along Earth’s magnetic field follow the real thing, and they move at about the pace of a calm evening.'],
+      ['Not live', 'The northern lights. Whether they are really out at this moment is not shown. Their height, their colors and the way they stand along Earth’s magnetic field follow the real thing, and they move at about the pace of a calm evening.'],
       ['Imagined', 'The snowdrifts, the ski track and where each tree stands. The pines are models, not photographs.'],
-      ['Brightened', 'Everything, about as much as a camera would. By eye the snow is darker and faint northern lights look grey, but strong ones really do look green.'],
+      ['Brightened', 'Everything, about as much as a camera would. By eye the snow is darker and faint northern lights look gray, but strong ones really do look green.'],
       ['Invented', 'The sound of the wind, and the music.'],
     ],
     stories: [
@@ -77,7 +77,7 @@ const ALL = [
   },
   {
     id: 'io-plume', wait: true, name: 'A volcano on Io', world: 'Io', card: 'A plume 40 miles high, with giant Jupiter behind it.', rate: 5, place: true, hum: 'io-plume', group: 'worlds',
-    load: () => import('./ioPlume.js'), credit: 'Colours of Io after the global mosaic by NASA/JPL/USGS (Galileo and Voyager). Jupiter: NASA/ESA Hubble. Stars: Hipparcos, ESA.',
+    load: () => import('./ioPlume.js'), credit: 'Colors of Io after the global mosaic by NASA/JPL/USGS (Galileo and Voyager). Jupiter: NASA/ESA Hubble. Stars: Hipparcos, ESA.',
     about: [
       ['Real', 'The place: 47.5° south, 65.3° west, about 150 miles from the volcano Masubi, whose plume was seen by Voyager 1, Galileo and New Horizons. Jupiter’s size, height above the ground and phase, the other moons, the planets and the stars are worked out for a real moment. The plume’s height and umbrella shape follow the spacecraft pictures, and it moves at its real speed.'],
       ['Imagined', 'The shapes of the ground. The sharpest pictures of Io show things no smaller than about 20 feet, so the frost, cracks, stones, cliffs and mountains here are made up to fit them. No spacecraft has landed.'],
@@ -111,17 +111,17 @@ const ALL = [
     id: 'pluto', wait: true, name: 'Pluto and Charon', world: 'Pluto', card: 'Ice plains under a moon that never moves.', rate: 5, place: true, hum: 'pluto', group: 'worlds', views: [{ id: 'stay', label: 'Stand there' }, { id: 'charon', label: 'Charon' }],
     load: () => import('./pluto.js'), credit: 'Charon: New Horizons, NASA/Johns Hopkins APL/Southwest Research Institute/USGS. Ground after New Horizons pictures. Stars: Hipparcos, ESA.',
     about: [
-      ['Real', 'Charon’s map, true size, height and phase, the Sun and the stars, all worked out for a real moment at 10° north, 288° east. The heights and colours of ice and mountains follow what New Horizons measured in 2015.'],
+      ['Real', 'Charon’s map, true size, height and phase, the Sun and the stars, all worked out for a real moment at 10° north, 288° east. The heights and colors of ice and mountains follow what New Horizons measured in 2015.'],
       ['Why not the heart?', 'Charon never rises over Pluto’s famous heart: that plain is on the opposite side. So you stand on the side that always has Charon in the sky.'],
       ['Imagined', 'The shapes of this ground. New Horizons saw this side only from far away. The hollows, ridges and peaks are modelled on its close pictures of the other side.'],
-      ['Unknown', 'Charon’s far south was in winter darkness and has never been photographed. It is plain grey here, and mostly in shadow.'],
+      ['Unknown', 'Charon’s far south was in winter darkness and has never been photographed. It is plain gray here, and mostly in shadow.'],
       ['Brightened', 'The haze and the stars.'],
       ['Invented', 'The sound. Pluto’s air is far too thin to carry any.'],
     ],
   },
   {
     id: 'triton', wait: true, name: 'Geysers on Triton', world: 'Triton', card: 'A plume of dust and gas, with Neptune overhead.', rate: 5, place: true, hum: 'triton', group: 'worlds', views: [{ id: 'stay', label: 'Stand there' }, { id: 'neptune', label: 'Neptune' }],
-    load: () => import('./triton.js'), credit: 'After Voyager 2 pictures, NASA/JPL/USGS. Neptune’s true colour after Irwin and others, 2024. Stars: Hipparcos, ESA.',
+    load: () => import('./triton.js'), credit: 'After Voyager 2 pictures, NASA/JPL/USGS. Neptune’s true color after Irwin and others, 2024. Stars: Hipparcos, ESA.',
     about: [
       ['Real', 'The place, 50° south, 2° east, where Voyager 2 saw the plume Mahilani. Its height of about 5 miles, its sharp bend and its long drifting cloud follow the pictures. Neptune’s size, place and phase, the Sun and the stars are worked out for a real moment.'],
       ['Unknown', 'Whether this geyser is still active. Nobody has been back since 1989.'],
@@ -132,7 +132,7 @@ const ALL = [
   },
   {
     id: 'miranda', wait: true, name: 'The great cliff of Miranda', world: 'Miranda', card: 'Under a cliff miles high, with Uranus above.', rate: 5, place: true, hum: 'miranda', group: 'worlds', views: [{ id: 'stay', label: 'Look up' }, { id: 'cliff', label: 'The cliff' }],
-    load: () => import('./miranda.js'), credit: 'After Voyager 2 pictures, NASA/JPL/USGS. Uranus’s true colour after Irwin and others, 2024. Stars: Hipparcos, ESA.',
+    load: () => import('./miranda.js'), credit: 'After Voyager 2 pictures, NASA/JPL/USGS. Uranus’s true color after Irwin and others, 2024. Stars: Hipparcos, ESA.',
     about: [
       ['Real', 'Verona Rupes, at 18° south, 347° east. Uranus’s size, place and phase, the Sun and the stars are worked out for January 24, 1986, the day Voyager 2 flew past. It is still the only visit.'],
       ['Uncertain', 'How high the cliff is. Published estimates run from about 3 to 12 miles. Here it stands about 6 miles above you.'],
@@ -149,7 +149,7 @@ const ALL = [
       ['Real', 'The shape of the land: the rim, the canyon and the far wall are built from spacecraft height maps of this spot, 13.5° south, 61.7° west. They show things about 200 yards across and larger.'],
       ['Imagined', 'The rock at your feet, the last steep step at the edge, and the small gullies, made to look like places rovers have driven.'],
       ['A clear day', 'Dust often hides the far wall. This is Mars on one of its clearest afternoons.'],
-      ['Colour', 'About what your eyes would see: tan sky, rusty dust and dark grey-brown lava.'],
+      ['Colour', 'About what your eyes would see: tan sky, rusty dust and dark gray-brown lava.'],
       ['Invented', 'The music. The wind is made to be about as faint as it would be in such thin air.'],
     ],
   },
@@ -193,7 +193,7 @@ const ALL = [
     about: [
       ['Real', 'The buttes and hills, from height measurements about 30 feet apart, seen from a spot by Monument Valley, 37.0° north, 110.1° west. The Milky Way is made from 1.7 billion measured stars. Everything in the sky is where it will be at the time shown.'],
       ['When', 'The next night when the middle of the galaxy rises here in full darkness, with no Moon. In late fall it is up only by day, so the date can be months away.'],
-      ['Brightened', 'Everything, much like a long photograph. By eye, the Milky Way is a soft grey glow with dark lanes in it, and its colours are too faint to see.'],
+      ['Brightened', 'Everything, much like a long photograph. By eye, the Milky Way is a soft gray glow with dark lanes in it, and its colors are too faint to see.'],
       ['Imagined', 'The sand, the shrubs and the fine grooves in the cliffs.'],
       ['Invented', 'The sound of the desert night, and the music.'],
     ],

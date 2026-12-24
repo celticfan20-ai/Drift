@@ -1,4 +1,4 @@
-// Jupiter's "cloud-top" look: fake 3D from the colour map's luminance, soft self-shadowing from the real Sun,
+// Jupiter's "cloud-top" look: fake 3D from the color map's luminance, soft self-shadowing from the real Sun,
 // and a few thin transparent shells that slide over each other at slightly different speeds.
 // Approximate on purpose: heights are not measured; they are only derived from brightness.
 import * as THREE from 'three'

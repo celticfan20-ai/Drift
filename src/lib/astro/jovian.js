@@ -56,7 +56,7 @@ export const grsShift0 = (ms) => { let d = grsLonE(ms) - GRS.texLonE; d = mod(d 
 
 // ---- Galilean moons --------------------------------------------------------------------------------------
 export const MOONS = [
-  { id: 'io', name: 'Io', radiusKm: 1821.6, color: [1.0, 0.78, 0.32], orbitDays: 1.769, text: 'The most volcanic world known. Sulphur lava lakes and plumes colour it yellow and orange, and its tides are raised by Jupiter and its sisters.', num: '421,700 km from Jupiter, orbit 1.77 days' },
+  { id: 'io', name: 'Io', radiusKm: 1821.6, color: [1.0, 0.78, 0.32], orbitDays: 1.769, text: 'The most volcanic world known. Sulphur lava lakes and plumes color it yellow and orange, and its tides are raised by Jupiter and its sisters.', num: '421,700 km from Jupiter, orbit 1.77 days' },
   { id: 'europa', name: 'Europa', radiusKm: 1560.8, color: [0.93, 0.9, 0.84], orbitDays: 3.551, text: 'A smooth ice shell, cracked with brown lines, over a deep salty ocean that may hold more water than all of Earth\'s.', num: '671,000 km from Jupiter, orbit 3.55 days' },
   { id: 'ganymede', name: 'Ganymede', radiusKm: 2634.1, color: [0.66, 0.6, 0.54], orbitDays: 7.155, text: 'The largest moon in the Solar System, bigger than Mercury, and the only one with a magnetic field of its own.', num: '1,070,000 km from Jupiter, orbit 7.15 days' },
   { id: 'callisto', name: 'Callisto', radiusKm: 2410.3, color: [0.32, 0.29, 0.27], orbitDays: 16.69, text: 'An ancient, dark, cratered ball of ice and rock. Nothing has resurfaced it in billions of years.', num: '1,883,000 km from Jupiter, orbit 16.7 days' },
