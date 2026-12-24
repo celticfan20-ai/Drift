@@ -15,8 +15,11 @@ const HEAD = `precision highp float; in vec2 vUv; out vec4 o; uniform vec3 uR,uU
 const LAND = `uniform vec4 uLava; // top and bottom of the strip in radians, ready, width
 float kea(float a){ float x=(a+.62)/1.9; if(x<=0.||x>=1.) return 0.; // the long outline of Mauna Kea, a real shield volcano
   const float H[16]=float[16](0.,.10,.24,.40,.45,.56,.71,.85,.93,1.,.90,.80,.62,.40,.17,0.); float k=x*15.; int i=int(k); float f=k-float(i); return mix(H[i],H[min(i+1,15)],f*f*(3.-2.*f))*.088; }
+// the height of old gullies and flows on that mountain's side, as seen from here
+float side(vec2 p){ return textureLod(uNoise,p*vec2(.55,1.7),0.).g+.5*textureLod(uNoise,p*vec2(1.7,4.3)+.37,0.).g+.25*textureLod(uNoise,p*vec2(5.1,11.)+.71,0.).g; }
 vec4 land(vec3 rd,float lod){ float a=atan(rd.x,rd.y), el=asin(clamp(rd.z,-1.,1.)); vec3 S=vec3(dot(uSun,uX),dot(uSun,uY),dot(uSun,uZ)); float sa=a-atan(S.x,S.y); sa=atan(sin(sa),cos(sa)); float glow=exp(-acos(clamp(dot(rd,S),-1.,1.))*2.4); vec3 haze=vec3(.0035,.0060,.0125)+vec3(.050,.038,.029)*glow;
-  float px=uPx*1.1, r=kea(a), far=clamp((r-el)/px+.5,0.,1.)*step(.0005,r); vec3 mt=haze*(.26+.20*smoothstep(.05,-.01,el))*(.72+.56*textureLod(uNoise,vec2(a*1.9+el*3.,el*21.+a*.7),0.).g)+vec3(.0008,.0014,.0028); vec2 uv=vec2(a*7./(2.*PI)+.36,(uLava.x-el)/(uLava.x-uLava.y)); if(el>uLava.x) return vec4(mt*far,far)*uLava.z;
+  float px=uPx*1.1, r=kea(a); if(r>.0005) r+=min(r*.10,.0045)*(textureLod(uNoise,vec2(a*1.3,.31),0.).g-.5+.4*(textureLod(uNoise,vec2(a*5.7,.77),0.).g-.5)); float far=clamp((r-el)/px+.5,0.,1.)*step(.0005,r); float up=clamp(el/max(r,.004),0.,1.); vec2 sp=vec2(a*1.2+.35*(1.-up)*sin(a*3.),el*2.6+a*.2); float h0=side(sp), dx=side(sp+vec2(.012,0.))-h0, dy=side(sp+vec2(0.,.012))-h0, sl=clamp(.5-2.6*dx*clamp(sa*3.,-1.,1.)+1.5*dy,0.,1.6);
+  vec3 mt=haze*(.17+.50*smoothstep(.030,-.002,el)+.34*sl)+vec3(1.,.74,.50)*.0075*sl*sl*exp(-sa*sa*1.6)+vec3(.0007,.0013,.0027); vec2 uv=vec2(a*7./(2.*PI)+.36,(uLava.x-el)/(uLava.x-uLava.y)); if(el>uLava.x) return vec4(mt*far,far)*uLava.z;
   vec4 g=textureLod(uGround,vec2(uv.x,min(uv.y,.995)),lod); vec2 n=(g.gb-.5)*2.; float near=clamp(-el/.45,0.,1.), t=1.75/max(-el,.004); // metres away
   float b=g.r*2.4, lit=max(0.,S.z*1.2+(-n.y*cos(sa)*1.25+n.x*sin(sa)*1.25)+.03); lit=smoothstep(.02,1.5,lit)*1.5+.10; float face=.30+.70*exp(-sa*sa*1.3), wide=.82+.18*sin(a*2.3+1.)*sin(a*1.1);
   vec3 al=vec3(.0225,.0228,.0250)*pow(b,1.45)*.92*wide; vec3 L=al*(vec3(1.,.80,.58)*lit*3.5*(.35+.65*face)*face+vec3(.36,.60,1.)*1.45*(.9+.25*n.y)+vec3(1.,.84,.68)*.16);

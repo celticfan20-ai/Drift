@@ -113,11 +113,11 @@ def blocks(x, y, size, px, seed=0, tip=.5, rise=.35, tall=1.6):
     """Jointed rock: blocks about `size` across, each standing out by its own amount and tilted its own way, with thin dark joints. Metres."""
     w = .55 * (fbm(x / size / 2, y / size / 2, 4, seed + 70, .5) - .5); w2 = .55 * (fbm(x / size / 2 + 50, y / size / 2, 4, seed + 71, .5) - .5); e, n, dx, dy = cells(x / size + w, y / size / tall + w2, seed, .95); k = np.clip(e / max(.035, 3 * px / size), 0, 1); k = k * k * (3 - 2 * k)
     return size * ((((n * 7 % 1 - .5) * dx + (n * 13 % 1 - .5) * dy) * 2 * tip + rise * n) * k + (.4 * rise - .10) * (1 - k)), n, 1 - k # neighbours meet at the bottom of the joint, so no edge can tear into teeth
-def rock(seed, mat=None, detail=5, flat=.7, rough=.22, facets=9):
+def rock(seed, mat=None, detail=5, flat=.7, rough=.22, facets=9, cut=(.55, .95)):
     """One boulder about 1 m across: a ball cut by planes and worn down."""
     import bmesh
     rng = np.random.default_rng(seed); bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=detail, radius=1); v = np.array([p.co[:] for p in bm.verts]); f = np.array([[p.index for p in g.verts] for g in bm.faces]); bm.free()
-    d = np.full(len(v), 9.); n = rng.normal(size=(facets + 6, 3)); n /= np.linalg.norm(n, axis=1)[:, None]; dist = rng.uniform(.55, .95, len(n)); q = dist / np.maximum(v @ n.T, 1e-3); k = 18.; d = -np.log(np.exp(-k * np.minimum(q, 3)).sum(1)) / k; p = v * d[:, None]
+    d = np.full(len(v), 9.); n = rng.normal(size=(facets + 6, 3)); n /= np.linalg.norm(n, axis=1)[:, None]; dist = rng.uniform(*cut, len(n)); q = dist / np.maximum(v @ n.T, 1e-3); k = 18.; d = -np.log(np.exp(-k * np.minimum(q, 3)).sum(1)) / k; p = v * d[:, None]
     nn = lambda s, sd: (fbm(p[:, 0] * s + 9 + sd, p[:, 1] * s + p[:, 2] * s * .7, 5, sd) + fbm(p[:, 2] * s - 5, p[:, 0] * s * .6 + p[:, 1] * s + sd, 5, sd + 3)) - 1
     p = p * (1 + rough * nn(1.6, seed % 97) + rough * .35 * nn(6., seed % 89 + 5))[:, None]; p[:, 2] *= flat; p /= np.abs(p[:, :2]).max(); me = mesh(f'rock{seed}', p * .5, tris=f, mat=mat); return me
 def scatter(protos, xyz, size, rng, tilt=.25, sink=.25):
