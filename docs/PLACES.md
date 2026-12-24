@@ -13,3 +13,17 @@ Originals are not in the repo. Put each in `SRC/<name>/<name>.<ext>`, then `pyth
 
 ## The lava under "Stand there" (Pleiades)
 `public/watch/pleiades/ground.webp` (job `lava`): the photograph of lava at Craters of the Moon, Idaho, 2024, by Lindsey Doermann, NASA Earth Observatory (Image of the Day 154207, `cratersmoon_lava_pho_lrg.jpg`). Plants replaced by neighbouring rock, daylight evened out, slopes worked out from the brightness, relit in the shader. Repeats seven times round. The far mountain is the outline of Mauna Kea from the same site's image 92630.
+
+## Places with baked ground
+The ground is a real or imagined shape, lit and drawn once in Blender (`scripts/pano/<place>.py`, then `bake.py`, then `finish.py`). The app lays it round you and moves it a little as you look.
+
+| place | what is real | from | credit |
+|---|---|---|---|
+| lapland | heights of the hills round Lake Langas | Terrain Tiles on AWS | Mapzen; NASA, USGS, the European Environment Agency and others |
+| desert | heights of Monument Valley (`fetch-monument.py`) | Terrain Tiles on AWS | USGS 3DEP |
+| desert | the Milky Way (`scripts/build-deep-sky.py`) | svs.gsfc.nasa.gov/4851, Deep Star Maps 2020, 16k | NASA/Goddard SVS; Gaia: ESA/Gaia/DPAC |
+| mars-rim | heights of Valles Marineris | planetarymaps.usgs.gov, HRSC and MOLA blend, 200 m | USGS; ESA/DLR/FU Berlin; NASA/GSFC |
+| apollo | the lander, Aldrin and the ground before you | images-assets.nasa.gov, AS11-40-5927 | Neil Armstrong, NASA |
+| saturn-shadow | the whole picture (`scripts/build-saturn-shadow.py`) | PIA17172, The Day the Earth Smiled | NASA/JPL-Caltech/SSI |
+| andromeda | the galaxy (`scripts/build-andromeda.py`) | Hubble M31 mosaic 2025; Kitt Peak; Adam Evans (three pictures, star matched to star) | NASA, ESA, B. Williams (University of Washington); T. Rector and B. Wolpa (NOAO/AURA/NSF); Adam Evans, CC BY 2.0 |
+| the Moon in the sky | its map, `public/watch/moon/disc.webp` | svs.gsfc.nasa.gov/4720 | NASA/GSFC/Arizona State University |

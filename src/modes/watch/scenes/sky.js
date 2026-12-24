@@ -13,10 +13,13 @@ export default class SkyScene extends Base {
   constructor(host, o) { super(host, o); this.which = 'sky'; this.want = o.params?.get('find') || null }
   view() { super.view('sky'); this._face() }
   /** Turn to what you came for; it may be below the horizon. */
-  _face() {
-    const t = this.want && this._named().find((x) => slug(x.name) === slug(this.want)); if (!t) return
-    const a = altAzOf(t.dir, this.h), L = this.stage.look, up = Math.max(a.alt, 4); this.fwd = norm(add(mul(this.h.north, Math.cos(a.az * D)), mul(this.h.west, -Math.sin(a.az * D)))); L.reset({ pitch: Math.min(74, Math.max(up + 6, L.baseFov * 0.3)), fov: 62 }); this.card = this._cardOf(t)
+  _face() { const t = this._aim(); if (t) { const L = this.stage.look; L.reset({ pitch: L.basePitch, fov: 62 }); this.card = this._cardOf(t) } }
+  _aim() {
+    const t = this.want && this._named().find((x) => slug(x.name) === slug(this.want)); if (!t) return null
+    const a = altAzOf(t.dir, this.h), L = this.stage.look, up = Math.max(a.alt, 4); this.fwd = norm(add(mul(this.h.north, Math.cos(a.az * D)), mul(this.h.west, -Math.sin(a.az * D)))); L.basePitch = Math.min(74, Math.max(up + 6, 18.6)); L.baseFov = 62; return t
   }
+  /** As the hour turns the sky, stay with what was asked for. */
+  _sky(keepLook) { super._sky(keepLook); if (keepLook) this._aim() }
   _cardOf(t) { const a = altAzOf(t.dir, this.h), where = a.alt > 0 ? `${Math.round(a.alt)}° up in the ${compass(a.az)}. ` : 'Below the horizon at this moment. '; return { name: t.name, fact: where + (t.fact || PLANET[t.name] || 'In its real place and phase.'), go: t.go } }
   _named() {
     if (!this.h) return []
@@ -42,7 +45,7 @@ export default class SkyScene extends Base {
     spots.sort((a, b) => a.rank - b.rank)
     for (const o of spots) { if (used.length >= POOL) break; const y = o.p[1] + (o.s.kind === 'figure' ? -46 : this.card?.name === o.s.name ? 20 : 9); if (used.some((q) => Math.abs(q.x - o.p[0]) < 74 && Math.abs(q.y - y) < 17) || o.p[0] < 24 || o.p[0] > w - 24 || (this.card && y < 175)) continue; used.push({ x: o.p[0], y, s: o.s }) }
     this.pool.forEach((e, i) => { const q = used[i]; if (!q) { e.style.opacity = '0'; return } if (e.textContent !== q.s.name) { e.textContent = q.s.name; e.className = `w-name sky-${q.s.kind}` } e.style.opacity = ''; e.style.transform = `translate(${q.x.toFixed(1)}px, ${q.y.toFixed(1)}px) translateX(-50%)` })
-    const c = this.card && this._named().find((x) => x.name === this.card.name), p = c && this._on(c.dir); this.pick.style.opacity = p ? '' : '0'; if (p) this.pick.style.transform = `translate(${p[0].toFixed(1)}px, ${p[1].toFixed(1)}px)`
+    const c = this.card && this._named().find((x) => x.name === this.card.name), p = c && this._on(c.dir); this.pick.style.opacity = p && !(c.name === 'The Moon' && zoom > 7) ? '' : '0'; if (p) this.pick.style.transform = `translate(${p[0].toFixed(1)}px, ${p[1].toFixed(1)}px)`
     // the way to it, when it is off the screen
     let show = false
     if (c && !p) { const q = this.cam, x = dot(c.dir, q.r), y = dot(c.dir, q.u), a = Math.atan2(y, x), rx = w / 2 - 44, ry = h * 0.24; if (Math.hypot(x, y) > 0.05) { show = true; this.arrow.style.transform = `translate(${(w / 2 + Math.cos(a) * rx).toFixed(1)}px, ${(h * 0.42 - Math.sin(a) * ry).toFixed(1)}px) rotate(${(-a).toFixed(3)}rad)` } }

@@ -43,7 +43,7 @@ export default panoPlace({
   stars: { air: 1, twinkle: 0.16, cut: 6.4, gain: 0.62 },
   when() { const k = laplandNight(appNow()), clock = k.date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', timeZone: 'Europe/Stockholm' }), day = k.date.toLocaleDateString([], { month: 'long', day: 'numeric', timeZone: 'Europe/Stockholm' }); return { ...k, clock, day } },
   frame: (date) => { const h = horizonAt(date, SALTO); return { north: h.north, up: h.up, east: mul(h.west, -1) } },
-  disc: { tex: '/watch/moon/low.webp', k: 5.5, dark: 0.006, at(s) {
+  disc: { tex: '/watch/moon/disc.webp', k: 3.2, dark: 0.006, at(s) {
     const o = new Astronomy.Observer(SALTO.lat, SALTO.lon, 0), J = (b) => { const q = Astronomy.Equator(b, s.when.date, o, false, true); return dirOf(q.ra * 15, q.dec) }, m = J('Moon'), dir = s.local(m); s.moonAt = dir; s.moonLit = Astronomy.Illumination('Moon', s.when.date).phase_fraction
     if (dir[2] < -0.01) return null; const F = sceneFrame('moon', s.when.date), col = [s.E, s.N, s.Z].map((v) => { const b = F(v); return [b[0], -b[2], b[1]] })
     return { dir, radius: 0.259 * D, sun: s.local(J('Sun')), map: [0, 1, 2].map((r) => col.map((c) => c[r])) }

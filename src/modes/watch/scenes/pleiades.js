@@ -13,6 +13,7 @@ import { HOST } from '../../../lib/astro/pleiades.data.js'
 import { getObserverLocation, lastLocation } from '../../../lib/astro/location.js'
 import { compass } from '../../../lib/astro/sky.js'
 import { now as appNow } from '../../../lib/astro/clock.js'
+import { sceneFrame } from '../../globe/geo.js'
 import { norm, dot, cross, add, sub, mul, len, clamp } from '../engine/look.js'
 import { FACTS } from './pleiadesFacts.js'
 import { startTilt, skyAxes, getTilt } from '../../../lib/tilt.js'
@@ -43,7 +44,7 @@ export default class PleiadesScene {
     const [neb, bin, far] = await Promise.all([loadTexture(r, '/watch/pleiades/m45.webp', { ...o, wrapX: false, aniso: 2 }), file('/watch/pleiades/stars.bin'), file('/watch/pleiades/faint.bin')])
     if (s.dead) return
     s.own(neb); const none = s.own(new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1)), noise = s.own(noiseTexture(512)), v = () => ({ value: new THREE.Vector3() })
-    const u = this.u = { ...Object.fromEntries(['uP', 'uR', 'uU', 'uF', 'uX', 'uY', 'uZ', 'uSun', 'uBand', 'uMoon', 'uMoonSun'].map((k) => [k, v()])), uE: { value: new THREE.Vector3(...E) }, uN: { value: new THREE.Vector3(...N) }, uA: { value: new THREE.Vector3(...A) }, uTan: { value: new THREE.Vector2() }, uTime: { value: 0 }, uPx: { value: 0.001 }, uNebK: { value: 1 }, uRelief: { value: 1 }, uMilkyK: { value: 1 }, uGrey: { value: 0 }, uLand: { value: 0 }, uDusk: { value: 0 }, uMoonK: { value: 0 }, uMode: { value: 0 }, uNeb: { value: neb }, uNoise: { value: noise }, uMilky: { value: none }, uMid: { value: null }, uLow: { value: null }, uGround: { value: none }, uLava: { value: new THREE.Vector4() } }
+    const u = this.u = { ...Object.fromEntries(['uP', 'uR', 'uU', 'uF', 'uX', 'uY', 'uZ', 'uSun', 'uBand', 'uMoon', 'uMoonSun'].map((k) => [k, v()])), uE: { value: new THREE.Vector3(...E) }, uN: { value: new THREE.Vector3(...N) }, uA: { value: new THREE.Vector3(...A) }, uTan: { value: new THREE.Vector2() }, uTime: { value: 0 }, uPx: { value: 0.001 }, uNebK: { value: 1 }, uRelief: { value: 1 }, uMilkyK: { value: 1 }, uGrey: { value: 0 }, uLand: { value: 0 }, uDusk: { value: 0 }, uMoonK: { value: 0 }, uMode: { value: 0 }, uNeb: { value: neb }, uNoise: { value: noise }, uMilky: { value: none }, uMoonMap: { value: none }, uMoonM: { value: new THREE.Matrix3() }, uMid: { value: null }, uLow: { value: null }, uGround: { value: none }, uLava: { value: new THREE.Vector4() } }
     none.needsUpdate = true; this.milkyIn = 0; band.then((t) => { if (!t) return; if (s.dead) { t.dispose(); return } u.uMilky.value = s.own(t); this.milkyIn = 0.001 })
     this._layers(neb); this.mat = s.own(quadMaterial(SKY, u))
     // stars from the file, then five planets, that world's faint companion, and its own sun
@@ -117,7 +118,7 @@ export default class PleiadesScene {
     this.fwd = norm(add(mul(h.north, Math.cos(az * D)), mul(h.west, -Math.sin(az * D))))
     const fov = clamp(alt + 14, 62, 84); if (!keepLook) L.reset({ pitch: clamp(alt - fov * 0.33, fov * 0.30, 60), fov }); else { L.basePitch = clamp(alt - fov * 0.33, fov * 0.30, 60); L.baseFov = fov }
   }
-  _locate() { if (this.asked) return; this.asked = true; getObserverLocation().then((l) => { if (this.stage.dead || (l.lat === this.here.lat && l.lon === this.here.lon)) return; if (l.isDefault && !this.here.isDefault) return; this.here = l; this.decl = null; if (this.which === 'sky' && !this.fly) { this._sky(this.stage.look.held || this.pointing); this._bodies(); this.stage.fresh = true; this.changed?.() } }) }
+  _locate() { if (this.asked) return; this.asked = true; getObserverLocation().then((l) => { if (this.stage.dead || (l.lat === this.here.lat && l.lon === this.here.lon)) return; if (l.isDefault && !this.here.isDefault) return; this.here = l; this.decl = null; if (this.which === 'sky' && !this.fly) { const stay = this.stage.look.held || this.pointing; this._sky(stay); this._bodies(); if (!stay) this._face?.(); this.stage.fresh = true; this.changed?.() } }) }
   /** The Moon and planets for your sky, and the points only one view needs. */
   _bodies() {
     if (!this.geo) return
@@ -128,7 +129,13 @@ export default class PleiadesScene {
       p.setXYZ(n + i, ...mul(d, 1e4)); a.setXY(n + i, m - 15, ci); if (dot(d, this.h.up) > 0) this.planets.push({ name, dir: d, m })
     })
     a.setXY(n + 6, this.which === 'stand' ? 99 : magAt(HOST.mag, 100 / HOST.pc), HOST.bv); p.needsUpdate = a.needsUpdate = true
-    if (sky) { const o = new Astronomy.Observer(this.here.lat, this.here.lon, 0), J = (b) => { const q = Astronomy.Equator(b, this.k.date, o, false, true); return dirOf(q.ra * 15, q.dec) }; this.moon = J(Astronomy.Body.Moon); this.moonSun = J(Astronomy.Body.Sun); this.moonLit = Astronomy.Illumination(Astronomy.Body.Moon, this.k.date).phase_fraction * smooth(-0.03, 0.12, dot(this.moon, this.h.up)); this.dusk = smooth(-17, -11, sunAltAt(this.k.date, this.here)) }
+    if (sky) { const o = new Astronomy.Observer(this.here.lat, this.here.lon, 0), J = (b) => { const q = Astronomy.Equator(b, this.k.date, o, false, true); return dirOf(q.ra * 15, q.dec) }; this.moon = J(Astronomy.Body.Moon); this.moonSun = J(Astronomy.Body.Sun); this.moonLit = Astronomy.Illumination(Astronomy.Body.Moon, this.k.date).phase_fraction * smooth(-0.03, 0.12, dot(this.moon, this.h.up)); this.dusk = smooth(-17, -11, sunAltAt(this.k.date, this.here)); this._moonMap() }
+  }
+  /** The Moon's real map, turned as it is seen now. */
+  _moonMap() {
+    const s = this.stage, F = sceneFrame('moon', this.k.date), c = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map((v) => { const b = F(v); return [b[0], -b[2], b[1]] }); this.u.uMoonM.value.set(...[0, 1, 2].flatMap((r) => c.map((x) => x[r])))
+    if (this.moonAsked || this.moonLit <= 0) return
+    this.moonAsked = true; loadTexture(s.renderer, '/watch/moon/disc.webp', { wrapX: true }).then((t) => { if (s.dead) { t.dispose(); return } this.u.uMoonMap.value = s.own(t); s.fresh = true }).catch(() => { this.moonAsked = false })
   }
   recenter() { this.stage.look.recenter() }
   /** The flight from your sky. Only ever started by its button; pressed again it goes back down. */

@@ -25,8 +25,9 @@ vec4 land(vec3 rd,float lod){ float a=atan(rd.x,rd.y), el=asin(clamp(rd.z,-1.,1.
 `
 
 // ---- everything behind the stars. Only drawn again when the view changes
-export const SKY = `${HEAD}${LAND}uniform vec3 uP,uE,uN,uA,uBand,uMoon,uMoonSun; uniform float uRelief,uNebK,uMilkyK,uGrey,uLand,uDusk,uMoonK; uniform int uMode; uniform sampler2D uNeb,uMid,uLow,uMilky; uniform vec2 uSize;
+export const SKY = `${HEAD}${LAND}uniform vec3 uP,uE,uN,uA,uBand,uMoon,uMoonSun; uniform float uRelief,uNebK,uMilkyK,uGrey,uLand,uDusk,uMoonK; uniform int uMode; uniform sampler2D uNeb,uMid,uLow,uMilky,uMoonMap; uniform mat3 uMoonM; uniform vec2 uSize;
 const float ZM=134.7, DEG=57.29578; const vec4 BOX=vec4(${BOX.join()});
+vec3 moonPic(vec3 n){ vec3 m=uMoonM*n; float lod=log2(max(uPx/.00455*float(textureSize(uMoonMap,0).y)/3.14,1.)); return textureLod(uMoonMap,vec2(fract(atan(m.y,m.x)/(2.*PI)+.5),.5-asin(clamp(m.z,-1.,1.))/PI),lod).rgb; }
 vec3 milky(vec3 d){ vec2 m=vec2(.5-atan(d.y,d.x)/(2.*PI), .5-asin(clamp(d.z,-1.,1.))/PI), ax=dFdx(m), ay=dFdy(m); ax.x-=round(ax.x); ay.x-=round(ay.x); return pow(textureGrad(uMilky,m,ax,ay).rgb,vec3(1.35)); }
 
 
@@ -50,7 +51,7 @@ float ridge(float a){ float x=a/(2.*PI); float h=textureLod(uNoise,vec2(x*2.,.37
 vec3 home(vec3 col,vec3 d,out float dist){
   float up=dot(d,uZ), el=asin(clamp(up,-1.,1.)), az=atan(dot(d,uX),dot(d,uY)); dist=0.; float X=1./(max(up,0.)+.05), T=mix(1.,exp(-.13*X),uLand);
   vec3 g=mix(vec3(.0011,.0016,.0030),vec3(.0052,.0062,.0078),exp(-max(el,0.)*4.6))*(1.+uMoonK*3.2)+vec3(.05,.10,.26)*uDusk*exp(-max(el,0.)*2.4); col=col*T+g*uLand;
-  float dm=acos(clamp(dot(d,uMoon),-1.,1.)); if(uMoonK>0.){ col+=uLand*uMoonK*vec3(.80,.88,1.)*(.05*exp(-dm*9.)+.09*exp(-dm*45.)); if(dm<.0052){ vec3 r=normalize(cross(uMoon,uZ)),u=cross(r,uMoon); vec2 e=vec2(dot(d,r),dot(d,u))/.00455; float z=1.-dot(e,e); if(z>0.){ vec3 n=r*e.x+u*e.y-uMoon*sqrt(z); col+=uLand*T*max(dot(n,uMoonSun),0.)*vec3(1.,.97,.9)*3.4*smoothstep(0.,.1,z)*(.72+.5*textureLod(uNoise,e*.13+.4,2.).a); } } }
+  float dm=acos(clamp(dot(d,uMoon),-1.,1.)); if(uMoonK>0.){ col+=uLand*uMoonK*vec3(.80,.88,1.)*(.05*exp(-dm*9.)+.09*exp(-dm*45.))*(.12+.88*smoothstep(.00005,.0006,uPx)); if(dm<.0052){ vec3 r=normalize(cross(uMoon,uZ)),u=cross(r,uMoon); vec2 e=vec2(dot(d,r),dot(d,u))/.00455; float z=1.-dot(e,e); if(z>0.){ vec3 n=r*e.x+u*e.y-uMoon*sqrt(z); col+=uLand*T*max(dot(n,uMoonSun),0.)*moonPic(n)*1.55*smoothstep(0.,.06,z); } } }
   float s=el>.085?0.:el<-.02?1.:smoothstep(uPx,-uPx,el-ridge(az)); vec3 earth=vec3(.0011,.0014,.0019)*(1.+2.*uMoonK)*(1.-.5*smoothstep(0.,-.35,el)); col=mix(col,earth,s*uLand); if(s*uLand>.5) dist=1000.; return col; }
 
 

@@ -14,7 +14,7 @@ export const JUPITER_STILL = {
 }
 const nebulaAbout = (photo, colour, depth) => [['Photograph', photo], ['Brightened', colour], ['Artistic', depth], ['Invented', 'The sound and the feeling of floating here. Space is silent. From this close a nebula would look far fainter than this, hardly there at all: the camera gathered light for hours.']]
 const DEPTH = 'The depth. The photograph is flat. As you look around, parts of it slide slightly against each other, guided by its bright and dark shapes, not by measured distances. It is also spread much wider around you than it looks from Earth.'
-export const PLACES = [
+const ALL = [
   {
     id: 'orion', name: 'Orion Nebula', world: 'Orion', card: 'Inside the glowing gas where new stars are lighting up.', rate: 5, place: true, hum: 'orion', group: 'deep',
     load: () => import('./orion.js'), credit: 'Photograph: NASA, ESA, M. Robberto (STScI/ESA) and the Hubble Space Telescope Orion Treasury Project Team.',
@@ -76,7 +76,7 @@ export const PLACES = [
     ],
   },
   {
-    id: 'io-plume', name: 'A volcano on Io', world: 'Io', card: 'A plume 40 miles high, with giant Jupiter behind it.', rate: 5, place: true, hum: 'io-plume', group: 'worlds',
+    id: 'io-plume', wait: true, name: 'A volcano on Io', world: 'Io', card: 'A plume 40 miles high, with giant Jupiter behind it.', rate: 5, place: true, hum: 'io-plume', group: 'worlds',
     load: () => import('./ioPlume.js'), credit: 'Colours of Io after the global mosaic by NASA/JPL/USGS (Galileo and Voyager). Jupiter: NASA/ESA Hubble. Stars: Hipparcos, ESA.',
     about: [
       ['Real', 'The place: 47.5° south, 65.3° west, about 150 miles from the volcano Masubi, whose plume was seen by Voyager 1, Galileo and New Horizons. Jupiter’s size, height above the ground and phase, the other moons, the planets and the stars are worked out for a real moment. The plume’s height and umbrella shape follow the spacecraft pictures, and it moves at its real speed.'],
@@ -87,7 +87,7 @@ export const PLACES = [
     ],
   },
   {
-    id: 'titan-shore', name: 'A shore on Titan', world: 'Titan', card: 'Slow methane rain on a calm, dark sea.', rate: 5, place: true, hum: 'titan-shore', group: 'worlds', air: true,
+    id: 'titan-shore', wait: true, name: 'A shore on Titan', world: 'Titan', card: 'Slow methane rain on a calm, dark sea.', rate: 5, place: true, hum: 'titan-shore', group: 'worlds', air: true,
     load: () => import('./titanShore.js'), credit: 'After pictures and measurements by Huygens (ESA/NASA/JPL/University of Arizona) and Cassini radar (NASA/JPL-Caltech/ASI/USGS).',
     about: [
       ['Real', 'Ligeia Mare is a real sea of methane and ethane near Titan’s north pole. The orange light, the rounded ice pebbles and the way the haze hides the Sun follow what the lander Huygens saw in 2005. The size and speed of the raindrops follow published calculations.'],
@@ -97,7 +97,7 @@ export const PLACES = [
     ],
   },
   {
-    id: 'moon-eclipse', name: 'Eclipse from the Moon', world: 'The Moon', card: 'Earth covers the Sun and becomes a thin red ring.', rate: 5, place: true, hum: 'moon-eclipse', group: 'worlds', views: [{ id: 'stay', label: 'Stand there' }, { id: 'ring', label: 'The ring' }],
+    id: 'moon-eclipse', wait: true, name: 'Eclipse from the Moon', world: 'The Moon', card: 'Earth covers the Sun and becomes a thin red ring.', rate: 5, place: true, hum: 'moon-eclipse', group: 'worlds', views: [{ id: 'stay', label: 'Stand there' }, { id: 'ring', label: 'The ring' }],
     load: () => import('./moonEclipse.js'), credit: 'City lights: NASA Black Marble. Moon ground after Apollo photographs, NASA. Stars: Hipparcos, ESA.',
     about: [
       ['Real', 'The next total eclipse, at its true date and middle. Earth’s size, place in the sky and turning, the hidden Sun behind it, the stars and the planets are all worked out for that moment, seen from 17° north, 64° east on the Moon.'],
@@ -108,7 +108,7 @@ export const PLACES = [
     ],
   },
   {
-    id: 'pluto', name: 'Pluto and Charon', world: 'Pluto', card: 'Ice plains under a moon that never moves.', rate: 5, place: true, hum: 'pluto', group: 'worlds', views: [{ id: 'stay', label: 'Stand there' }, { id: 'charon', label: 'Charon' }],
+    id: 'pluto', wait: true, name: 'Pluto and Charon', world: 'Pluto', card: 'Ice plains under a moon that never moves.', rate: 5, place: true, hum: 'pluto', group: 'worlds', views: [{ id: 'stay', label: 'Stand there' }, { id: 'charon', label: 'Charon' }],
     load: () => import('./pluto.js'), credit: 'Charon: New Horizons, NASA/Johns Hopkins APL/Southwest Research Institute/USGS. Ground after New Horizons pictures. Stars: Hipparcos, ESA.',
     about: [
       ['Real', 'Charon’s map, true size, height and phase, the Sun and the stars, all worked out for a real moment at 10° north, 288° east. The heights and colours of ice and mountains follow what New Horizons measured in 2015.'],
@@ -120,7 +120,7 @@ export const PLACES = [
     ],
   },
   {
-    id: 'triton', name: 'Geysers on Triton', world: 'Triton', card: 'A plume of dust and gas, with Neptune overhead.', rate: 5, place: true, hum: 'triton', group: 'worlds', views: [{ id: 'stay', label: 'Stand there' }, { id: 'neptune', label: 'Neptune' }],
+    id: 'triton', wait: true, name: 'Geysers on Triton', world: 'Triton', card: 'A plume of dust and gas, with Neptune overhead.', rate: 5, place: true, hum: 'triton', group: 'worlds', views: [{ id: 'stay', label: 'Stand there' }, { id: 'neptune', label: 'Neptune' }],
     load: () => import('./triton.js'), credit: 'After Voyager 2 pictures, NASA/JPL/USGS. Neptune’s true colour after Irwin and others, 2024. Stars: Hipparcos, ESA.',
     about: [
       ['Real', 'The place, 50° south, 2° east, where Voyager 2 saw the plume Mahilani. Its height of about 5 miles, its sharp bend and its long drifting cloud follow the pictures. Neptune’s size, place and phase, the Sun and the stars are worked out for a real moment.'],
@@ -131,7 +131,7 @@ export const PLACES = [
     ],
   },
   {
-    id: 'miranda', name: 'The great cliff of Miranda', world: 'Miranda', card: 'Under a cliff miles high, with Uranus above.', rate: 5, place: true, hum: 'miranda', group: 'worlds', views: [{ id: 'stay', label: 'Look up' }, { id: 'cliff', label: 'The cliff' }],
+    id: 'miranda', wait: true, name: 'The great cliff of Miranda', world: 'Miranda', card: 'Under a cliff miles high, with Uranus above.', rate: 5, place: true, hum: 'miranda', group: 'worlds', views: [{ id: 'stay', label: 'Look up' }, { id: 'cliff', label: 'The cliff' }],
     load: () => import('./miranda.js'), credit: 'After Voyager 2 pictures, NASA/JPL/USGS. Uranus’s true colour after Irwin and others, 2024. Stars: Hipparcos, ESA.',
     about: [
       ['Real', 'Verona Rupes, at 18° south, 347° east. Uranus’s size, place and phase, the Sun and the stars are worked out for January 24, 1986, the day Voyager 2 flew past. It is still the only visit.'],
@@ -143,7 +143,7 @@ export const PLACES = [
     ],
   },
   {
-    id: 'mars-rim', name: 'The rim of Valles Marineris', world: 'Mars', card: 'At the edge of the longest canyon we know.', rate: 5, place: true, air: true, hum: 'mars-rim', group: 'worlds', views: [{ id: 'stay', label: 'Stand there' }, { id: 'along', label: 'Along the rim' }],
+    id: 'mars-rim', wait: true, name: 'The rim of Valles Marineris', world: 'Mars', card: 'At the edge of the longest canyon we know.', rate: 5, place: true, air: true, hum: 'mars-rim', group: 'worlds', views: [{ id: 'stay', label: 'Stand there' }, { id: 'along', label: 'Along the rim' }],
     load: () => import('./marsRim.js'), credit: 'Heights: Mars Express HRSC and MOLA blend, ESA/DLR/FU Berlin, NASA/JPL/USGS.',
     about: [
       ['Real', 'The shape of the land: the rim, the canyon and the far wall are built from spacecraft height maps of this spot, 13.5° south, 61.7° west. They show things about 200 yards across and larger.'],
@@ -154,7 +154,7 @@ export const PLACES = [
     ],
   },
   {
-    id: 'comet', name: 'On the comet', world: 'Comet 67P', card: 'Jets of dust, under cliffs taller than any skyscraper.', rate: 5, place: true, hum: 'comet', group: 'worlds', views: [{ id: 'stay', label: 'Stand there' }, { id: 'jets', label: 'The jets' }],
+    id: 'comet', wait: true, name: 'On the comet', world: 'Comet 67P', card: 'Jets of dust, under cliffs taller than any skyscraper.', rate: 5, place: true, hum: 'comet', group: 'worlds', views: [{ id: 'stay', label: 'Stand there' }, { id: 'jets', label: 'The jets' }],
     load: () => import('./comet.js'), credit: 'After Rosetta pictures, ESA/Rosetta/NavCam and OSIRIS, and NASA/JPL. Stars: Hipparcos, ESA.',
     about: [
       ['Real', 'The kind of place: Hapi, the smooth valley between the comet’s two lobes, with its dust ripples and boulders, and the cliffs of Hathor rising about 3,000 feet beside it. All follow pictures from Rosetta, which flew with the comet from 2014 to 2016.'],
@@ -177,7 +177,7 @@ export const PLACES = [
     ],
   },
   {
-    id: 'apollo', name: 'Tranquility Base', world: 'The Moon', card: 'Apollo 11, with Earth high overhead.', rate: 5, place: true, hum: 'apollo', group: 'worlds', views: [{ id: 'stay', label: 'The lander' }, { id: 'earth', label: 'Look up' }],
+    id: 'apollo', wait: true, name: 'Tranquility Base', world: 'The Moon', card: 'Apollo 11, with Earth high overhead.', rate: 5, place: true, hum: 'apollo', group: 'worlds', views: [{ id: 'stay', label: 'The lander' }, { id: 'earth', label: 'Look up' }],
     load: () => import('./apollo.js'), credit: 'Photo AS11-40-5927: Neil Armstrong, NASA. Earth: NASA Blue Marble. Ground around it: made for Drift.',
     about: [
       ['Real', 'The lander, Buzz Aldrin and the ground between you and them: this is one photograph, taken by Neil Armstrong with a film camera on the evening of July 20, 1969 in the United States. We only leveled it and took out the camera’s small cross marks.'],
@@ -188,7 +188,7 @@ export const PLACES = [
     ],
   },
   {
-    id: 'desert', name: 'The Milky Way over the desert', world: 'Monument Valley', card: 'The middle of our galaxy, rising over red rock.', rate: 5, place: true, air: true, hum: 'desert', group: 'home',
+    id: 'desert', wait: true, name: 'The Milky Way over the desert', world: 'Monument Valley', card: 'The middle of our galaxy, rising over red rock.', rate: 5, place: true, air: true, hum: 'desert', group: 'home',
     load: () => import('./desert.js'), credit: 'Milky Way: NASA/Goddard Space Flight Center Scientific Visualization Studio, with Gaia data from ESA/Gaia/DPAC. Heights: USGS 3DEP, by way of Terrain Tiles on AWS. Stars: Hipparcos, ESA.',
     about: [
       ['Real', 'The buttes and hills, from height measurements about 30 feet apart, seen from a spot by Monument Valley, 37.0° north, 110.1° west. The Milky Way is made from 1.7 billion measured stars. Everything in the sky is where it will be at the time shown.'],
@@ -199,3 +199,6 @@ export const PLACES = [
     ],
   },
 ]
+
+/** A place marked `wait` is not finished: it is left out of the app, and shown only in a build made with VITE_ALL=1. */
+export const PLACES = ALL.filter((p) => !p.wait || import.meta.env?.VITE_ALL)
