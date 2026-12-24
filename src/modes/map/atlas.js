@@ -47,3 +47,5 @@ export const SHELVES = [
   { name: 'Other worlds', line: 'Planets, moons and rings.', scenes: WATCH.filter((s) => !deep.includes(s.id) && !earth.includes(s.id)) },
 ]
 export const everyPlace = () => { const m = new Map(); for (const p of [...EARTH, ...DEEP, ...WORLDS.flatMap(placesOf)]) m.set(p.path, p); return [...m.values()] }
+/** Something tapped in Your sky: the place in Drift you can go to from it, if there is one. */
+export function visitFor({ name, go }) { if (go) return everyPlace().find((p) => p.path === go)?.path || null; const w = WORLDS.find((x) => x.name === name.replace(/^The /, '')); return w && w.id !== 'comet' ? mainPath(w) : null }

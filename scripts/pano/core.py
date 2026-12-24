@@ -112,7 +112,7 @@ def wall(place, relief, colour, mat, v, s, shape, name='wall', drop=None):
 def blocks(x, y, size, px, seed=0, tip=.5, rise=.35, tall=1.6):
     """Jointed rock: blocks about `size` across, each standing out by its own amount and tilted its own way, with thin dark joints. Metres."""
     w = .55 * (fbm(x / size / 2, y / size / 2, 4, seed + 70, .5) - .5); w2 = .55 * (fbm(x / size / 2 + 50, y / size / 2, 4, seed + 71, .5) - .5); e, n, dx, dy = cells(x / size + w, y / size / tall + w2, seed, .95); k = np.clip(e / max(.035, 3 * px / size), 0, 1); k = k * k * (3 - 2 * k)
-    return size * (((n * 7 % 1 - .5) * dx + (n * 13 % 1 - .5) * dy) * 2 * tip + rise * n - .10 * (1 - k)), n, 1 - k
+    return size * ((((n * 7 % 1 - .5) * dx + (n * 13 % 1 - .5) * dy) * 2 * tip + rise * n) * k + (.4 * rise - .10) * (1 - k)), n, 1 - k # neighbours meet at the bottom of the joint, so no edge can tear into teeth
 def rock(seed, mat=None, detail=5, flat=.7, rough=.22, facets=9):
     """One boulder about 1 m across: a ball cut by planes and worn down."""
     import bmesh

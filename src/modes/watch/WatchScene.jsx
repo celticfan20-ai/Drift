@@ -14,6 +14,8 @@ import { tiltSupported } from '../../lib/tilt.js'
 import { useMusicState, musicSupported, stopMusicQuiet, restoreMusic, toggleMusic, setMusicView, musicLabel } from '../../lib/audio/musicStore.js'
 import { now } from '../../lib/astro/clock.js'
 import { L, useUnits } from '../../lib/units.js'
+import { navigate } from '../../lib/router.js'
+import { visitFor } from '../map/atlas.js'
 import { WatchClock } from './clock.js'
 import './watch.css'
 
@@ -79,6 +81,7 @@ export default function WatchScene({ scene: W }) {
   const canPoint = W.point && tiltSupported() && !out?.flying && (!W.views || view === W.point)
   const real = speed === 'real', trip = () => covered(() => api.current?.trip?.())
   const time = out?.date ? out.date.toLocaleTimeString([], { ...(Math.abs(out.date - now()) > 72e6 && { weekday: 'long' }), hour: 'numeric', minute: '2-digit' }) : ''
+  const goTo = W.id === 'sky' && out?.card ? visitFor(out.card) : null
   return (
     <div className={`w-root ${hidden ? 'calm' : ''}`}>
       <div className="w-host" ref={host} aria-label={W.name} role="img" />
@@ -89,6 +92,7 @@ export default function WatchScene({ scene: W }) {
         <div className="w-note" role="status">
           {out.skipTo && <b>Skipping ahead to {out.skipTo.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</b>}
           {out.card && <b>{out.card.name}</b>}{out.card && <span>{L(out.card.fact)}</span>}{out.card && fromHome && lightLeft(out.card.name) && <span className="w-then">{lightLeft(out.card.name).text}</span>}
+          {goTo && <button className="w-go" onClick={() => navigate(goTo)}>Go there</button>}
           {then && light && !out.card && <><b>Light’s travel time</b><span>{light.text}</span></>}
           {out.note && <span>{out.note}</span>}
         </div>

@@ -64,3 +64,4 @@
 .wc-shelf { margin: var(--sp-5) 0 var(--sp-3); } .wc-shelf h2 { margin: 0; font-size: var(--fs-28); line-height: 1.15; font-weight: 400; } .wc-shelf p { margin: 4px 0 0; font-size: var(--fs-12); color: var(--text-2); }
 .watch-list .wc-col { grid-template-columns: 1fr 1fr; gap: var(--sp-3); } .watch-list .wc-col .wc { height: 214px; } .watch-list .wc-name { font-size: 1.12rem; } .watch-list .wc-line { font-size: 11px; line-height: 1.35; } .watch-list .wc-text { left: 12px; right: 12px; bottom: 12px; }
 .watch-list .wc-col .wc:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
+.w-go { pointer-events: auto; margin-top: 8px; min-height: 40px; padding: 0 18px; border-radius: 20px; border: 1px solid rgba(255,255,255,.28); background: rgba(10,12,18,.45); color: #ffd9a3; font-size: var(--fs-14); text-shadow: none; }
