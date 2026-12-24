@@ -105,6 +105,14 @@ def ground(height, colour, mat, eye=1.65, az=(-180, 180), naz=4096, near=1.2, fa
     i = np.arange(nr * naz).reshape(nr, naz); q = np.stack([i[:-1, :-1], i[:-1, 1:], i[1:, 1:], i[1:, :-1]], -1).reshape(-1, 4)
     if keep is not None: k = keep(x, y).reshape(-1); q = q[k[q].any(1)]
     o = mesh(name, np.stack([x, y, zz], -1).reshape(-1, 3), quads=q, colour=np.moveaxis(np.asarray(col), 0, -1).reshape(-1, 3) if np.asarray(col).shape[0] == 3 else col.reshape(-1, 3), mat=mat); return o, z0
+def wall(place, relief, colour, mat, v, s, shape, name='wall', drop=None):
+    """A cliff with a fine, even grid of its own (rings round you would stretch into a curtain on it). v: along it, s: up it, both (from, to) in metres; place(v, s) gives x, y, z and the way out (nx, ny); relief(v, s): how far each point stands out."""
+    nv, ns = shape; V, Q = np.meshgrid(np.linspace(*v, nv), np.linspace(*s, ns)); x, y, z, nx, ny = place(V, Q); d = relief(V, Q); x, y = x + nx * d, y + ny * d; gv, gs = np.gradient(d, V[0], axis=1), np.gradient(d, Q[:, 0], axis=0); c = colour(V, Q, d, gv, gs)
+    i = np.arange(nv * ns).reshape(ns, nv); q = np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4); z = z - (drop(x, y) if drop else 0); return mesh(name, np.stack([x, y, z], -1).reshape(-1, 3), quads=q, colour=c.reshape(-1, 3), mat=mat)
+def blocks(x, y, size, px, seed=0, tip=.5, rise=.35, tall=1.6):
+    """Jointed rock: blocks about `size` across, each standing out by its own amount and tilted its own way, with thin dark joints. Metres."""
+    w = .55 * (fbm(x / size / 2, y / size / 2, 4, seed + 70, .5) - .5); w2 = .55 * (fbm(x / size / 2 + 50, y / size / 2, 4, seed + 71, .5) - .5); e, n, dx, dy = cells(x / size + w, y / size / tall + w2, seed, .95); k = np.clip(e / max(.035, 3 * px / size), 0, 1); k = k * k * (3 - 2 * k)
+    return size * (((n * 7 % 1 - .5) * dx + (n * 13 % 1 - .5) * dy) * 2 * tip + rise * n - .10 * (1 - k)), n, 1 - k
 def rock(seed, mat=None, detail=5, flat=.7, rough=.22, facets=9):
     """One boulder about 1 m across: a ball cut by planes and worn down."""
     import bmesh
