@@ -4,7 +4,7 @@ import sys, os, importlib.util, numpy as np, cv2
 from PIL import Image
 S, name, quick = sys.argv[1], sys.argv[2], len(sys.argv) > 3
 OUT = f'{os.path.dirname(os.path.abspath(__file__))}/../../public/watch/places/{name}'; os.makedirs(OUT, exist_ok=True)
-OPT = {'lapland': dict(gain=1.15, a0=-75, a1=75, el=(-34, 30), lake=True), 'io-plume': dict(gain=1.05, a0=-4, a1=146, el=(-34, 34)), 'titan-shore': dict(gain=1.5, q=90, a0=-55, a1=95, el=(-34, 30)),
+OPT = {'lapland': dict(gain=1.15, a0=-75, a1=75, el=(-34, 30), lake=True, even=.55), 'io-plume': dict(gain=1.05, a0=-4, a1=146, el=(-34, 34)), 'titan-shore': dict(gain=1.5, q=90, a0=-55, a1=95, el=(-34, 30)),
        'moon-eclipse': dict(gain=5, a0=188, a1=338, el=(-34, 30), soft=True, even=.62, relief=.9), 'pluto': dict(gain=1.25, a0=18, a1=168, el=(-34, 30)), 'triton': dict(gain=1.5, a0=277, a1=427, el=(-34, 30)), 'miranda': dict(gain=1.5, a0=-39, a1=111, el=(-34, 48)),
        'desert': dict(gain=1.2, a0=53, a1=203, el=(-34, 30)), 'apollo': dict(gain=1.2, a0=275, a1=375, el=(-34, 30), q=90), 'comet': dict(gain=1.9, a0=-45, a1=105, el=(-34, 48)), 'mars-rim': dict(gain=2.0, a0=-70, a1=80, el=(-42, 18))}[name]
 def enc(c): c = np.clip(c, 0, 1); return np.where(c <= .0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - .055)
@@ -32,7 +32,8 @@ if OPT.get('even') and not quick: # as the eye adapts when you turn: the darker 
         l_ = lumi(a); lo = cv2.GaussianBlur(l_ * al_, (0, 0), s_) / np.maximum(cv2.GaussianBlur(al_, (0, 0), s_), 1e-3); a[..., :3] *= (np.clip(l_ / np.maximum(lo * al_, 1e-5), .4, 2.2) ** OPT.get('relief', 0))[..., None]
 if not quick: # the front softens over its last 9 degrees to the sharpness of the back, so the change is never a line in the ground
     n_ = f.shape[1]; e_ = np.clip(1 - np.minimum(np.arange(n_), n_ - 1 - np.arange(n_)) / (9 * n_ / (OPT['a1'] - OPT['a0'])), 0, 1).astype(np.float32); e_ = (e_ * e_ * (3 - 2 * e_))[None, :, None]; al_ = np.clip(f[..., 3:4], 0, 1)
-    for s_ in (.6, 1.05): f[..., :3] += np.clip(e_ * 2 - (s_ > 1), 0, 1) * (cv2.GaussianBlur(f[..., :3] * 1., (0, 0), s_) / np.maximum(cv2.GaussianBlur(al_, (0, 0), s_)[..., None], 1e-3) * al_ - f[..., :3])
+    g_ = cv2.GaussianBlur(f[..., :3] * 1., (0, 0), 1.2) / np.maximum(cv2.GaussianBlur(al_, (0, 0), 1.2)[..., None], 1e-3) * al_ # only fine grain is softened: the edges of trees and stones stay sharp
+    d_ = np.abs(g_ - f[..., :3]).mean(-1) / np.maximum(g_.mean(-1), 1e-4); d_ = cv2.GaussianBlur(cv2.dilate(d_, np.ones((5, 5))), (0, 0), 2)[..., None]; f[..., :3] += e_ * np.exp(-(d_ / .22) ** 4) * (al_ > .99) * (g_ - f[..., :3])
 fc = picture(f, 'front', OPT.get('q', 82)); picture(b, 'back', 84)
 W, H = 2048, 512; el = OPT['el']; half = (OPT['a1'] - OPT['a0']) / 2; mid = (OPT['a0'] + OPT['a1']) / 2; az = (np.arange(W) + .5) / W * 360 - 180
 def rows(a): # to the size of the depth picture, near things winning
