@@ -8,14 +8,16 @@ def build(S, quick):
     def berg(u, v, px, cu, cv, w, d, hgt, seed): # a block of water ice, broken and tilted
         p, q = (u - cu) / d, (v - cv) / w; m = np.maximum(np.abs(p + .25 * q), np.abs(q - .2 * p)) < 1.36
         if not m.all(): out = np.zeros(u.shape); out[m] = berg(u[m], v[m], px[m], cu, cv, w, d, hgt, seed) if m.any() else 0; return out
-        n = fbm(u / (.7 * w) + seed, v / (.7 * w), 9, seed, .55, px=px / (.7 * w)); rid = 1 - np.abs(2 * fbm(u / (.42 * w) + seed, v / (.42 * w), 9, seed + 2, .55, px=px / (.42 * w)) - 1); r = np.maximum(np.abs(p + .25 * q), np.abs(q - .2 * p)) + .7 * (n - .5); s = np.clip((1 - r) * 1.5, 0, 1); crag = sum(a * (1 - np.abs(2 * fbm(u / (f * w) + seed, v / (f * w) + 3, 5, seed + 9, .55, px=px / (f * w)) - 1) - .7) for f, a in ((.15, .34), (.05, .13))); return hgt * s ** 1.15 * np.maximum(.42 + .70 * rid + crag, .05)
+        n = fbm(u / (.7 * w) + seed, v / (.7 * w), 9, seed, .55, px=px / (.7 * w)); rid = 1 - np.abs(2 * fbm(u / (.42 * w) + seed, v / (.42 * w), 9, seed + 2, .55, px=px / (.42 * w)) - 1); r = np.maximum(np.abs(p + .25 * q), np.abs(q - .2 * p)) + .7 * (n - .5); s = np.clip((1 - r) * 1.5, 0, 1); crag = sum(a * (facets(u, v, f * w, seed % 9 + 3 * i) - .5) for i, (f, a) in enumerate(((.42, .75), (.17, .36), (.07, .16), (.028, .07))) if f * w > 1.5 * px.min()); return hgt * s ** 1.05 * np.maximum(.55 + .30 * rid + crag, .05)
     M = [(9000, -5200, 3000, 2400, 1500, 3), (14500, -9500, 4200, 3000, 2500, 5), (12500, 5600, 3300, 2600, 1900, 7), (21000, 1800, 6500, 4200, 1700, 9), (6800, 7600, 2400, 1900, 1300, 11), (23000, -5000, 7000, 5000, 3000, 13), (24000, 14000, 8000, 5000, 3300, 15), (5200, -6900, 1300, 1000, 620, 17), (-9000, 5000, 5000, 4000, 2100, 21), (-12000, -7000, 6000, 5000, 2600, 23), (1000, 14000, 5000, 5000, 2300, 25), (0, -13000, 4500, 5000, 2000, 27)]
     g_ = np.random.default_rng(31); n_ = 0
-    while n_ < 90: # broken blocks and low hills round the feet of the mountains, reaching out into the ice
-        c = M[g_.integers(12)]; t = g_.uniform(0, 6.283); f = g_.uniform(.62, 1.12); cu, cv = c[0] + f * c[3] * np.cos(t), c[1] + f * c[2] * np.sin(t); w = float(np.clip(g_.lognormal(5.75, .55), 130, 1100))
-        if np.hypot(cu, cv) > 1900: M.append((cu, cv, w, w * g_.uniform(.7, 1.3), w * g_.uniform(.16, .42), 40 + n_)); n_ += 1
+    while n_ < 170: # broken blocks and low hills round the feet of the mountains, reaching out into the ice
+        c = M[g_.integers(12)]; t = g_.uniform(0, 6.283); f = g_.uniform(.7, 1.3); cu, cv = c[0] + f * c[3] * np.cos(t), c[1] + f * c[2] * np.sin(t); w = float(np.clip(g_.lognormal(5.75, .55), 130, 1100))
+        if np.hypot(cu, cv) > 1300: M.append((cu, cv, w, w * g_.uniform(.7, 1.3), w * g_.uniform(.26, .60), 40 + n_)); n_ += 1
+    for n_ in range(120): # and loose blocks of water ice, carried by the glacier just beyond the horizon, in groups
+        q = g_.integers(15); t = np.radians(q * 24 + 9 * g_.normal()); r = 2050 + 700 * (q * 7 % 5) + 420 * abs(g_.normal()); w = float(np.clip(g_.lognormal(5.0, .5), 70, 480)); M.append((r * np.cos(t), r * np.sin(t), w, w * g_.uniform(.6, 1.2), w * g_.uniform(.30, .62), 300 + n_))
     def height(x, y, px):
-        R = np.hypot(x, y); u, v = U(x, y), V(x, y); z = 16 * (fbm(x / 900, y / 900, 4, 1, .45, px=px / 900) - .5) * np.clip(R / 200, .1, 1) + 1.6 * (fbm(x / 45, y / 45, 4, 2, .45, px=px / 45) - .5)
+        R = np.hypot(x, y); u, v = U(x, y), V(x, y); z = (16 * (fbm(x / 900, y / 900, 4, 1, .45, px=px / 900) - .5) + 20 * (fbm(x / 520 + 7, y / 520, 5, 3, .5, px=px / 520) - .5) * np.clip(R / 900 - .5, 0, 1)) * np.clip(R / 200, .1, 1) + 1.6 * (fbm(x / 45, y / 45, 4, 2, .45, px=px / 45) - .5)
         cl = np.clip((fbm(x / 60 + 3, y / 60, 4, 31, px=px / 60) - .43) * 5, 0, 1); s1, e1 = scoop(x, y, 7.5, 41, px); s2, e2 = scoop(x + 9, y, 1.9, 43, px); near = np.clip(1.4 - R / 900, 0, 1); z = z + near * (.20 * s1 * (.25 + .75 * cl) + .16 * s2 * (1 - .6 * cl))
         z = z + .012 * (fbm(x / .3, y / .3, 5, 9, .55, px=px / .3) - .5); e, n, _, _ = cells(x / 5200 + .3 * (fbm(x / 4000, y / 4000, 4, 51) - .5) + .37, y / 5200 + .3 * (fbm(x / 4000 + 9, y / 4000, 4, 52) - .5) + .21, 7); z = z - 55 * np.exp(-(e / .035) ** 2) * np.clip(R / 900 - .3, 0, 1) # troughs between slowly turning cells of ice
         for m in M: z = z + berg(u, v, px, *m)
@@ -25,7 +27,7 @@ def build(S, quick):
         c = mix(C(.84, .77, .67), C(.93, .89, .81), np.clip((n1 - .5) * 3 + .5, 0, 1)) * (.93 + .14 * n2); c = mix(c, C(.62, .45, .32), np.clip((fbm(x / 2600, y / 2600, 6, 63, px=px / 2600) - .57) * 5, 0, .5))
         B = sum(berg(u, v, px, *m) for m in M); k = np.clip(B / 60, 0, 1); ice = mix(C(.62, .55, .47), C(.40, .235, .145), np.clip((fbm(x / 1500, y / 1500, 6, 64, px=px / 1500) - .42) * 4, 0, 1)); snow = np.clip((.62 - slope) / .25, 0, 1); ice = mix(ice, C(.84, .78, .68), snow * .75); return mix(c, ice, k)
     ice_ = material('ice', oren=.35, grain=(22., .0022, .04)); o, z0 = ground(height, colour, ice_, eye=1.65, naz=2400 if quick else 6000, near=1.25, far=1900, radius=RAD, rings=np.r_[np.geomspace(1.25, 50, 1250, endpoint=False), np.geomspace(50, 1900, 300)])
-    range_(height, colour, material('berg', oren=.4, grain=(.06, 2.2, .10)), 1880, 34000, radius=RAD, rows=700 if quick else 1700)
+    range_(height, colour, material('berg', oren=.4, grain=(.06, 2.2, .10)), 1880, 34000, radius=RAD, rows=2400, naz=7000)
     rng = np.random.default_rng(6); prot = [rock(120 + i, material(f'b{i}', ((.74, .67, .57), (.62, .50, .38), (.80, .74, .65))[i % 3], attr=False, oren=.4, grain=(6., .02, .07)), detail=4 if quick else 5, flat=.8, rough=.2, facets=9) for i in range(6)]
     x, y, s = stones(rng, 2600 if quick else 6000, 3.2, 1500, .03, 6., .62, lambda x, y: (fbm(x / 50, y / 50, 3, 77) + .3 * rng.random(len(x))) > .68); h = height(x[None], y[None], np.full((1, len(x)), .05))[0] - z0 - 1.65; scatter(prot, np.c_[x, y, h], s, rng, sink=.16)
     sun(330, 15.6, 3.2, angle=.10); world((.020, .024, .034)); return dict(front=((AZ - 75, AZ + 75), (-34, 30), 1.65, 0))

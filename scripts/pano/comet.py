@@ -22,14 +22,12 @@ def build(S, quick):
     # the cliff: a wall of layered rock cut by joints into blocks of every size
     sink_ = lambda x, y: (x * x + y * y) / (2 * RAD)
     def place(v, s): H = tallness(v); q = s / H; over = np.clip(q - 1, 0, 9); u = foot(v) + .20 * np.minimum(s, H) + H * 2.2 * over; return u * np.sin(a) + v * np.cos(a), u * np.cos(a) - v * np.sin(a), np.minimum(s, H + .05 * H * over) - z0 - 1.65 + 8, -np.sin(a), -np.cos(a)
-    crack = []
     def relief(v, s):
         w = 60 * (fbm(v / 160, s / 160, 4, 24) - .5); big = 120 * (rg((v + w) / 230, s / 1500, 4, 25) - .62) + 60 * (rg((v + .35 * s + w) / 120, s / 420, 4, 26) - .62); q = s / 62 + 1.2 * fbm(v / 300, s / 300, 4, 28); f = q - np.floor(q); ledge = 17 * (np.clip(f * 5, 0, 1) - f) * np.clip(3 * fbm(v / 150, s / 60, 4, 29) - .9, 0, 1)
-        b1, n1, c1 = blocks(v, s, 58, .5, 5, .40, .30); b2, n2, c2 = blocks(v + .3 * b1, s, 19, .5, 6, .42, .32); b3, n3, c3 = blocks(v, s + .3 * b2, 6.5, .5, 7, .45, .35, 1.3); m2, m3 = np.clip(3 * fbm(v / 90, s / 90, 4, 30) - .7, .25, 1), np.clip(3 * fbm(v / 40, s / 40, 4, 31) - .8, .15, 1); crack[:] = [np.maximum(c1, np.maximum(c2 * m2 * .8, c3 * m3 * .5)), n1, n2]
-        return big + ledge + b1 + b2 * m2 + b3 * m3 + 2.6 * (fbm(v / 9, s / 9, 6, 32, .6) - .5)
-    def tint(v, s, d, gv, gs):
-        c, n1, n2 = crack; g = .245 + .05 * (n1 - .5) + .05 * (n2 - .5) + .12 * (fbm(v / 40, s / 22, 6, 41) - .5) + .10 * np.clip(-gs - .3, 0, .6); g = g * (1 - .45 * c); ice = np.clip((fbm(v / 38 + 4, s / 38, 5, 45) - .69) * 7, 0, 1) * .8; return np.stack([g * 1.045 + ice * .18, g + ice * .21, g * .93 + ice * .25], -1)
-    wall(place, relief, tint, material('cliff', oren=.8, grain=(.9, .16, .20)), (-1300, 900), (-70, 1500), (2200, 1500) if quick or core.SECTOR else (4000, 2600), drop=sink_)
+        b1, n1, c1 = blocks(v, s, 58, .5, 5, .40, .30); b2, n2, c2 = blocks(v + .3 * b1, s, 19, .5, 6, .42, .32); F = lambda size, sd, tall=1.2: size * (facets(v, s / tall, size, sd) - .5); m2, m3 = np.clip(3 * fbm(v / 90, s / 90, 4, 30) - .7, .25, 1), np.clip(3 * fbm(v / 40, s / 40, 4, 31) - .8, .15, 1); return np.stack([big + ledge + b1 + b2 * m2 + 1.25 * m3 * F(8.5, 53) + 1.15 * F(3.6, 54) + .9 * F(1.7, 55) + 2.4 * (fbm(v / 9, s / 9, 6, 32, .6) - .5), np.maximum(c1, c2 * m2 * .6), n1, n2])
+    def tint(v, s, d, gv, gs, c, n1, n2):
+        g = .245 + .05 * (n1 - .5) + .05 * (n2 - .5) + .12 * (fbm(v / 40, s / 22, 6, 41) - .5) + .10 * np.clip(-gs - .3, 0, .6); g = g * (1 - .45 * c); ice = np.clip((fbm(v / 38 + 4, s / 38, 5, 45) - .69) * 7, 0, 1) * .8; return np.stack([g * 1.045 + ice * .18, g + ice * .21, g * .93 + ice * .25], -1)
+    wall(place, relief, tint, material('cliff', oren=.8, grain=(.9, .16, .20)), (-1300, 900), (-70, 1500), (2200, 1500) if quick or (core.SECTOR and not core.FULL) else (4000, 2600), drop=sink_)
     # and what has fallen from it
     m = 26000; big = [rock(340 + i, material(f'b{i}', (.235 + .035 * (i % 4), .224 + .034 * (i % 4), .206 + .032 * (i % 4)), attr=False, oren=.75, grain=(1.1, .30, .22)), detail=5 if quick else 6, flat=.86, rough=.30, facets=8) for i in range(9)]
     v = rng.uniform(-1300, 900, m); u = foot(v) - 95 + 130 * rng.random(m) ** .7; xb, yb = u * np.sin(a) + v * np.cos(a), u * np.cos(a) - v * np.sin(a); size = np.clip(1.6 * rng.pareto(1.25, m) + 1.2, 1.2, 34); ok = (np.hypot(xb, yb) > 6 * size) & (rng.random(m) < .75); xb, yb, size = xb[ok], yb[ok], size[ok]; h = height(xb[None], yb[None], np.full((1, len(xb)), 1.))[0] - z0 - 1.65 - sink_(xb, yb); scatter(big, np.c_[xb, yb, h], size, rng, tilt=.5, sink=.2)

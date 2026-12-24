@@ -120,13 +120,19 @@ def range_(height, colour, mat, r0, r1, rows=1300, naz=4000, eye=1.65, radius=No
     """Mountains between r0 and r1 metres away, with rows spaced evenly up their slopes: the rings of ground() are far too few out there and leave long smears."""
     t = np.linspace(0, 1, rows); rings = r0 + (r1 - r0) * (.45 * t + .55 * t * t); return ground(height, colour, mat, eye=eye, naz=naz, radius=radius, name='range', rings=rings)
 def wall(place, relief, colour, mat, v, s, shape, name='wall', drop=None):
-    """A cliff with a fine, even grid of its own (rings round you would stretch into a curtain on it). v: along it, s: up it, both (from, to) in metres; place(v, s) gives x, y, z and the way out (nx, ny); relief(v, s): how far each point stands out."""
-    nv, ns = shape; V, Q = np.meshgrid(np.linspace(*v, nv), np.linspace(*s, ns)); x, y, z, nx, ny = place(V, Q); d = relief(V, Q); x, y = x + nx * d, y + ny * d; gv, gs = np.gradient(d, V[0], axis=1), np.gradient(d, Q[:, 0], axis=0); c = colour(V, Q, d, gv, gs)
+    """A cliff with a fine, even grid of its own (rings round you would stretch into a curtain on it). v: along it, s: up it, both (from, to) in metres; place(v, s) gives x, y, z and the way out (nx, ny); relief(v, s): how far each point stands out, then anything of its own that colour() should be given."""
+    nv, ns = shape; V, Q = np.meshgrid(np.linspace(*v, nv), np.linspace(*s, ns)); x, y, z, nx, ny = place(V, Q); ex = spread(relief, V, Q); d = ex[0]; x, y = x + nx * d, y + ny * d; gv, gs = np.gradient(d, V[0], axis=1), np.gradient(d, Q[:, 0], axis=0); c = np.concatenate([spread(lambda *a: np.moveaxis(colour(*a), -1, 0), V[i:i + 600], Q[i:i + 600], d[i:i + 600], gv[i:i + 600], gs[i:i + 600], *ex[1:, i:i + 600]).reshape(3, -1).T for i in range(0, ns, 600)])
     i = np.arange(nv * ns).reshape(ns, nv); q = np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4); z = z - (drop(x, y) if drop else 0); return mesh(name, np.stack([x, y, z], -1).reshape(-1, 3), quads=q, colour=c.reshape(-1, 3), mat=mat)
 def blocks(x, y, size, px, seed=0, tip=.5, rise=.35, tall=1.6):
     """Jointed rock: blocks about `size` across, each standing out by its own amount and tilted its own way, with thin dark joints. Metres."""
     w = .55 * (fbm(x / size / 2, y / size / 2, 4, seed + 70, .5) - .5); w2 = .55 * (fbm(x / size / 2 + 50, y / size / 2, 4, seed + 71, .5) - .5); e, n, dx, dy = cells(x / size + w, y / size / tall + w2, seed, .95); k = np.clip(e / max(.035, 3 * px / size), 0, 1); k = k * k * (3 - 2 * k)
     return size * ((((n * 7 % 1 - .5) * dx + (n * 13 % 1 - .5) * dy) * 2 * tip + rise * n) * k + (.4 * rise - .10) * (1 - k)), n, 1 - k # neighbours meet at the bottom of the joint, so no edge can tear into teeth
+def facets(x, y, size, seed=0, warp=.7):
+    """Broken rock: flat faces about `size` across, tilted every way and meeting at sharp edges, with no joints between them. 0..1."""
+    a = seed * 2.399; c, s = np.cos(a), np.sin(a); p, q = (c * x - s * y) / size, (s * x + c * y) / size; w = warp * 2; p, q = p + w * (fbm(p * .6, q * .6, 4, seed + 80, .5) - .5), q + w * (fbm(p * .6 + 30, q * .6, 4, seed + 81, .5) - .5)
+    q = q * 1.1547; p = p - q * .5; i, j = np.floor(p).astype(np.int64), np.floor(q).astype(np.int64); u, v = p - i, q - j
+    def h(a, b): n = (a * 374761393 + b * 668265263 + seed * 1274126177) & 0xFFFFFFFF; n = ((n ^ (n >> 13)) * 1274126177) & 0xFFFFFFFF; return ((n ^ (n >> 16)) & 0xFFFFFF) / 0xFFFFFF
+    up = u + v < 1; lo = h(i, j) * (1 - u - v) + h(i + 1, j) * u + h(i, j + 1) * v; hi = h(i + 1, j + 1) * (u + v - 1) + h(i, j + 1) * (1 - u) + h(i + 1, j) * (1 - v); return np.where(up, lo, hi)
 def rock(seed, mat=None, detail=5, flat=.7, rough=.22, facets=9, cut=(.55, .95)):
     """One boulder about 1 m across: a ball cut by planes and worn down."""
     import bmesh

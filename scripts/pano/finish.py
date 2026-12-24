@@ -5,7 +5,7 @@ from PIL import Image
 S, name, quick = sys.argv[1], sys.argv[2], len(sys.argv) > 3
 OUT = f'{os.path.dirname(os.path.abspath(__file__))}/../../public/watch/places/{name}'; os.makedirs(OUT, exist_ok=True)
 OPT = {'lapland': dict(gain=1.15, a0=-75, a1=75, el=(-34, 30), lake=True, even=.55), 'io-plume': dict(gain=1.05, a0=-4, a1=146, el=(-34, 34)), 'titan-shore': dict(gain=1.5, q=90, a0=-55, a1=95, el=(-34, 30)),
-       'moon-eclipse': dict(gain=5, a0=188, a1=338, el=(-34, 30), soft=True, even=.62, relief=.9), 'pluto': dict(gain=.70, even=.6, relief=.35, a0=18, a1=168, el=(-34, 30)), 'triton': dict(gain=.74, even=.85, relief=.5, a0=277, a1=427, el=(-34, 30)), 'miranda': dict(gain=1.5, a0=-39, a1=111, el=(-34, 48)),
+       'moon-eclipse': dict(gain=5, a0=188, a1=338, el=(-34, 30), soft=True, even=.62, relief=.9), 'pluto': dict(gain=.70, even=.6, relief=.35, a0=18, a1=168, el=(-34, 30)), 'triton': dict(gain=.74, even=.85, relief=.5, a0=277, a1=427, el=(-34, 30)), 'miranda': dict(gain=.95, even=.45, relief=.2, a0=-39, a1=111, el=(-34, 48)),
        'desert': dict(gain=1.2, a0=53, a1=203, el=(-34, 30)), 'apollo': dict(gain=1.2, a0=275, a1=375, el=(-34, 30), q=90), 'comet': dict(gain=1.9, a0=-45, a1=105, el=(-34, 48)), 'mars-rim': dict(gain=2.0, a0=-70, a1=80, el=(-42, 18))}[name]
 def enc(c): c = np.clip(c, 0, 1); return np.where(c <= .0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - .055)
 def load(k): return np.load(f'{S}/pano/{name}-{k}.npy')
@@ -30,6 +30,11 @@ if OPT.get('even') and not quick: # as the eye adapts when you turn: the darker 
     for a, z in where:
         a[..., :3] *= np.interp(z % 360, np.r_[ga + .5, 360.5], np.r_[k_, k_[0]])[None, :, None].astype(np.float32); al_ = np.clip(a[..., 3], 0, 1); s_ = a.shape[0] / 60
         l_ = lumi(a); lo = cv2.GaussianBlur(l_ * al_, (0, 0), s_) / np.maximum(cv2.GaussianBlur(al_, (0, 0), s_), 1e-3); a[..., :3] *= (np.clip(l_ / np.maximum(lo * al_, 1e-5), .4, 2.2) ** OPT.get('relief', 0))[..., None]
+if name == 'mars-rim' and not quick: # the dusty air between you and the far wall, at full sharpness (the same sky as in marsRim.js, 3 degrees up)
+    SUN = np.array([-.9354, -.1988, .2924]); s_ = .05 / np.hypot(1, .05)
+    for a, (z0_, z1_) in ((f, (OPT['a0'], OPT['a1'])), (b, (OPT['a1'] - .5, OPT['a0'] + 360.5))):
+        z = np.radians(z0_ + (np.arange(a.shape[1]) + .5) / a.shape[1] * (z1_ - z0_)); m_ = (np.sin(z) * SUN[0] + np.cos(z) * SUN[1]) * np.sqrt(1 - s_ * s_) + s_ * SUN[2]; d_ = np.arccos(np.clip(m_, -1, 1)); lo, hi = np.array([.74, .535, .345]), np.array([.36, .232, .137]); air = (lo + (hi - lo) * (1 - np.exp(-s_ * 2.3))) * (1 + .22 * m_[:, None]) + np.array([.30, .30, .31]) * np.exp(-d_ / .16)[:, None] + np.array([.13, .115, .10]) * np.exp(-d_ / .55)[:, None]
+        al_ = np.clip(a[..., 3:4], 0, 1); t = 1 - np.exp(-np.maximum(np.where(a[..., 3] > .02, a[..., 4], 0) - 200, 0) / 78000.)[..., None]; a[..., :3] = a[..., :3] * np.array([1.05, .99, .94]) * (1 - t) + al_ * t * air[None] * np.array([.80, .84, .95]) / OPT['gain']
 if not quick: # the front softens over its last 9 degrees to the sharpness of the back, so the change is never a line in the ground
     n_ = f.shape[1]; e_ = np.clip(1 - np.minimum(np.arange(n_), n_ - 1 - np.arange(n_)) / (9 * n_ / (OPT['a1'] - OPT['a0'])), 0, 1).astype(np.float32); e_ = (e_ * e_ * (3 - 2 * e_))[None, :, None]; al_ = np.clip(f[..., 3:4], 0, 1)
     g_ = cv2.GaussianBlur(f[..., :3] * 1., (0, 0), 1.2) / np.maximum(cv2.GaussianBlur(al_, (0, 0), 1.2)[..., None], 1e-3) * al_ # only fine grain is softened: the edges of trees and stones stay sharp
