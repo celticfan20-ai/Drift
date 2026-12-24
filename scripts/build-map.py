@@ -30,3 +30,10 @@ for X, Y, mm, cc in zip(x, y, m, ci):
     if 8 <= i < w - 8 and 8 <= j < h - 8:
         s = .75 + .32 * max(0, 3.2 - mm); t = np.clip(cc / 1.6, -.2, 1); tint = np.array([.82 + .18 * min(1, t + .5), .9, 1 - .42 * max(t, 0)]); c[j - 7:j + 8, i - 7:i + 8] += (np.exp(-((xx - (X - i)) ** 2 + (yy - (Y - j)) ** 2) / (2 * s * s)) * 1.3 * 10 ** (-.10 * max(mm, 0)))[..., None] * tint
 Image.fromarray((np.clip(c, 0, 1) ** (1 / 2.2) * 255).astype(np.uint8)).save(f'{R}/home/map.webp', quality=84, method=5); print('map', os.path.getsize(f'{R}/home/map.webp') // 1024, 'kB')
+# the full Moon as we see it, for the phase picture on the Now page
+def full_moon():
+    import cv2
+    t = cv2.imread('public/watch/moon/disc.webp').astype(np.float32); n = 960; y, x = np.mgrid[0:n, 0:n]; x = (x + .5) / n * 2 - 1; y = 1 - (y + .5) / n * 2; r2 = x * x + y * y; z = np.sqrt(np.clip(1 - r2, 0, 1)); lon, lat = np.arctan2(x, z), np.arcsin(np.clip(y, -1, 1))
+    c = cv2.remap(t, ((lon / (2 * np.pi) + .5) * t.shape[1]).astype(np.float32), ((.5 - lat / np.pi) * t.shape[0]).astype(np.float32), cv2.INTER_CUBIC); c = np.clip(c / 255, 0, 1) ** 2.1 * 1.12 * (.80 + .20 * z[..., None]) * np.float32([.90, .97, 1.])
+    c = cv2.resize(np.clip(c, 0, 1), (300, 300), interpolation=cv2.INTER_AREA); cv2.imwrite('public/home/moon.webp', (c * 255).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 86])
+full_moon()
