@@ -1,13 +1,13 @@
 // The Pleiades: beside them, from an imagined world inside the cluster, from your own ground, and the flight between.
 // One star field (real positions, brightness and colour) serves every view: the camera is simply put somewhere else in it.
-// What stands still is drawn once and kept: the cloud is a photograph in three layers, the imagined ground a panorama. A frame redraws the sky only if the
+// What stands still is drawn once and kept: the cloud is a photograph in three layers, the ground of the imagined world is a photograph of real lava. A frame redraws the sky only if the
 // view moved; otherwise it lays the kept picture down and draws the stars on it.
 import * as THREE from 'three'
 import * as Astronomy from 'astronomy-engine'
 import { Stage, quadMaterial } from '../engine/Stage.js'
 import { loadTexture } from '../engine/textures.js'
 import { noiseTexture } from '../engine/noise.js'
-import { GROUND, BROAD, STAND, SKY, STAR_V, STAR_F, BOX } from './pleiadesShader.js'
+import { BROAD, SKY, STAR_V, STAR_F, BOX } from './pleiadesShader.js'
 import { STARS7, HOST_P, CENTRE, LY, AU_PC, dirOf, eastNorth, magAt, horizonAt, altAzOf, mySky, sunAltAt } from '../../../lib/astro/pleiades.js'
 import { HOST } from '../../../lib/astro/pleiades.data.js'
 import { getObserverLocation, lastLocation } from '../../../lib/astro/location.js'
@@ -43,7 +43,7 @@ export default class PleiadesScene {
     const [neb, bin, far] = await Promise.all([loadTexture(r, '/watch/pleiades/m45.webp', { ...o, wrapX: false, aniso: 2 }), file('/watch/pleiades/stars.bin'), file('/watch/pleiades/faint.bin')])
     if (s.dead) return
     s.own(neb); const none = s.own(new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1)), noise = s.own(noiseTexture(512)), v = () => ({ value: new THREE.Vector3() })
-    const u = this.u = { ...Object.fromEntries(['uP', 'uR', 'uU', 'uF', 'uX', 'uY', 'uZ', 'uSun', 'uBand', 'uMoon', 'uMoonSun'].map((k) => [k, v()])), uE: { value: new THREE.Vector3(...E) }, uN: { value: new THREE.Vector3(...N) }, uA: { value: new THREE.Vector3(...A) }, uTan: { value: new THREE.Vector2() }, uTime: { value: 0 }, uPx: { value: 0.001 }, uNebK: { value: 1 }, uRelief: { value: 1 }, uMilkyK: { value: 1 }, uGrey: { value: 0 }, uLand: { value: 0 }, uDusk: { value: 0 }, uMoonK: { value: 0 }, uMode: { value: 0 }, uSharp: { value: 0 }, uNeb: { value: neb }, uNoise: { value: noise }, uMilky: { value: none }, uMid: { value: null }, uLow: { value: null }, uGround: { value: null }, uPan: { value: null }, uExact: { value: null } }
+    const u = this.u = { ...Object.fromEntries(['uP', 'uR', 'uU', 'uF', 'uX', 'uY', 'uZ', 'uSun', 'uBand', 'uMoon', 'uMoonSun'].map((k) => [k, v()])), uE: { value: new THREE.Vector3(...E) }, uN: { value: new THREE.Vector3(...N) }, uA: { value: new THREE.Vector3(...A) }, uTan: { value: new THREE.Vector2() }, uTime: { value: 0 }, uPx: { value: 0.001 }, uNebK: { value: 1 }, uRelief: { value: 1 }, uMilkyK: { value: 1 }, uGrey: { value: 0 }, uLand: { value: 0 }, uDusk: { value: 0 }, uMoonK: { value: 0 }, uMode: { value: 0 }, uNeb: { value: neb }, uNoise: { value: noise }, uMilky: { value: none }, uMid: { value: null }, uLow: { value: null }, uGround: { value: none }, uLava: { value: new THREE.Vector4() } }
     none.needsUpdate = true; this.milkyIn = 0; band.then((t) => { if (!t) return; if (s.dead) { t.dispose(); return } u.uMilky.value = s.own(t); this.milkyIn = 0.001 })
     this._layers(neb); this.mat = s.own(quadMaterial(SKY, u))
     // stars from the file, then five planets, that world's faint companion, and its own sun
@@ -71,50 +71,23 @@ export default class PleiadesScene {
     }
     s.renderer.setRenderTarget(null); m.dispose()
   }
-  /** The imagined ground: a panorama worked out once, in strips so no frame waits, the strips you are facing first. */
-  _ground() {
-    const s = this.stage, r = s.renderer, u = this.u, cap = r.capabilities.maxTextureSize, w = Math.min(6144, cap), h = Math.round(w / 4.8); this.strips = 24
-    const t = s.own(new THREE.WebGLRenderTarget(1024, 1024, { type: THREE.HalfFloatType, format: THREE.RGFormat, depthBuffer: false, magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping }))
-    const m = quadMaterial(GROUND, {}); s.pass(m, t); m.dispose(); u.uGround.value = t.texture
-    this.pan = s.own(new THREE.WebGLRenderTarget(w, h, { depthBuffer: false, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping })); u.uPan.value = this.pan.texture
-    this.su2 = { ...u, uPx: { value: 0 }, uPan: { value: null }, uExact: { value: null }, uJit: { value: new THREE.Vector2() }, uPano: { value: 1 }, uPart: { value: 1 } }
-    this.standMat = s.own(quadMaterial(STAND, this.su2, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, transparent: true })); this.panned = 0; this.first = null
-    r.setRenderTarget(this.pan); r.setClearColor(0, 0); r.clear()
-  }
-  /** One piece of ground work a frame: first the panorama, then, once the view rests, this very view at full sharpness (each point looked at three times, for clean edges). */
-  _groundStep(moved) {
-    const s = this.stage, r = s.renderer, q = this.su2, u = this.u, n = this.strips
-    const strip = (t, x, y, w, h) => { t.scissorTest = true; t.scissor.set(x, y, w, h); s.pass(this.standMat, t); t.scissorTest = false }
-    if (this.panned < n) {
-      q.uPano.value = 1; q.uPart.value = 1; q.uPx.value = 2 * Math.PI / this.pan.width; q.uJit.value.set(0, 0)
-      const mid = Math.floor(n / 2 + s.look.yaw / (2 * Math.PI) * n), w = this.pan.width / n
-      for (let k = this.panned ? 1 : 5; k > 0 && this.panned < n; k--) { const i = this.panned++, side = i % 2 ? (i + 1) / 2 : -i / 2; this.first ??= mid; strip(this.pan, (((this.first + side) % n + n) % n) * w, 0, w, this.pan.height) }
-      return true
-    }
-    if (moved || this.exact?.width !== s.OW || this.exact?.height !== s.OH) {
-      this.rest = 0; this.done = 0; const was = u.uSharp.value; u.uSharp.value = 0
-      if (this.exact?.width !== s.OW || this.exact?.height !== s.OH) { this.exact?.dispose(); this.exact = new THREE.WebGLRenderTarget(s.OW, s.OH, { type: THREE.HalfFloatType, depthBuffer: false, magFilter: THREE.NearestFilter, minFilter: THREE.NearestFilter }); u.uExact.value = this.exact.texture }
-      return was > 0
-    }
-    if (++this.rest < 6) return false
-    const P = 3, B = 10
-    if (this.done < P * B) {
-      if (!this.done) { r.setRenderTarget(this.exact); r.setClearColor(0, 0); r.clear() }
-      const pass = Math.floor(this.done / B), i = this.done % B, y0 = Math.floor(i * s.OH / B), y1 = Math.floor((i + 1) * s.OH / B); q.uPano.value = 0; q.uPart.value = 1 / P; q.uPx.value = u.uPx.value; q.uJit.value.set([-0.33, 0.33, 0][pass] / s.OW * 2, [-0.1, -0.33, 0.33][pass] / s.OH * 2)
-      strip(this.exact, 0, y0, s.OW, y1 - y0); this.done++; return false
-    }
-    if (u.uSharp.value < 1) { u.uSharp.value = Math.min(1, u.uSharp.value + 0.1); return true }
-    return false
+  /** The ground of the imagined world: a real photograph of lava, fetched when you first step down and faded in. */
+  async _ground() {
+    this.pan = true; const s = this.stage, u = this.u
+    try {
+      const t = await loadTexture(s.renderer, '/watch/pleiades/ground.webp', { signal: this.ac.signal, srgb: false, aniso: 2 }); if (s.dead) { t.dispose(); return }
+      s.own(t); u.uGround.value = t; const w = 3072, h = 1673, a = 2 * Math.PI / 7; u.uLava.value.set(D, D - h / w * a, 0, a / w); this.landIn = 0.001
+    } catch { if (!this.ac.signal.aborted) this.pan = false }
   }
 
   // ---- the views
   view(id) {
-    this.fly = null; if (id !== 'sky') this.pointing = false; this.which = id; this.card = null; const L = this.stage.look; L.maxZoom = id === 'sky' ? 36 : id === 'stand' ? 4 : 5; if (id === 'stand' && !this.pan && this.u) this._ground()
+    this.fly = null; if (id !== 'sky') this.pointing = false; this.which = id; this.card = null; const L = this.stage.look; L.maxZoom = id === 'sky' ? 36 : id === 'stand' ? 3 : 5; L.minPitch = -89; if (id === 'stand' && !this.pan && this.u) this._ground()
     if (id === 'sky') { this._sky(); this._locate() } else if (id === 'stand') {
       // no such world is known, so which way its ground faces is ours to choose: the cluster stands over the plain, its sun low beside it
       const c = norm(sub(MID, HOST_P)), t = turn(flat(N, c), c, -118 * D), el = 31 * D; this.up = add(mul(c, Math.sin(el)), mul(t, Math.cos(el))); this.fwd = flat(c, this.up)
       const right = cross(this.fwd, this.up), az = 8.5 * D, h = 5.6 * D; this.sun = add(mul(add(mul(this.fwd, Math.cos(az)), mul(right, Math.sin(az))), Math.cos(h)), mul(this.up, Math.sin(h)))
-      const side = cross(this.sun, this.up); this.band = norm(add(mul(norm(side), Math.cos(-24 * D)), mul(norm(cross(side, this.sun)), Math.sin(-24 * D)))); this.pos = HOST_P; L.reset({ pitch: 17, fov: 64 })
+      const side = cross(this.sun, this.up); this.band = norm(add(mul(norm(side), Math.cos(-24 * D)), mul(norm(cross(side, this.sun)), Math.sin(-24 * D)))); this.pos = HOST_P; L.reset({ pitch: 14, fov: 64 })
     } else { this.which = 'stay'; this.pos = STAY; this.fwd = norm(sub(MID, STAY)); this.up = flat(STAY_UP, this.fwd); L.reset({ pitch: 0, fov: 62 }) }
     this._bodies(); this.stage.fresh = true; if (this.u) this._state(0); this.changed?.()
   }
@@ -175,6 +148,7 @@ export default class PleiadesScene {
     const s = this.stage, u = this.u, L = s.look, S = this.su; this.t += dt
     if (this.fly) this._flight(dt)
     else if (this.which === 'sky' && Date.now() - this.at > (this.pointing ? 4000 : 20000)) { this._sky(true); this._bodies() } // the sky turns with the hour
+    if (this.which === 'stand') L.minPitch = L.fov / 2 - 25.5 // the photograph of the ground ends at your feet
     L.update(dt, 0, s.finger)
     const sky = this.which === 'sky', land = this.fly ? 1 - smooth(1, 8, this.fly.t) : 1, stand = this.which === 'stand', ax = this._axes(), ty = Math.tan(L.fov * D / 2), tan = [ty * s.w / s.h, ty]
     // beside the cluster your head moves a little as it turns, and drifts by itself: that is what slides the layers and the stars past each other
@@ -192,7 +166,7 @@ export default class PleiadesScene {
   frame(dt) {
     const s = this.stage, r = s.renderer; this._state(dt)
     const c = this.cam, u = this.u, key = [...c.f, ...c.u, ...c.p, ...c.tan, u.uLand.value, u.uNebK.value, u.uMilkyK.value, this.which === 'sky' ? this.at : 0].map((x) => x.toFixed(7)).join(), moved = key !== this.key; this.key = key
-    const ground = this.which === 'stand' && this._groundStep(moved)
+    const ground = this.which === 'stand' && this.landIn > 0 && this.landIn < 1; if (ground) { this.landIn = Math.min(1, this.landIn + Math.max(dt, 0.02) / 1.2); u.uLava.value.z = this.landIn }
     // the idle drift is far slower than a pixel a frame, so there the sky follows every third frame
     const idle = this.which === 'stay' && !this.fly && !s.look.held && !s.look.back, now = moved && (!idle || (this.beat = (this.beat || 0) + 1) % 3 === 0)
     if (now || ground || s.fresh || s.result !== s.hist[0]) { s.prev?.dispose(); s.prev = null; s.pass(this.mat, s.hist[0]); s.result = s.hist[0]; s.fresh = false; this.redrawn = (this.redrawn || 0) + 1 }
@@ -233,7 +207,7 @@ export default class PleiadesScene {
     if (!this.cam) return null
     const base = { card: this.card, flying: !!this.fly, view: this.fly ? null : this.which }
     if (this.fly) { const go = Math.round(this.fly.left * LY); return { ...base, title: 'Journey to the Pleiades', light: 'Impossible speed', line: go < 1 ? 'Arriving' : `${go} light year${go === 1 ? '' : 's'} to go`, still: 'About 440 light years in under two minutes. Nothing real can do this: light itself needs 440 years. The stars slide past as they truly would.' } }
-    if (this.which === 'stand') return { ...base, title: 'A young world at HD 23514', light: 'Imagined world', line: `About ${Math.round(HOST.pc * LY / 10) * 10} light years from home`, still: 'The star, its dust and the sky are real. No planet has been found here: this ground is imagined.' }
+    if (this.which === 'stand') return { ...base, title: 'A young world at HD 23514', light: 'Imagined world', line: `About ${Math.round(HOST.pc * LY / 10) * 10} light years from home`, still: 'The star, its dust and the sky are real. No planet has been found here: this ground is imagined, made from a photo of real lava on Earth.' }
     if (this.which === 'stay') return { ...base, title: 'The Pleiades', light: 'Beside the cluster', line: `Alcyone is ${(len(sub(STARS7.Alcyone.p, this.pos)) * LY).toFixed(0)} light years away from here`, still: 'Real stars in their real places. The dust is a real photograph, brightened; its depth is artistic. Tap a star for its name.' }
     if (this.pointing) return { ...base, title: 'Your sky, right now', light: this.lost === 'level' ? 'Finding north' : this.lost === 'compass' ? 'No compass on this device' : 'Pointing with your phone', line: `Looking ${compass(altAzOf(this.cam.f, this.h).az)}, ${Math.round(altAzOf(this.cam.f, this.h).alt)}° ${altAzOf(this.cam.f, this.h).alt < 0 ? '(below the horizon)' : 'up'}`, still: `${this.lost === 'level' ? 'Hold the phone upright and level with the horizon for a moment, then point it anywhere.' : this.lost === 'compass' ? 'Drag sideways until a star you know lines up.' : 'Phone compasses can be off by several degrees. Drag sideways to line up a star you know, and keep away from magnets.'}${sunAltAt(this.k.date, this.here) > -6 ? ' It is too light to see the stars outside, but this is where they are.' : ''}`, pointing: true }
     if (this.lost === 'motion') base.note = 'Motion access is off. Close Drift fully, open it again, tap Point at the sky and choose Allow.'
@@ -242,5 +216,5 @@ export default class PleiadesScene {
     return { ...base, title: k.up ? 'The Pleiades tonight' : 'Below the horizon', light: k.live ? 'Your sky, now' : k.dark ? `Your sky at ${tm(k.date)}, once it is dark` : 'Your sky, now (it does not get fully dark)',
       line: k.up ? `${Math.round(k.alt)}° up in the ${compass(k.az)}` : k.rise ? `They rise at ${tm(k.rise)}, ${day(k.rise)}` : 'They never rise here', still: `The real sky for ${where}. ${!k.up || k.visible ? next || '' : 'Pinch to zoom in on them.'}`.trim() }
   }
-  dispose() { this.ac.abort(); this.box?.remove(); this.exact?.dispose(); this.stage.dispose() }
+  dispose() { this.ac.abort(); this.box?.remove(); this.stage.dispose() }
 }

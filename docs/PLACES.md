@@ -10,3 +10,6 @@ Originals are not in the repo. Put each in `SRC/<name>/<name>.<ext>`, then `pyth
 | carina | Cosmic Cliffs, NIRCam | science.nasa.gov, Webb release 2022-031 | NASA, ESA, CSA, STScI |
 | horseir | Horsehead, infrared | science.nasa.gov, Hubble release 2013-12 | NASA, ESA, Hubble Heritage Team (AURA/STScI) |
 | crabs, crabn | Crab Nebula 2024, with and without added surrounding stars | science.nasa.gov, Hubble Crab 2024 | NASA, ESA, STScI, William Blair (JHU); DePasquale |
+
+## The lava under "Stand there" (Pleiades)
+`public/watch/pleiades/ground.webp` (job `lava`): the photograph of lava at Craters of the Moon, Idaho, 2024, by Lindsey Doermann, NASA Earth Observatory (Image of the Day 154207, `cratersmoon_lava_pho_lrg.jpg`). Plants replaced by neighbouring rock, daylight evened out, slopes worked out from the brightness, relit in the shader. Repeats seven times round. The far mountain is the outline of Mauna Kea from the same site's image 92630.

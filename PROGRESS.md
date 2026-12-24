@@ -3,7 +3,7 @@
 ## 2026-12-24: OVERNIGHT BUILD (the list to carry on from)
 The brief: finish the weak scenes, make the phone a window, northern lights, 17 new places, Tonight, Night journey, Light's travel time, polish, then OVERNIGHT.md. Bar: every view built from a real photograph or real data, judged next to the Pleiades "Stay" view.
 - [x] 1b Three weakest views: Jupiter (now real Juno photographs; the old painted one stays at `/view/jupiter-clouds`), Europa (ice reads as ice), Uranus and every other night side ("See daylight").
-- [ ] 1a Pleiades "Stand there" ground: waiting for `Hawaii_lava_field_360.jpg` (Wikimedia Commons, public domain), which answered "too many requests".
+- [x] 1a Pleiades "Stand there" ground: a real photograph of ropy lava (Craters of the Moon, NASA Earth Observatory) with the plants removed, relit by the world's own low sun (`scripts/build-places.py` job `lava`). Eclipses on Europa and Io now show the ring of sunlight round Jupiter and offer daylight.
 - [x] 2.1 Tilt to look (`src/lib/tilt.js`, one sensor for every viewer, rows in `src/ui/Ambient.jsx`). Works lying on your side; dragging adds to it; Recenter also re-centres the phone.
 - [x] 2.2 Your sky, `/watch/sky` (also My sky beside the Pleiades): "Point at the sky" uses the compass corrected to true north (`src/lib/astro/declination.js`). `?find=jupiter` leads to one thing.
 - [x] 2.3 Ambient mode (`src/lib/ambient.js`): in every scene's menu.

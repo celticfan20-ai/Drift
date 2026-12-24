@@ -63,5 +63,40 @@ def crab():
     b = cv2.fastNlMeansDenoisingColored(b, None, 5, 8, 5, 13).astype(np.float32); b = np.clip((b - 17) * 255 / 238, 0, 255).astype(np.uint8); save(b, 'crab', 'photo', 88); h = 512; yy, xx = np.mgrid[0:h, 0:h] / h - .5; t = np.radians(-38); u, v = xx * np.cos(t) - (yy + .02) * np.sin(t), xx * np.sin(t) + (yy + .02) * np.cos(t)
     save(small(np.sqrt(np.clip(1 - (u / .47) ** 2 - (v / .36) ** 2, 0, 1))), 'crab', 'depth', 92); card(b, 'crab', (.08, .1, .95, .8))
 
-JOBS = {k: v for k, v in globals().items() if k in ('jupiter', 'orion', 'pillars', 'carina', 'horsehead', 'crab')}
+def lava():
+    """Real ropy lava (Craters of the Moon, Idaho) as ground for an imagined night world: a strip that repeats seven times around you.
+    red = brightness, green / blue = which way the surface leans (worked out from the photo), alpha = ground."""
+    a = load('cotm').astype(np.float32)[:2702, :3150]; H, W = a.shape[:2]; f = 3759 / 2 / np.tan(np.radians(35)); hor = 1003.; PER, LAP, TOPE, LOWE, PX = 360 / 7, 7, 1., -27., 3072 / (360 / 7)
+    g = a[..., 1] - np.maximum(a[..., 0] * .93, a[..., 2]); E = lambda n: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (n, n))
+    gs = cv2.GaussianBlur(g, (0, 0), 4); ys = cv2.GaussianBlur(np.minimum(a[..., 0], a[..., 1]) - a[..., 2], (0, 0), 4); m = ((gs > 8) | (ys > 20) | ((ys > 13) & (gs > 4.5))).astype(np.uint8); m[:int(hor) + 60] = 0
+    m = cv2.dilate(cv2.morphologyEx(m, cv2.MORPH_OPEN, E(9)), E(45)); m = cv2.erode(cv2.dilate(m, E(31)), E(31))
+    r = a.mean(2).astype(np.float32); bad = m > 0; print('  plants cover', round(bad[int(hor):].mean() * 100, 1), '%'); B, ST, F = 88, 44, 10; todo = bad.copy(); used = np.zeros((H, W), np.float32); n = 0; e1 = np.clip(np.minimum(np.arange(B), np.arange(B)[::-1]) / 14, 0, 1); tap = np.minimum.outer(e1, e1)
+    lo = cv2.GaussianBlur(np.where(bad, 0, r), (0, 0), 40) / (cv2.GaussianBlur((~bad).astype(np.float32), (0, 0), 40) + 1e-3); cell = [(y, x) for y in range(int(hor) - 20, H - B + 1, ST) for x in range(0, W - B + 1, ST)] + [(H - B, x) for x in range(0, W - B + 1, ST)]
+    cell = [c for c in cell if todo[c[0]:c[0]+B, c[1]:c[1]+B].any()] # each piece is covered by the bare rock, from about the same distance, that fits what is already round it best
+    while cell:
+        cell.sort(key=lambda c: todo[c[0]:c[0]+B, c[1]:c[1]+B].mean()); y, x = cell.pop(0); q = todo[y:y+B, x:x+B]
+        if not q.any(): continue
+        y0, y1 = max(int(hor) + 4, y - 60), min(H, y + B + 60); y0 = min(y0, y1 - B); T, K = r[y:y+B:2, x:x+B:2], (~q[::2, ::2]).astype(np.float32); R = r[y0:y1:2, ::2]
+        e = cv2.matchTemplate(R, T, cv2.TM_SQDIFF, mask=K) / max(K.sum(), 1); ov = cv2.boxFilter(bad[y0:y1:2, ::2].astype(np.float32), -1, (B // 2, B // 2), anchor=(0, 0), borderType=cv2.BORDER_CONSTANT)[:e.shape[0], :e.shape[1]]
+        e = e + ov * 4e5 + used[y0:y1:2, ::2][:e.shape[0], :e.shape[1]]; _, _, (X, Y), _ = cv2.minMaxLoc(e); X, Y = min(X * 2, W - B), min(y0 + Y * 2, H - B); src = r[Y:Y+B, X:X+B]
+        k = np.clip(cv2.GaussianBlur(cv2.dilate(q.astype(np.uint8), E(2 * F + 1)).astype(np.float32), (0, 0), F / 2.2), 0, 1); k = np.maximum(k * tap, q); r[y:y+B, x:x+B] = r[y:y+B, x:x+B] * (1 - k) + src * k; todo[y:y+B, x:x+B] = False; used[max(0, Y-50):Y+50, max(0, X-50):X+50] += 900; n += 1
+    print('  pieces', n)
+    w = round((PER + LAP) * PX); h = round((TOPE - LOWE) * PX); az = np.radians((np.arange(w) + .5) / PX - (PER + LAP) / 2 - 5.8); el = np.radians(TOPE - (np.arange(h) + .5) / PX); az, el = np.meshgrid(az, el)
+    p = np.arctan((H / 2 - hor) / f); d = np.stack([np.sin(az) * np.cos(el), np.cos(az) * np.cos(el), np.sin(el)]); z = d[1] * np.cos(p) - d[2] * np.sin(p); y = d[1] * np.sin(p) + d[2] * np.cos(p)
+    t = cv2.remap(r, (3759 / 2 + f * d[0] / z).astype(np.float32), (H / 2 - f * y / z).astype(np.float32), cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+    n = round(LAP * PX); L, R = t[:, :n], t[:, -n:]; e = cv2.GaussianBlur(np.abs(L - R), (0, 0), 2) # the cheapest wandering line through the overlap, so the join cannot be seen
+    c = e.copy()
+    for i in range(1, h): q = np.pad(c[i-1], 1, constant_values=1e9); c[i] += np.minimum(np.minimum(q[:-2], q[1:-1]), q[2:])
+    x = np.zeros(h, int); x[-1] = c[-1].argmin()
+    for i in range(h - 2, -1, -1): lo = max(0, x[i+1] - 1); x[i] = lo + c[i, lo:x[i+1] + 2].argmin()
+    k = np.clip((np.arange(n)[None] - x[:, None]) / 14 + .5, 0, 1); t = np.hstack([R * (1 - k) + L * k, t[:, n:-n]]); t = cv2.resize(t, (3072, h))
+    big = np.hstack([t] * 3); lo = cv2.GaussianBlur(big, (0, 0), 160); t3 = big / np.maximum(lo, 20) # even light: the day's sun and shade go, the rock stays
+    t3 = np.clip(t3, 0, 2.4).astype(np.float32); hh = .5 * cv2.GaussianBlur(t3, (0, 0), 3) + 1.4 * cv2.GaussianBlur(t3, (0, 0), 9) + 3.5 * cv2.GaussianBlur(t3, (0, 0), 28); gx = cv2.Sobel(hh, cv2.CV_32F, 1, 0, ksize=3) / 8; gy = -cv2.Sobel(hh, cv2.CV_32F, 0, 1, ksize=3) / 8
+    s = slice(3072, 6144); near = np.clip(-(TOPE - (np.arange(h) + .5) / PX) / 6, .12, 1)[:, None]; amp = 14 * near # far slopes are finer than the photo can show
+    edge = .28 + .10 * np.interp(np.arange(3072), np.linspace(0, 3072, 65), np.random.default_rng(4).normal(size=65) * .6) ; edge[-64:] = np.linspace(edge[-65], edge[0], 64); edge = cv2.GaussianBlur(edge[None].astype(np.float32), (0, 0), 14)[0]
+    ele = TOPE - (np.arange(h)[:, None] + .5) / PX; al = np.clip((edge[None] - ele) * PX / 1.6 + .5, 0, 1)
+    o = np.dstack([np.clip(t3[:, s] / 2.4, 0, 1), np.clip(.5 + gx[:, s] * amp, 0, 1), np.clip(.5 + gy[:, s] * amp, 0, 1), al]); o = (o * 255).round().astype(np.uint8); o[..., :3][al < .01] = (100, 128, 128)
+    q = f'{OUT}/pleiades/ground.webp'; Image.fromarray(o, 'RGBA').save(q, quality=80, method=5, exact=True); print('lava', o.shape, os.path.getsize(q) // 1024, 'kB'); Image.fromarray(o[..., 0]).save('/tmp/claude-0/s/695672277929/scratchpad/found/lava.png')
+
+JOBS = {k: v for k, v in globals().items() if k in ('jupiter', 'orion', 'pillars', 'carina', 'horsehead', 'crab', 'lava')}
 for k in WANT or JOBS: print(JOBS[k]() or '')

@@ -166,7 +166,7 @@ export const LAND = {
       rockAt: (x, z) => { const r = raft(x, z); return (0.08 + 0.85 * r.foot * (1 - r.wall) + 0.75 * smooth(0.46, 0.62, fbm(x * 0.09 + 5, z * 0.09 + 83, 3))) * (1 - 0.95 * r.wall) },
     },
     hills: [
-      { top: (az) => (0.35 + 1.5 * smooth(0.50, 0.535, ridge(az, 6, 8, 2)) * (0.7 + 0.35 * ridge(az, 3, 5, 2))) * (1 - 0.8 * bump(az, 272, 20)) + 0.9 * (1 - 0.85 * bump(az, 272, 20)) * smooth(0.54, 0.57, ridge(az, 13, 28, 2)) + 0.22 * ridge(az, 34, 2, 4), near: 1.6, far: 3.5, tint: [0.54, 0.545, 0.55], strata: 0.25 },
+      { top: (az) => (0.35 + 1.5 * smooth(0.46, 0.60, ridge(az, 6, 8, 2)) * (0.7 + 0.35 * ridge(az, 3, 5, 2))) * (1 - 0.8 * bump(az, 272, 20)) + 0.9 * (1 - 0.85 * bump(az, 272, 20)) * smooth(0.50, 0.64, ridge(az, 13, 28, 2)) + 0.22 * ridge(az, 34, 2, 4), near: 1.6, far: 3.5, tint: [0.54, 0.545, 0.55], strata: 0.25 },
     ],
   },
 }

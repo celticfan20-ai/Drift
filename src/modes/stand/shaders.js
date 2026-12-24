@@ -200,6 +200,10 @@ const body = /* glsl */ `
     vec3 m = uDiscP[i].xyz; float cd = dot(rd, m); if (cd < cos(R * 1.3 + 0.01)) continue;
     vec3 rx = normalize(cross(vec3(0.0, 1.0, 0.0), m)), ry = cross(m, rx);
     float sR = sin(R); vec2 o = vec2(dot(rd, rx), dot(rd, ry)) / sR; float rr = length(o), aa = uPx / R;
+    if (i == 0 && uDiscKind > 0.5) {   // the Sun straight behind: its light, bent and reddened by the air all round the edge (a little thicker than life, or it would be finer than a pixel)
+      float back = smoothstep(0.955, 0.995, dot(uDiscS[0], m)); vec2 so = vec2(dot(uDiscS[0], rx), dot(uDiscS[0], ry)) / sR; float w = max(0.006, aa * 1.1), near = exp(-1.3 * length(o - so));
+      sky += back * mix(vec3(1.0, 0.36, 0.12), vec3(1.0, 0.72, 0.44), smoothstep(0.25, 0.75, near)) * (0.9 * exp(-pow((rr - 1.0) / w, 2.0)) + 0.05 * exp(-max(rr - 1.0, 0.0) * 26.0) * step(1.0, rr)) * (0.25 + 2.6 * near);
+    }
     float a = smoothstep(1.0 + aa, 1.0 - aa, rr); if (a <= 0.0) { if (i == 0 && uDiscKind > 0.5 && uDiscKind < 1.5) sky += vec3(0.25, 0.45, 1.0) * 0.10 * exp(-(rr - 1.0) * 22.0) * uDiscC[0]; continue; }
     float nz = sqrt(max(0.0, 1.0 - rr * rr)); vec3 n = normalize(rx * o.x + ry * o.y - m * nz);
     float c0 = dot(n, uDiscS[i]), lit = smoothstep(-0.02, 0.10, c0) * pow(max(c0, 0.0), 0.75);

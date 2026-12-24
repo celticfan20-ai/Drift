@@ -5,7 +5,7 @@ import { compassWord } from '../../lib/astro/index.js'
 import { siteFor, conditionsSite, formatLatLon, WORLD_NAMES } from '../../lib/conditions/sites.js'
 import { solarAt, sunEventsAt } from '../../lib/conditions/solar.js'
 import { clock12 } from '../../lib/conditions/util.js'
-import { pointIds } from '../../lib/astro/worldsky.js'
+import { pointIds, worldSky } from '../../lib/astro/worldsky.js'
 import { IconMore, IconRecenter } from '../../ui/Icons.jsx'
 import TopBar from '../../ui/layout/TopBar.jsx'
 import { Sheet, PeekSheet } from '../../ui/layout/Sheet.jsx'
@@ -124,17 +124,18 @@ function Stand({ world, info, site }) {
   const minute = Math.floor(now.getTime() / 600000)
   const ev = useMemo(() => sunEventsAt(world, site.lat, site.lon, new Date(minute * 600000)), [world, site, minute])
   const next = [ev.rise && ['Sunrise', ev.rise], ev.set && ['Sunset', ev.set]].filter(Boolean).sort((a, b) => a[1] - b[1])
-  const dark = sol.el < (hazy ? -9 : -0.5) && !pv.on
+  const covered = (viewerRef.current?.cover ?? 0) > 0.5 && sol.el > 0
+  const dark = (covered || sol.el < (hazy ? -9 : -0.5)) && !pv.on
   const nextDay = useMemo(() => { // the next time the Sun stands at a good height for looking at the land
     if (!dark) return null
     const t0 = minute * 600000, el = (t) => solarAt(world, site.lat, site.lon, new Date(t)).el; let best = null, top = -90
     const step = (SOLAR_DAY_H[world] || 24) * 3.6e6 / 48
-    for (let i = 1; i <= 50; i++) { const e = el(t0 + i * step); if (e > 14) return t0 + i * step; if (e > top) { top = e; best = t0 + i * step } }
+    for (let i = 1; i <= 50; i++) { const e = el(t0 + i * step); if (e > 14 && !(worldSky(world, site, new Date(t0 + i * step), { stars: false }).sunCover > 0.02)) return t0 + i * step; if (e > top) { top = e; best = t0 + i * step } }
     return top > 1 ? best : null
   }, [dark, world, site, minute])
   const state = sol.el > 12 ? 'Day' : sol.el > 0 ? 'Low Sun' : hazy && sol.el > -9 ? 'Twilight' : 'Night'
   const loaded = useSceneLoaded(() => !!viewerRef.current?.loaded, world)
-  const sky = viewerRef.current?.sky, eclipse = (viewerRef.current?.cover ?? 0) > 0.5 && sol.el > 0
+  const sky = viewerRef.current?.sky, eclipse = covered
   const targets = sky && !hazy ? [{ id: 'sun', name: 'The Sun', alt: sky.sun.alt, az: sky.sun.az, up: sky.sun.alt > -0.3 }, ...sky.objects.filter((o) => o.kind !== 'star' && !o.data?.hidden && !(info.giant && o.vis < 0.12)).sort((a, b) => (a.mag ?? 0) - (b.mag ?? 0)).map((o) => ({ id: o.id, name: o.name, alt: o.alt, az: o.az, up: o.alt + (o.data?.radius ?? 0) * 57.3 > 0 }))].filter((o, i) => o.up || i === 0) : []
   const where = (o) => (o.up ? `${Math.max(0, Math.round(o.alt))}° up, ${compassWord(o.az)}` : 'below the horizon')
 
@@ -151,8 +152,8 @@ function Stand({ world, info, site }) {
       <TopBar onBack={() => navigate(from.current ? `/weather/${world}` : '/worlds')} right={<><IconButton label="Recenter the view" onClick={() => viewerRef.current?.recenter()}><IconRecenter /></IconButton><IconButton label="Options" on={actions} onClick={() => setActions(true)}><IconMore /></IconButton></>}>
         <h1 className="tb-title t-display">{site.name}</h1>
         <div className="tb-sub t-mono">{clock12(sol.hours)} <span className="v-dot">·</span> {eclipse ? 'Eclipse' : state}</div>
-        {(sol.el < (hazy ? -9 : -0.5) || eclipse) && <div className="v-cap">{info.night}</div>}
-        {!pv.on && !pv.open && (sol.el < (hazy ? -9 : -0.5)) && nextDay && <button className="v-chip st-day" onClick={() => pv.set(nextDay - clockNow(), 'day')}>It is night here. See daylight</button>}
+        {(sol.el < (hazy ? -9 : -0.5) || eclipse) && <div className="v-cap">{eclipse ? `${world === 'moon' ? 'Earth' : 'Jupiter'} has covered the Sun. Sunlight glows through its air. Brightened.` : info.night}</div>}
+        {!pv.on && !pv.open && dark && nextDay && <button className="v-chip st-day" onClick={() => pv.set(nextDay - clockNow(), 'day')}>{eclipse ? 'See daylight' : 'It is night here. See daylight'}</button>}
         {pv.on && !pv.open && <button className="v-chip st-day" onClick={pv.live}>Previewing daylight. Back to live</button>}
       </TopBar>
 

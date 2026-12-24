@@ -24,7 +24,7 @@ export function airlessLight(alt, { k, half = 0.27, cover = 0, bounce = 0.028, g
   const night = 1 - smooth(-1.2, 1.2, alt) * (1 - smooth(0.9, 1, cover))
   const lut = (BLACK.t ??= flat(() => [0.00012, 0.00013, 0.00018]))
   return {
-    alt, lut, w: W, h: H, face, groundAmbient: ambTint.map((c) => c * amb), groundDirect: face, night: night * (glow ? 0.62 + 0.75 * glow.level : 0.8),
+    alt, lut, w: W, h: H, face, groundAmbient: ambTint.map((c) => c * amb), groundDirect: face, night: night * (glow ? 0.62 + 0.75 * glow.level : 0.8) * (1 - 0.45 * smooth(0.9, 1, cover)),
     nightDir: glow && glow.up > 0.02 ? glow.dir : [-0.55, 0.62, 0.35], nightTint: glow?.color, sunColor: [1, 1, 1], up, limMag: up > 0.02 ? -3.6 : 6.4 - 1.6 * (glow?.level ?? 0),
   }
 }
