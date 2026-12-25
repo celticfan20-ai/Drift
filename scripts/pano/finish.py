@@ -5,7 +5,7 @@ from PIL import Image
 S, name, quick = sys.argv[1], sys.argv[2], len(sys.argv) > 3
 OUT = f'{os.path.dirname(os.path.abspath(__file__))}/../../public/watch/places/{name}'; os.makedirs(OUT, exist_ok=True)
 OPT = {'lapland': dict(gain=1.15, a0=-75, a1=75, el=(-34, 30), lake=True, even=.55), 'io-plume': dict(gain=.74, even=.6, relief=.4, sun=294, a0=-4, a1=146, el=(-34, 34)), 'titan-shore': dict(gain=1.5, q=90, a0=-55, a1=95, el=(-34, 30)),
-       'moon-eclipse': dict(gain=5, a0=188, a1=338, el=(-34, 30), soft=True, even=.42, relief=.55), 'pluto': dict(sun=330, gain=.70, even=.6, relief=.35, a0=18, a1=168, el=(-34, 30)), 'triton': dict(sun=255, gain=.74, even=.85, relief=.5, a0=277, a1=427, el=(-34, 30)), 'miranda': dict(sun=169, gain=.95, even=.45, relief=.5, a0=-39, a1=111, el=(-34, 48)),
+       'moon-eclipse': dict(gain=5, a0=188, a1=338, el=(-34, 30), soft=True, even=.62, relief=.55), 'pluto': dict(sun=330, gain=.70, even=.6, relief=.35, a0=18, a1=168, el=(-34, 30)), 'triton': dict(sun=255, gain=.74, even=.85, relief=.5, a0=277, a1=427, el=(-34, 30)), 'miranda': dict(sun=169, gain=.95, even=.45, relief=.5, a0=-39, a1=111, el=(-34, 48)),
        'desert': dict(gain=1.2, a0=53, a1=203, el=(-34, 30)), 'apollo': dict(gain=1.2, a0=275, a1=375, el=(-34, 30), q=90, even=.85, relief=.35), 'comet': dict(gain=1.35, even=.8, relief=.3, sun=322, a0=-45, a1=105, el=(-34, 48)), 'mars-rim': dict(gain=1.75, even=.6, relief=.35, sun=258, a0=-70, a1=80, el=(-42, 18))}[name]
 def enc(c): c = np.clip(c, 0, 1); return np.where(c <= .0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - .055)
 def load(k): return np.load(f'{S}/pano/{name}-{k}.npy')
