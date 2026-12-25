@@ -131,7 +131,7 @@ const ALL = [
     ],
   },
   {
-    id: 'miranda', wait: true, name: 'The great cliff of Miranda', world: 'Miranda', card: 'Under a cliff miles high, with Uranus above.', rate: 5, place: true, hum: 'miranda', group: 'worlds', views: [{ id: 'stay', label: 'Look up' }, { id: 'cliff', label: 'The cliff' }],
+    id: 'miranda', name: 'The great cliff of Miranda', world: 'Miranda', card: 'Under a cliff miles high, with Uranus above.', rate: 5, place: true, hum: 'miranda', group: 'worlds', views: [{ id: 'stay', label: 'Look up' }, { id: 'cliff', label: 'The cliff' }],
     load: () => import('./miranda.js'), credit: 'After Voyager 2 pictures, NASA/JPL/USGS. Uranus’s true color after Irwin and others, 2024. Stars: Hipparcos, ESA.',
     about: [
       ['Real', 'Verona Rupes, at 18° south, 347° east. Uranus’s size, place and phase, the Sun and the stars are worked out for January 24, 1986, the day Voyager 2 flew past. It is still the only visit.'],
