@@ -485,7 +485,7 @@ export class JupiterScene {
     this._cloudFrame++
     // performance test: one frame in ~90 is timed pass by pass (a pixel read-back waits for the GPU;
     // iOS has no GPU timer query). The stall is one frame in 90 and only while a test records.
-    const sample = !sync && !!probe.rec && runClouds && this._cloudFrame % 90 === 0
+    const sample = !sync && !!probe.rec?.passes && runClouds && this._cloudFrame % 90 === 0
     if (sample) { this._syncGpu(null); sync = true }
     if (sync) tA = performance.now()
     let cur

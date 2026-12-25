@@ -57,7 +57,14 @@ async function anyFrameDrawn(c) {
   return false
 }
 
-export async function runStorm({ n = IPHONE_N, seed = 1, routes = ROUTES, gap = [60, 600], finalRoute = '/station', onProgress } = {}) {
+// GPU object counts once the scene has stopped loading (unchanged for 1.5 s), so a slow phone is not mistaken for a leak
+async function steadyMemory(max = 15000) {
+  let was = '', since = performance.now()
+  for (const t0 = since; performance.now() - t0 < max && performance.now() - since < 1500; await sleep(100)) { const k = JSON.stringify(memory()); if (k !== was || k === 'null') { was = k; since = performance.now() } }
+  return memory()
+}
+
+export async function runStorm({ n = IPHONE_N, seed = 1, routes = ROUTES, gap = [60, 600], finalRoute = '/station', onProgress, stop } = {}) {
   const res = { n, seed, startedAt: Date.now(), ok: false, failures: [], errors: [], maxLive: 0, memory: null, baseline: null }
   const unhandled = []
   const onRej = (e) => unhandled.push(String(e.reason?.message || e.reason))
@@ -68,13 +75,13 @@ export async function runStorm({ n = IPHONE_N, seed = 1, routes = ROUTES, gap = 
     // baseline: the final route visited calmly
     navigate(finalRoute)
     if (!(await settled(finalRoute))) res.failures.push(`baseline: ${finalRoute} never settled`)
-    await sleep(800)
-    res.baseline = memory()
+    res.baseline = await steadyMemory()
     clearErrors()
     const sample = setInterval(() => { res.maxLive = Math.max(res.maxLive, stats().live) }, 50)
     const steps = planStorm({ n, seed, routes, gap })
     let i = 0
     for (const st of steps) {
+      if (stop?.()) break
       if (st.kind === 'back') history.back()
       else if (st.kind === 'forward') history.forward()
       else if (st.kind === 'double') { navigate(st.to); await sleep(40); navigate(st.to) }
@@ -84,11 +91,11 @@ export async function runStorm({ n = IPHONE_N, seed = 1, routes = ROUTES, gap = 
     }
     navigate(finalRoute)
     const okFinal = await settled(finalRoute, 30000)
-    await sleep(1500)
+    const settledMemory = await steadyMemory()
     clearInterval(sample)
     res.maxLive = Math.max(res.maxLive, stats().live)
     res.live = stats().live
-    res.memory = memory()
+    res.memory = settledMemory
     res.errors = getErrors().map((e) => `${e.source}: ${e.message}`)
     res.unhandled = unhandled
     if (!okFinal) res.failures.push(`final route ${finalRoute} did not show its page`)

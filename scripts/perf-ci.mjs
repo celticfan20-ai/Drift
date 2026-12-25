@@ -1,6 +1,7 @@
 // The in-app Quick test, run headless. Build first: npm run build
 //   npm run perf:ci                 Quick test (~3 min), exits 1 on anything BROKEN or WRONG
 //   npm run perf:ci -- --full       the Full test
+//   npm run perf:ci -- --all        what the Test everything button does
 //   npm run perf:ci -- --only=globe/mars,station
 // Software GL: speed is never judged here, only crashes, black screens, stuck loading, text and leaks.
 import http from 'node:http'
@@ -12,7 +13,7 @@ import { textReport, rankProblems } from '../src/lib/perf/checks.js'
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const dist = path.join(root, 'dist')
 const arg = (k, d) => (process.argv.find((a) => a.startsWith(`--${k}=`)) || '').split('=')[1] ?? d
-const full = process.argv.includes('--full')
+const all = process.argv.includes('--all'), full = process.argv.includes('--full')
 const only = arg('only', '')
 const port = Number(arg('port', 4180))
 
@@ -30,10 +31,10 @@ const server = http.createServer((req, res) => {
 
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-webgl', '--ignore-gpu-blocklist', '--no-sandbox', '--autoplay-policy=no-user-gesture-required'] })
 const page = await (await browser.newContext({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true })).newPage()
-await page.goto(`http://localhost:${port}/perf?autorun=${full ? 'full' : 'quick'}&ci=1${only ? `&only=${only}` : ''}`, { waitUntil: 'domcontentloaded' })
+await page.goto(`http://localhost:${port}/perf?autorun=${all ? 'all' : full ? 'full' : 'quick'}&ci=1${only ? `&only=${only}` : ''}`, { waitUntil: 'domcontentloaded' })
 let report = null
 try {
-  await page.waitForFunction(() => window.__testReport, null, { timeout: (full ? 15 : 6) * 60000, polling: 1000 })
+  await page.waitForFunction(() => window.__testReport, null, { timeout: (all ? 40 : full ? 15 : 6) * 60000, polling: 1000 })
   report = await page.evaluate(() => window.__testReport)
 } catch (e) {
   const partial = await page.evaluate(() => JSON.parse(localStorage.getItem('drift.test') || 'null')).catch(() => null)

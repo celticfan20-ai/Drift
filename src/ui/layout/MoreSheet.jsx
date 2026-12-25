@@ -69,7 +69,7 @@ export default function MoreSheet({ open, onClose }) {
       </label>
       <h3 className="sheet-h">Tools</h3>
       <button className="m-link" onClick={() => go('/drift')}><span><b>Drift float</b><small>Real-time Jupiter clouds, wind down</small></span><IconChevron /></button>
-      <button className="m-link" onClick={() => go('/perf')}><span><b>Perf lab</b><small>Measure heat and battery use, copy a report</small></span><IconChevron /></button>
+      <button className="m-link" onClick={() => go('/perf')}><span><b>Test everything</b><small>One button checks the speed of every screen</small></span><IconChevron /></button>
       <OfflineRow />
       <BuildRow />
     </Sheet>

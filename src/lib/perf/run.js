@@ -12,10 +12,14 @@ import { conditionsSite, siteFor } from '../conditions/sites.js'
 import { WEATHER_WORLDS } from '../../ui/layout/routes.js'
 import { probe } from './probe.js'
 import { domChecks } from './detectors.js'
-import { frameProblem, frameStats, textProblems } from './checks.js'
+import { getFpsCap, getPowerMode } from './power.js'
+import { runStorm } from './storm.js'
+import { drawnStats, frameProblem, frameStats, speedProblems, textProblems } from './checks.js'
 
 const KEY = 'drift.test'
-const DWELL = { quick: 2200, full: 10000 }
+const DWELL = { quick: 2200, full: 10000, all: 5500 }
+const STORM_N = 80
+const WARM = '/station/jupiter' // looked at again at the very end: slower then means the phone got warm
 const BUDGET_SEC = 165 // past this Quick only glances at what is left
 const HEAT_SEC = 300
 const NEUTRAL = '/worlds' // no canvas: what is still alive here was left behind
@@ -25,7 +29,7 @@ const save = (r) => {
   try { localStorage.setItem(KEY, JSON.stringify(r)) } catch { try { localStorage.setItem(KEY, JSON.stringify({ ...r, problems: r.problems.map((p) => ({ ...p, shot: undefined })) })) } catch { /* full */ } }
 }
 
-let state = null // { label, i, n, left } while running
+let state = null // { label, i, n, left (minutes) } while running
 const subs = new Set()
 const set = (s) => { state = s; subs.forEach((f) => f()) }
 export const useRun = () => useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f) }, () => state)
@@ -43,11 +47,55 @@ function phone() {
   return `${dev}${os ? ` iOS ${os[1]}.${os[2]}` : ''} · ${innerWidth}x${innerHeight} @${window.devicePixelRatio || 1}x · ${app}`
 }
 
-// Watch for errors and new WebGL contexts for the length of a run. Contexts keep their drawing buffer while
-// testing, so a frame can be read back at any time (black-screen check and screenshots).
+// The scenes report every picture they draw here (probe.js). A picture can only be read in the moment it is drawn,
+// so the black-screen check and the screenshots ask for one and get it from the next frame.
+const rec = {
+  times: [], want: null,
+  frame(now) { this.times.push(now) },
+  gpuEnd() { const w = this.want; if (w) { this.want = null; w() } },
+  tier() {}, pass() {}, setIdle() {}, setInfo() {},
+}
+let small = null // the newest screenshot
+/** Reads the picture on screen: { data } (24x48) or null if nothing was drawn within a second. */
+const picture = () => new Promise((done) => {
+  const t = setTimeout(() => { rec.want = null; done(null) }, 1000)
+  rec.want = () => {
+    clearTimeout(t)
+    const c = mainCanvas(), g = c && grab(c, 24, 48), s = c && grab(c, 96, Math.round((96 * c.clientHeight) / Math.max(1, c.clientWidth)))
+    small = s?.t.toDataURL('image/jpeg', 0.6)
+    done(g)
+  }
+})
+
+// A finger moving slowly over the picture, so the scene does its real work. Drift has its own; a globe is also zoomed.
+async function lookAround(ms, sc) {
+  const own = sc.path.startsWith('/drift?'), c = mainCanvas()
+  probe.autoPan = own; probe.autoZoom = sc.path.startsWith('/globe')
+  const send = (type, x, y) => c?.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 77, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y, buttons: type === 'pointerup' ? 0 : 1 }))
+  const at = (t) => [innerWidth * (0.5 + 0.35 * Math.sin(t / 700)), innerHeight * (0.45 + 0.06 * Math.sin(t / 1100))]
+  const t0 = performance.now()
+  if (!own) send('pointerdown', ...at(0))
+  try {
+    rec.times = []
+    return await measure(ms, own ? null : () => send('pointermove', ...at(performance.now() - t0)))
+  } finally {
+    if (!own) { // back to where it began, slowly enough not to be a flick, so the view is not left on empty sky
+      const from = at(performance.now() - t0), home = at(0)
+      for (let k = 1; k <= 14; k++) { const e = Math.min(1, k / 9); send('pointermove', from[0] + (home[0] - from[0]) * e, from[1] + (home[1] - from[1]) * e); await frame() }
+      send('pointerup', ...home)
+    }
+    probe.autoPan = probe.autoZoom = false
+  }
+}
+
+// A still scene only draws while something moves, so its picture is taken while looking around.
+const movingPicture = async (sc) => (await Promise.all([picture(), lookAround(500, sc)]))[0]
+
+// Watch for errors and new WebGL contexts for the length of a run.
 function install() {
   const errors = [], contexts = []
-  const orig = { get: HTMLCanvasElement.prototype.getContext, err: console.error }
+  const orig = { get: HTMLCanvasElement.prototype.getContext, err: console.error, cap: Element.prototype.setPointerCapture }
+  Element.prototype.setPointerCapture = function (id) { if (id !== 77) orig.cap.call(this, id) } // the pretend finger cannot be captured
   const onErr = (e) => errors.push(String(e.message || e.type))
   const onRej = (e) => errors.push(String(e.reason?.message || e.reason))
   window.addEventListener('error', onErr)
@@ -55,7 +103,7 @@ function install() {
   console.error = (...a) => { errors.push(a.map((x) => x?.message || String(x)).join(' ')); orig.err.apply(console, a) }
   HTMLCanvasElement.prototype.getContext = function (type, opts) {
     const gl = /webgl/.test(type)
-    const ctx = orig.get.call(this, type, gl ? { ...opts, preserveDrawingBuffer: true } : opts)
+    const ctx = orig.get.call(this, type, opts)
     if (gl && ctx && !contexts.some((c) => c.ctx === ctx)) contexts.push({ ctx, canvas: this })
     return ctx
   }
@@ -63,6 +111,7 @@ function install() {
     errors, contexts,
     remove() {
       HTMLCanvasElement.prototype.getContext = orig.get
+      Element.prototype.setPointerCapture = orig.cap
       console.error = orig.err
       window.removeEventListener('error', onErr)
       window.removeEventListener('unhandledrejection', onRej)
@@ -70,7 +119,7 @@ function install() {
   }
 }
 
-const mainCanvas = () => [...document.querySelectorAll('.page canvas')].map((c) => ({ c, a: c.clientWidth * c.clientHeight })).sort((a, b) => b.a - a.a)[0]?.c
+const mainCanvas = () => [...document.querySelectorAll('.page canvas:not(.jo-veil)')].map((c) => ({ c, a: c.clientWidth * c.clientHeight })).sort((a, b) => b.a - a.a)[0]?.c
 function grab(c, w, h) {
   try {
     const t = document.createElement('canvas'); t.width = w; t.height = h
@@ -79,7 +128,6 @@ function grab(c, w, h) {
     return { t, data: g.getImageData(0, 0, w, h).data }
   } catch { return null }
 }
-const shot = () => { const c = mainCanvas(); if (!c) return undefined; const g = grab(c, 96, Math.round((96 * c.clientHeight) / Math.max(1, c.clientWidth))); return g?.t.toDataURL('image/jpeg', 0.6) }
 
 const pathOf = (p) => p.split('?')[0]
 function loadState(sc) {
@@ -87,7 +135,7 @@ function loadState(sc) {
   if (document.querySelector('.scene-failed, .jv-loading .loading-note') && /could not/i.test(document.body.textContent)) return 'failed'
   const pg = document.querySelector('.page')
   if (!pg || pg.dataset.route !== pathOf(sc.path) || document.querySelector('.boot, .scene-loading:not(.done), .jv-loading')) return 'wait'
-  if (sc.test === 'scene' && !mainCanvas()) return 'wait'
+  if (sc.test === 'scene' && (!mainCanvas() || (sc.path.startsWith('/journey') && !window.__scene))) return 'wait'
   return 'ok'
 }
 
@@ -117,12 +165,13 @@ function textLayout() {
   return [...new Set(out)].slice(0, 2)
 }
 
-async function measure(ms) {
+async function measure(ms, each) {
   const dts = []
   let last = null
   const end = performance.now() + ms
   while (performance.now() < end && !stopped) {
     await frame()
+    each?.()
     const now = performance.now()
     if (last != null) dts.push(now - last)
     last = now
@@ -131,12 +180,16 @@ async function measure(ms) {
 }
 
 async function open(sc, add, limit = 12000) { // software GL (ci) builds the 3D scenes far slower than a phone
+  if (document.querySelector('.page')?.dataset.route === pathOf(sc.path)) { navigate(NEUTRAL); await sleep(600) } // the same screen again starts afresh
+  if (sc.path.startsWith('/drift-lab')) limit = limit > 12000 ? 180000 : 30000 // it computes its whole atmosphere first: a second or so on a phone, 90 s in software
+  rec.times = []
   const t0 = performance.now()
   navigate(sc.path)
   let s = 'wait'
   while (performance.now() - t0 < limit && !stopped) {
     await sleep(limit > 12000 ? 30 : 60)
     s = loadState(sc)
+    if (s === 'ok' && sc.test === 'scene' && !rec.times.length) s = 'wait' // open means the first picture is there
     if (s !== 'wait') break
   }
   const ms = performance.now() - t0
@@ -147,35 +200,36 @@ async function open(sc, add, limit = 12000) { // software GL (ci) builds the 3D 
 }
 
 async function visit(sc, { mode, ci, watch, report, deadline }) {
-  const add = (sev, msg, withShot) => report.problems.push({ sev, scene: sc.name, msg, shot: withShot && report.problems.filter((p) => p.shot).length < 8 ? shot() : undefined })
+  const add = (sev, msg, withShot) => report.problems.push({ sev, scene: sc.name, msg, shot: withShot && report.problems.filter((p) => p.shot).length < 8 ? small || undefined : undefined })
   const errAt = watch.errors.length, glAt = watch.contexts.length
   const rushed = mode === 'quick' && performance.now() > deadline
   const isScene = sc.test === 'scene'
-  probe.autoPan = probe.autoZoom = isScene && sc.path.startsWith('/globe')
+  small = null
   const { ok, ms } = await open(sc, add, ci ? 40000 : 12000)
   if (ok && sc.tap) { document.querySelector(sc.tap)?.click(); await sleep(350) }
   if (ok) {
     if (isScene) window.dispatchEvent(new Event('drift:sound-start')) // turn this screen's sound on (silently)
     const weather = sc.path.startsWith('/weather/')
     const short = ci && mode === 'quick' // headless does not judge speed, so it only needs the screen to settle
-    const fs = await measure(isScene ? (short ? 150 : rushed ? 700 : DWELL[mode]) : short ? 80 : weather ? 250 : 500)
+    const run = isScene ? await perform(sc, short ? 150 : rushed ? 700 : DWELL[mode], short) : await measure(short ? 80 : weather ? 250 : 500)
     if (isScene) {
       let c, bad
       for (let i = 0; i < 4 && (i === 0 || bad); i++) { // a picture still arriving is not a black screen: look again for up to 6 s
-        if (i) await sleep(2000)
+        if (i) await sleep(1500)
         c = mainCanvas()
-        const g = c && grab(c, 24, 48)
-        bad = g && frameProblem(g.data, 24, 48)
+        const g = c && await movingPicture(sc)
+        bad = g ? frameProblem(g.data, 24, 48) : 'none'
       }
       if (bad === 'black') add(3, 'Black screen', true)
+      if (bad === 'none' && !ci) add(3, 'Nothing is drawn while looking around') // a slow test computer can take seconds for one picture
       if (bad === 'half') add(2, 'Half the screen is black', true)
       if (c) { const r = c.getBoundingClientRect(); if (r.width < innerWidth - 2 || r.height < innerHeight - 2) add(2, 'The picture does not fill the screen', true) }
       if (!ci) {
-        if (fs.fps && fs.fps < 24) add(1, `Slow: ${fs.fps} frames a second`, true)
-        if (fs.worstMs > 600) add(1, `Froze for ${(fs.worstMs / 1000).toFixed(1)} s`)
-        if (ms > 6000) add(1, `Slow to open: ${(ms / 1000).toFixed(1)} s`)
+        for (const m of speedProblems({ ...run, load: ms }, getFpsCap())) add(1, m, /^Slow:/.test(m))
+        if (run.froze > 600) add(1, `Froze for ${(run.froze / 1000).toFixed(1)} s after opening`)
       }
-      report.scenes.push({ name: sc.name, load: Math.round(ms), fps: fs.fps, worst: fs.worstMs })
+      report.scenes.push({ name: sc.name, load: Math.round(ms), fps: run.fps, worst: run.worstMs, late: run.late, soft: run.soft, still: run.still })
+      if (mode === 'all') await insides(sc, { ci, add, report })
     }
     const text = document.querySelector('#root')?.innerText || ''
     for (const p of textProblems(text, 'us')) add(p.sev, p.msg, true)
@@ -183,7 +237,6 @@ async function visit(sc, { mode, ci, watch, report, deadline }) {
     for (const c of domChecks()) if (!c.pass && /^Layout/.test(c.name) && !/tap target/.test(c.detail)) add(1, c.detail.replace(/^\d+ issue\(s\): /, 'Layout: ').slice(0, 160), true)
     if (sc.tap) document.querySelector('.sheet-handle')?.click()
   }
-  probe.autoPan = probe.autoZoom = false
   if (isScene && !ok) { navigate(NEUTRAL); await sleep(1400); watch.contexts.splice(glAt) }
   if (isScene && ok) {
     navigate(NEUTRAL)
@@ -197,26 +250,59 @@ async function visit(sc, { mode, ci, watch, report, deadline }) {
   for (const m of [...new Set(watch.errors.slice(errAt))].slice(0, 2)) add(3, `JavaScript error: ${m.slice(0, 140)}`)
 }
 
+// One scene: a moment of rest, then looking around. Speed is judged by the pictures drawn while looking around.
+async function perform(sc, ms, short) {
+  const wide = () => window.__scene?.stage?.sharpness?.().out
+  const before = wide(), rest = await measure(short ? ms : ms * 0.27)
+  const ticks = await lookAround(short ? ms : ms * 0.73, sc)
+  const d = drawnStats(rec.times, getFpsCap()) || { ...ticks, fps: Math.min(ticks.fps, getFpsCap()), late: 0, still: true }, after = wide()
+  return { ...d, froze: rest.worstMs, soft: before && after < before - 0.01 ? `softened ${before.toFixed(1)}x to ${after.toFixed(1)}x` : undefined }
+}
+
+// The other views inside a place ("Stand there", "Neptune", "Journey"...), each by its own button.
+async function insides(sc, { ci, add, report }) {
+  const buttons = () => [...document.querySelectorAll('.w-seg[aria-label="What to see"] button')]
+  const names = buttons().slice(1).map((b) => b.textContent)
+  const trip = [...document.querySelectorAll('.w-trip')].find((b) => b.textContent === 'Journey')
+  for (const name of trip ? [...names, 'Journey'] : names) {
+    if (stopped) return
+    const label = `${sc.name}, ${name}`, bad = (sev, msg, s) => add(sev, `${name}: ${msg}`, s), t0 = performance.now()
+    set({ ...state, label })
+    ;(name === 'Journey' ? [...document.querySelectorAll('.w-trip')].find((b) => b.textContent === name) : buttons().find((b) => b.textContent === name))?.click()
+    await sleep(150)
+    while (document.querySelector('.scene-loading:not(.done)') && performance.now() - t0 < (ci ? 40000 : 12000) && !stopped) await sleep(60)
+    if (document.querySelector('.scene-loading:not(.done)')) { if (!stopped) bad(3, 'Stuck loading'); return }
+    const load = performance.now() - t0, run = await perform(sc, ci ? 150 : 4000, ci)
+    let g = await movingPicture(sc), wrong = g && frameProblem(g.data, 24, 48)
+    if (!g || wrong === 'black') { await sleep(2000); g = await movingPicture(sc); wrong = g && frameProblem(g.data, 24, 48) }
+    if (wrong === 'black') bad(3, 'Black screen', true)
+    if (!g && !ci) bad(3, 'Nothing is drawn while looking around')
+    if (!ci) for (const m of speedProblems({ ...run, load }, getFpsCap())) bad(1, m, /^Slow:/.test(m))
+    report.scenes.push({ name: label, load: Math.round(load), fps: run.fps, worst: run.worstMs, late: run.late, soft: run.soft, still: run.still })
+  }
+}
+
 function dataChecks(report) {
   for (const w of WEATHER_WORLDS) {
     try { for (const r of conditions(w, conditionsSite(siteFor(w)), new Date())) if (/wind/i.test(r.id) && typeof r.value === 'number' && r.value < 0) report.problems.push({ sev: 2, scene: `Weather: ${w}`, msg: `Negative wind speed in the data (${r.value})` }) } catch (e) { report.problems.push({ sev: 3, scene: `Weather: ${w}`, msg: `Weather data failed: ${e.message}` }) }
   }
 }
 
-async function session(title, total, fn) {
+async function session(title, total, fn, extra) {
   if (state) return null
   stopped = false
   const report = {
     status: 'running', title, at: Date.now(), phone: phone(), done: 0, total, seconds: 0, problems: [], scenes: [], notes: [], current: '',
     version: typeof __VERSION__ !== 'undefined' ? __VERSION__ : 'dev', commit: typeof __COMMIT__ !== 'undefined' ? __COMMIT__ : 'dev', // eslint-disable-line no-undef
   }
-  const units = getUnits()
-  const sound = localStorage.getItem('drift.sound')
+  Object.assign(report, extra)
+  const { units, sound } = report.was = extra?.was || { units: getUnits(), sound: localStorage.getItem('drift.sound') }
   window.__quickTest = true
   setUnits('us')
   localStorage.setItem('drift.sound', 'on')
   testAudio(true)
   const watch = install()
+  probe.rec = rec
   let lock = null
   try { lock = await navigator.wakeLock?.request('screen') } catch { /* not allowed */ }
   const onVis = async () => { if (!document.hidden) try { lock = await navigator.wakeLock?.request('screen') } catch { /* no */ } }
@@ -225,12 +311,12 @@ async function session(title, total, fn) {
     document.removeEventListener('visibilitychange', onVis)
     lock?.release?.()
     watch.remove()
+    probe.rec = null
     testAudio(false)
-    setUnits(units)
-    if (sound == null) localStorage.removeItem('drift.sound'); else localStorage.setItem('drift.sound', sound)
+    putBack({ units, sound })
     report.status = 'done'
     report.stopped = stopped
-    report.seconds = Math.round((Date.now() - report.at) / 1000)
+    report.seconds = Math.round((Date.now() - report.at) / 1000) + (report.before || 0)
     save(report)
     set(null)
     navigate('/perf')
@@ -240,18 +326,63 @@ async function session(title, total, fn) {
   return report
 }
 
-export function runTest(mode = 'quick', { ci = false, only } = {}) {
+/** Roughly how long these screens take on a phone, with the further views inside them, then `end` minutes for the closing checks. */
+export const minutes = (list, end = 1.5) => Math.ceil(list.reduce((t, s) => t + (s.test === 'scene' ? 13 : 1.2), 0) / 60 + end)
+const TITLES = { quick: 'Quick test', full: 'Full test', all: 'Test of everything' }
+const visible = () => new Promise((r) => { if (!document.hidden) return r(); const f = () => { if (!document.hidden) { document.removeEventListener('visibilitychange', f); r() } }; document.addEventListener('visibilitychange', f) })
+
+/** from: a report cut short by a crash or reload; the test carries on after the screen it was on. */
+export function runTest(mode = 'quick', { ci = false, only, from } = {}) {
   const list = scenes(mode).filter((s) => !only || only.some((k) => s.path.includes(k)))
-  return session(mode === 'full' ? 'Full test' : 'Quick test', list.length, async (report, watch) => {
+  const all = mode === 'all', extras = all && !only ? 2 : 0, total = list.length + extras
+  const start = from ? Math.min(from.done + 1, list.length) : 0
+  const extra = { mode, ...(from && { problems: from.problems, scenes: from.scenes, done: start, before: (from.before || 0) + from.seconds }) }
+  return session(TITLES[mode], total, async (report, watch) => {
     const deadline = performance.now() + BUDGET_SEC * 1000
     const heap0 = performance.memory?.usedJSHeapSize
-    dataChecks(report)
-    for (let i = 0; i < list.length && !stopped; i++) {
-      report.current = list[i].name
-      save(report)
-      set({ label: list[i].name, i, n: list.length })
-      await visit(list[i], { mode, ci, watch, report, deadline })
-      report.done = i + 1
+    const step = (label, i) => { report.current = label; save(report); set({ label, i, n: total, left: all ? minutes(list.slice(i), i > list.length ? 0.4 : 1.5) : 0 }) }
+    let away = false
+    const onHide = () => { if (document.hidden) away = true }
+    document.addEventListener('visibilitychange', onHide)
+    try {
+      if (!from) dataChecks(report)
+      for (let i = start; i < list.length && !stopped; i++) {
+        step(list[i].name, i)
+        for (let go = 0; go < 3; go++) { // the phone was locked or another app was opened: that visit says nothing, so do it again
+          await visible()
+          away = false
+          const keep = [report.problems.length, report.scenes.length]
+          await visit(list[i], { mode, ci, watch, report, deadline })
+          if (!away || stopped) break
+          report.problems.length = keep[0]; report.scenes.length = keep[1]
+        }
+        report.done = i + 1
+      }
+    } finally { document.removeEventListener('visibilitychange', onHide) }
+    if (extras && !stopped) {
+      step('Fast switching between screens', list.length)
+      probe.rec = null
+      const res = await runStorm({ n: STORM_N, stop: () => stopped, onProgress: (k, n) => set({ ...state, label: `Fast switching between screens ${k}/${n}` }) })
+      probe.rec = rec
+      if (!stopped) { report.problems.push(...res.failures.map((m) => ({ sev: 3, scene: 'Fast switching', msg: m.slice(0, 160) }))); report.done++ }
+    }
+    if (extras && !stopped) {
+      step('Is the phone still fast when warm?', list.length + 1)
+      const sc = list.find((s) => s.path === WARM), first = report.scenes.find((s) => s.name === sc.name)
+      navigate(NEUTRAL); await sleep(1500)
+      const { ok } = await open(sc, (sev, msg) => report.problems.push({ sev, scene: sc.name, msg }), ci ? 40000 : 12000)
+      if (ok) {
+        const run = await perform(sc, ci ? 150 : 15000, ci)
+        if (first && !ci) {
+          report.notes.push(`${sc.name} at the start and when warm: ${first.fps} → ${run.fps} frames a second`)
+          if (run.fps < first.fps * 0.85) report.problems.push({ sev: 2, scene: sc.name, msg: `Slows down when the phone is warm: ${first.fps} → ${run.fps} frames a second` })
+        }
+      }
+      report.done++
+    }
+    if (all && report.scenes.length) {
+      const cap = getFpsCap(), good = report.scenes.filter((s) => s.fps >= cap * 0.8).length, opens = report.scenes.map((s) => s.load).sort((a, b) => a - b)
+      report.notes.unshift(`${good} of ${report.scenes.length} views ran smoothly (aim: ${cap} frames a second, power setting "${getPowerMode()}")`, `Usually opens in ${(opens[opens.length >> 1] / 1000).toFixed(1)} s, slowest ${(opens.at(-1) / 1000).toFixed(1)} s`)
     }
     if (heap0) {
       const mb = (x) => Math.round(x / 1048576)
@@ -259,7 +390,7 @@ export function runTest(mode = 'quick', { ci = false, only } = {}) {
       report.notes.push(`Memory: ${mb(heap0)} → ${mb(heap1)} MB`)
       if (mb(heap1 - heap0) > 200) report.problems.push({ sev: 1, scene: 'All screens', msg: `Memory grew by ${mb(heap1 - heap0)} MB during the test` })
     }
-  })
+  }, extra)
 }
 
 /** One heavy scene for five minutes. `battery` is the % before, typed by the user (Safari cannot read it). */
@@ -288,12 +419,15 @@ export function runHeat(path, battery) {
   })
 }
 
+function putBack({ units, sound }) { setUnits(units); if (sound == null) localStorage.removeItem('drift.sound'); else localStorage.setItem('drift.sound', sound) }
+
 /** A report left "running" means the app reloaded or crashed mid-test: that is the finding. */
 export function recoverReport() {
   const r = loadReport()
   if (r?.status !== 'running' || state) return r
   r.status = 'done'
-  r.stopped = true
+  r.stopped = r.crashed = true
+  if (r.was) putBack(r.was)
   r.seconds = Math.round((Date.now() - r.at) / 1000)
   r.problems.push({ sev: 3, scene: r.current || 'unknown screen', msg: 'The app reloaded or crashed here' })
   save(r)

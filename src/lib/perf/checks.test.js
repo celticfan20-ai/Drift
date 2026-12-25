@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { frameProblem, frameStats, rankProblems, textProblems, textReport, MAX_LINES } from './checks.js'
+import { drawnStats, speedProblems, frameProblem, frameStats, rankProblems, textProblems, textReport, MAX_LINES } from './checks.js'
 
 const msgs = (t, u) => textProblems(t, u).map((p) => p.msg.split(':')[0])
 describe('text checks', () => {
@@ -35,5 +35,22 @@ describe('report', () => {
     expect(textReport({ ...base, problems: [] })).toContain('PASS')
     const many = Array.from({ length: 200 }, (_, i) => p(1, `S${i}`, `Problem ${String.fromCharCode(65 + (i % 26))}${String.fromCharCode(65 + Math.floor(i / 26))}`))
     expect(textReport({ ...base, problems: many }).split('\n').length).toBeLessThanOrEqual(MAX_LINES)
+  })
+})
+describe('speed while looking around', () => {
+  const at = (step, n) => Array.from({ length: n }, (_, i) => i * step)
+  it('counts the pictures really drawn', () => {
+    expect(drawnStats(at(1000 / 30, 90), 30)).toEqual({ fps: 30, late: 0, worstMs: 33 })
+    expect(drawnStats(at(66, 40), 30)).toMatchObject({ fps: 15, late: 100 })
+    expect(drawnStats([0, 33], 30)).toBe(null)
+  })
+  it('judges against the power setting, not a fixed number', () => {
+    expect(speedProblems({ fps: 20, worstMs: 60, load: 900 }, 20)).toEqual([])
+    expect(speedProblems({ fps: 20, worstMs: 400, load: 7000 }, 30)).toHaveLength(3)
+  })
+  it('lists every view in the copied text of a full run only', () => {
+    const r = { version: '1', commit: 'x', title: 'T', phone: 'p', at: 0, done: 1, total: 1, seconds: 1, problems: [], scenes: [{ name: 'A', load: 900, fps: 30, worst: 40 }, { name: 'B', load: 900, fps: 12, worst: 90 }] }
+    expect(textReport(r)).not.toContain('Speed')
+    const t = textReport({ ...r, mode: 'all' }); expect(t.indexOf('B: ')).toBeLessThan(t.indexOf('A: '))
   })
 })

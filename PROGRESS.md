@@ -1,5 +1,10 @@
 # Progress
 
+## 2026-12-25: Test everything (v0.30.0)
+- `/perf` is now one button that tests every screen, Watch place and view, measured from pictures really drawn while the view is dragged. Can carry on after a crash. The old tests are under "Shorter and single tests". See `docs/PERF_LAB.md`.
+- The tester found one real fault, fixed: leaving the Drift lab while it was still computing threw an error. The switch storm now waits for loading to settle before it compares graphics memory (it reported a false leak on slow machines).
+- Decision: slow is judged against the power setting, not a fixed 24. Not run on a real iPhone; the first real numbers come from the owner's copied report.
+
 ## 2026-12-24: OVERNIGHT BUILD (the list to carry on from)
 The brief: finish the weak scenes, make the phone a window, northern lights, 17 new places, Tonight, Night journey, Light's travel time, polish, then OVERNIGHT.md. Bar: every view built from a real photograph or real data, judged next to the Pleiades "Stay" view.
 - [x] 1b Three weakest views: Jupiter (now real Juno photographs; the old painted one stays at `/view/jupiter-clouds`), Europa (ice reads as ice), Uranus and every other night side ("See daylight").

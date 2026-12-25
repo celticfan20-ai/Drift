@@ -37,6 +37,24 @@ export function frameStats(dts) {
   return { fps: Math.round(1000 / s[s.length >> 1]), worstMs: Math.round(s.at(-1)) }
 }
 
+/** How a scene ran while the view was moving. times: when each picture was drawn (ms); cap: how many a second it aims for. */
+export function drawnStats(times, cap) {
+  const d = times.slice(1).map((t, i) => t - times[i])
+  if (d.length < 5) return null
+  const span = times.at(-1) - times[0]
+  return { fps: Math.round((1000 * d.length) / span), late: Math.round((100 * d.filter((x) => x > 1500 / cap).length) / d.length), worstMs: Math.round(Math.max(...d)) }
+}
+/** What is wrong with those numbers, in words. */
+export function speedProblems({ fps, worstMs, load }, cap) {
+  const out = []
+  if (fps && fps < cap * 0.8) out.push(`Slow: ${fps} frames a second (should be ${cap})`)
+  if (worstMs > 300) out.push(`Hitched for ${(worstMs / 1000).toFixed(1)} s while looking around`)
+  if (load > 6000) out.push(`Slow to open: ${(load / 1000).toFixed(1)} s`)
+  return out
+}
+export const slowestFirst = (scenes) => [...scenes].sort((a, b) => a.fps - b.fps || b.worst - a.worst || (b.load || 0) - (a.load || 0))
+export const speedText = (s) => `${s.load ? `opens ${(s.load / 1000).toFixed(1)} s · ` : ''}${s.fps} fps · longest pause ${(s.worst / 1000).toFixed(2)} s${s.late > 5 ? ` · ${s.late}% late` : ''}${s.soft ? ` · picture ${s.soft}` : ''}${s.still ? ' · hardly redraws' : ''}`
+
 const SEV = { 3: 'BROKEN', 2: 'WRONG', 1: 'ROUGH' }
 /** Worst first; the same message from several scenes is one line. */
 export function rankProblems(problems) {
@@ -67,5 +85,6 @@ export function textReport(r) {
   const room = MAX_LINES - head.length - 1
   const body = ranked.slice(0, room).map((g, i) => `${i + 1}. ${problemText(g)}`)
   if (ranked.length > room) body.push(`… and ${ranked.length - room} smaller ones`)
-  return [...head, ...body].join('\n')
+  const speed = r.mode === 'all' && r.scenes?.length ? ['', 'Speed, slowest first:', ...slowestFirst(r.scenes).map((s) => `${s.name}: ${speedText(s)}`)] : []
+  return [...head, ...body, ...speed].join('\n')
 }
