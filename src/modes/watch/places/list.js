@@ -120,7 +120,7 @@ const ALL = [
     ],
   },
   {
-    id: 'triton', wait: true, name: 'Geysers on Triton', world: 'Triton', card: 'A plume of dust and gas, with Neptune overhead.', rate: 5, place: true, hum: 'triton', group: 'worlds', views: [{ id: 'stay', label: 'Stand there' }, { id: 'neptune', label: 'Neptune' }],
+    id: 'triton', name: 'Geysers on Triton', world: 'Triton', card: 'A plume of dust and gas, with Neptune overhead.', rate: 5, place: true, hum: 'triton', group: 'worlds', views: [{ id: 'stay', label: 'Stand there' }, { id: 'neptune', label: 'Neptune' }],
     load: () => import('./triton.js'), credit: 'After Voyager 2 pictures, NASA/JPL/USGS. Neptune’s true color after Irwin and others, 2024. Stars: Hipparcos, ESA.',
     about: [
       ['Real', 'The place, 50° south, 2° east, where Voyager 2 saw the plume Mahilani. Its height of about 5 miles, its sharp bend and its long drifting cloud follow the pictures. Neptune’s size, place and phase, the Sun and the stars are worked out for a real moment.'],
