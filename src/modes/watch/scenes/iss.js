@@ -10,6 +10,7 @@ import { EARTH } from './earthShader.js'
 import { stationAt, apply } from '../../../lib/astro/iss.js'
 import { loadPlaces, placeAt } from '../../../lib/astro/places.js'
 import { loadTrack } from '../issData.js'
+import { tapFacts, sunCard, hitBall, apart } from './tapFacts.js'
 import { norm, cross, dot, sub, mul, add, headingOf, clamp } from '../engine/look.js'
 
 const D = Math.PI / 180, V = (a) => new THREE.Vector3(...a)
@@ -21,11 +22,12 @@ export const season = (date) => { const m = date.getUTCMonth(); return m >= 4 &&
 /** Exposure, the way a camera is set: short while the Sun lights the horizon, long at night. sunLevel: the Sun's height over the horizon the station sees. */
 export const exposureFor = (sunLevel) => 0.92 + 0.8 * (1 - smooth(22, 80, sunLevel)) + 1.5 * smooth(-9, -2, sunLevel) * (1 - smooth(1, 9, sunLevel)) + 5.4 * (1 - smooth(-13, -1.5, sunLevel))
 
+const cardFor = { air: ['Airglow', 'A thin shell of air about 60 miles up, glowing faintly on its own at night as atoms settle down after a day of sunlight.'], blue: ['The blue line', 'All the air we breathe is in this thin band. Three quarters of it lies in the lowest 7 miles.'], aurora: ['Aurora', 'Electrons from space strike the thin air 60 to 200 miles up. Oxygen glows green, and red higher up. Drawn from where auroras usually are, not from tonight’s activity.'] }
 export default class IssScene {
   constructor(host, { clock }) {
     this.clock = clock
     this.stage = new Stage(host, { look: { pitch: -29, fov: 64, minPitch: -88, maxPitch: 30, sway: { yaw: 9, pitch: 1.8, yawT: 113, pitchT: 71 } } })
-    this.ac = new AbortController(); this.ready = false; this.hud = {}; this.rand = rng(Date.now() & 0xffff); this.bolts = Array.from({ length: 4 }, () => ({ t: 9, len: 0 })); this.nextBolt = 2
+    tapFacts(this, (d, pad) => this._what(d, pad)); this.ac = new AbortController(); this.ready = false; this.hud = {}; this.rand = rng(Date.now() & 0xffff); this.bolts = Array.from({ length: 4 }, () => ({ t: 9, len: 0 })); this.nextBolt = 2
   }
 
   async load(onStep) {
@@ -142,6 +144,18 @@ export default class IssScene {
     s.renderer.setRenderTarget(s.hdr); s.renderer.render(this.stars.scene, s.qCam)
     s.blend({ r: u.uR.value.toArray(), u: u.uU.value.toArray(), f: u.uF.value.toArray(), p: u.uUp.value.clone().multiplyScalar(1 + u.uH.value).toArray(), tan: u.uTan.value.toArray() })
     s.glowK = 0.05; s.contrast = 1.16; s.sat = 1.0
+  }
+
+  _what(d, pad) {
+    const u = this.u, g = this.st, P = mul(u.uUp.value.toArray(), 1 + u.uH.value), t = hitBall(P, d, 1), low = (Math.hypot(...sub(P, mul(d, dot(P, d)))) - 1) * RE_KM // how high over the ground the line of sight passes
+    if (t === null) {
+      if (apart(d, u.uSun.value.toArray()) < pad) return sunCard('iss')
+      if (apart(d, u.uMoon.value.toArray()) < pad) return { name: 'The Moon', fact: 'From the station it looks no bigger than from the ground: you are only a thousandth of the way there.' }
+      if (dot(P, d) > 0 || low > 330) return null
+      const [name, fact] = cardFor[u.uAur.value > 0.6 && low > 85 ? 'aurora' : this.sunLevel > -4 && low < 60 ? 'blue' : 'air']; return low < 130 || u.uAur.value > 0.6 ? { name, fact } : null
+    }
+    const h = norm(add(P, mul(d, t))), lat = Math.asin(h[2]) / D, lon = Math.atan2(h[1], h[0]) / D, pl = placeAt(this.places, lat, lon), away = Math.round(t * RE_KM * 0.621371 / 10) * 10, day = dot(h, u.uSun.value.toArray())
+    return { name: pl?.name || 'Earth', fact: `About ${away.toLocaleString('en-US')} miles from you. ${day > 0.1 ? `The station crosses ${away > 60 ? 'that distance' : 'it'} in ${Math.max(1, Math.round(away / 4.76 / 60))} min.` : day > -0.12 ? 'The line between day and night is passing over it.' : 'It is night there: the warm points are towns and roads.'}` }
   }
 
   /** What the screen says. */

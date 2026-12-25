@@ -7,6 +7,7 @@ import { noiseTexture } from '../engine/noise.js'
 import { makeStars } from '../engine/stars.js'
 import { MOON } from './moonShader.js'
 import { moonSky, lonLat, MOON_R, MOON_GM } from '../../../lib/astro/moonframe.js'
+import { tapFacts, sunCard, hitBall, apart } from './tapFacts.js'
 import { norm, cross, dot, sub, mul, add, clamp, headingOf } from '../engine/look.js'
 
 const D = Math.PI / 180, V = (a) => new THREE.Vector3(...a), wrap = (x) => ((x + 180) % 360 + 360) % 360 - 180
@@ -28,7 +29,7 @@ export function moonPlace(lon, lat) { let best = null; for (const [la, lo, r, na
 export default class MoonScene {
   constructor(host, { clock, params }) {
     this.clock = clock; this.ac = new AbortController(); this.t0 = null; this.lead = Number(params?.get('lead') ?? -70)
-    this.stage = new Stage(host, { look: { pitch: -24, fov: 46, minPitch: -88, maxPitch: 60, sway: { yaw: 2.2, pitch: 0.6, yawT: 97, pitchT: 71 } } })
+    this.stage = new Stage(host, { look: { pitch: -24, fov: 46, minPitch: -88, maxPitch: 60, sway: { yaw: 2.2, pitch: 0.6, yawT: 97, pitchT: 71 } } }); tapFacts(this, (d, pad) => this._what(d, pad))
   }
   async load(onStep) {
     const s = this.stage, r = s.renderer, signal = this.ac.signal, m = this.clock.now().getUTCMonth(), season = m >= 4 && m <= 9 ? 'jul' : 'dec'
@@ -77,6 +78,18 @@ export default class MoonScene {
     const e = clamp(0.29 / Math.max(lum, 0.04), 0.3, 2.7) * day + (1 - day) * (dot(eVec, sky.sun) > 0.97 ? 2.7 : 9)
     this.exp = this.exp === undefined || !dt ? e : this.exp + (e - this.exp) * (1 - Math.exp(-dt / 2.5)); s.exposure = this.exp; this.night = 1 - day
     this.view = { r: ax.r, u: ax.u, f: ax.f, p: P, tan }
+  }
+  _what(d, pad) {
+    const u = this.u, P = u.uP.value.toArray(), t = hitBall(P, d, MOON_R)
+    if (t === null) {
+      if (apart(d, u.uEarth.value.toArray()) < u.uAng.value / D + pad * 0.5) return { name: 'Earth', fact: `About 3.7 times as wide as the Moon looks from home. Right now ${Math.round(this.sky.lit * 100)}% of the side facing you is in daylight. Seen from one spot on the Moon, it hardly moves in the sky.` }
+      return apart(d, this.sky.sun) < pad ? sunCard('moon') : null
+    }
+    const h = norm(add(P, mul(d, t))), [lon, lat] = lonLat(h), name = moonPlace(lon, lat)
+    if (dot(h, this.sky.sun) < -0.02) return { name: 'The night side', fact: `Two weeks of darkness, down to about -280 °F. ${Math.abs(lon) < 90 ? 'What you can see is lit by Earthshine: sunlight that bounced off our own clouds and seas.' : 'No Earthshine reaches the far side, so only the stars light it.'}` }
+    if (/^Mare|^Ocean|^Sinus/.test(name)) return { name, fact: 'A plain of dark lava that filled a giant impact basin, most of it more than 3 billion years ago. Early astronomers took these for seas, and the name stayed.' }
+    if (/crater/.test(name)) return { name, fact: 'Dug out in minutes by a rock from space. With no wind or rain to wear it down, a crater here can last billions of years.' }
+    return { name: name[0].toUpperCase() + name.slice(1), fact: 'The bright highlands are the Moon’s first crust, about 4.4 billion years old, crowded with craters on top of craters.' }
   }
   frame(dt) {
     const s = this.stage, u = this.u; this._state(dt); this._tiles(dt); u.uSeed.value = (u.uSeed.value + 1) % 8

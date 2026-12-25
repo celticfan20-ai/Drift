@@ -6,6 +6,7 @@ import { loadTexture } from '../engine/textures.js'
 import { noiseTexture } from '../engine/noise.js'
 import { makeStars } from '../engine/stars.js'
 import { SATURN } from './saturnShader.js'
+import { tapFacts, sunCard, hitBall, apart } from './tapFacts.js'
 import { norm, cross, dot, sub, mul, clamp } from '../engine/look.js'
 
 const D = Math.PI / 180, TAU = Math.PI * 2, V = (a) => new THREE.Vector3(...a)
@@ -27,11 +28,12 @@ export const ringSpeed = (r) => Math.sqrt(GM / r)
 const PARTS = [[74500, 'Inside the rings'], [91975, 'the C ring'], [117570, 'the B ring'], [122170, 'the Cassini Division'], [133423, 'the A ring'], [133745, 'the Encke Gap'], [136780, 'the A ring'], [1e9, 'the outer edge']]
 export const partOf = (r) => PARTS.find(([e]) => r < e)[1]
 
+const RING_FACTS = { 'the C ring': 'Thin and dim. You can see straight through it.', 'the B ring': 'The brightest and heaviest of the rings, packed so close in places that hardly any sunlight gets through.', 'the Cassini Division': 'It looks empty from Earth, but it is a 3,000-mile-wide band of thinner ice. The pull of the moon Mimas helps keep its inner edge sharp.', 'the A ring': 'The outermost bright ring. Tiny moons inside it leave wakes shaped like propellers.', 'the Encke Gap': 'About 200 miles wide, swept clear by a small moon called Pan that circles inside it.' }
 export default class SaturnScene {
   constructor(host, { clock, params }) {
     this.clock = clock; this.ac = new AbortController()
     this.stage = new Stage(host, { look: { pitch: -14, fov: 62, minPitch: -88, maxPitch: 88, sway: { yaw: 5, pitch: 1.2, yawT: 127, pitchT: 83 } } })
-    this.p = Number(params?.get('ride') ?? 0.23); this.az = Number(params?.get('az') ?? 64); this.t = 0
+    tapFacts(this, (d, pad) => this._what(d, pad)); this.p = Number(params?.get('ride') ?? 0.23); this.az = Number(params?.get('az') ?? 64); this.t = 0
   }
   async load(onStep) {
     const s = this.stage, r = s.renderer, signal = this.ac.signal, o = { signal, wrapX: false, aniso: 1 }
@@ -70,6 +72,13 @@ export default class SaturnScene {
     this.view = { r: ax.r, u: ax.u, f: ax.f, p: [r, this.t * 0.00005, h], tan: [ty * s.w / s.h, ty] }
     const mid = 1 - smooth(1.5, 7, Math.abs(Math.asinh(h / H0))), lift = h > 0 ? 0 : smooth(0, 8, Math.asinh(-h / H0)), e = 1.12 + 0.35 * mid + 2.3 * lift; this.exp = this.exp === undefined ? e : this.exp + (e - this.exp) * (1 - Math.exp(-dt / 3)); s.exposure = this.exp
     this.sky = [X, Y, Z]; this.lift = lift
+  }
+  _what(d, pad) {
+    const u = this.u, r = this.r, h = this.h, P = [r, 0, h], ball = hitBall(P, d, 60268, 1.1086), t = d[2] ? -h / d[2] : -1, q = [r + d[0] * t, d[1] * t], R = Math.hypot(...q), sun = u.uSun.value.toArray(), ring = t > 0 && (ball === null || t < ball) && R > 74500 && R < 137000
+    if (ring && t < 0.4) return { name: 'Blocks of ice', fact: 'Nearly pure water ice, from grains like snow to pieces the size of a house. They bump together gently, at less than walking pace, and all of them circle Saturn as you do.' }
+    if (ring) { const dark = h > 0 && q[0] * sun[0] + q[1] * sun[1] < 0 && Math.hypot(...[...q, 0].map((v, i, a) => v - sun[i] * (a[0] * sun[0] + a[1] * sun[1]))) < 58000; if (dark) return { name: 'Saturn’s shadow', fact: 'The planet blocks the Sun here. Ice crossing this shadow cools by tens of degrees in a few hours, then warms again.' }; const part = partOf(R), name = part[0].toUpperCase() + part.slice(1); return { name, fact: `${RING_FACTS[part] || ''} In most places the rings are only about 30 feet thick.`.trim() } }
+    if (ball !== null) return { name: 'Saturn', fact: 'More than nine Earths wide, yet lighter than water for its size. Its clouds are ammonia ice in a yellow haze, and winds near the equator pass 1,000 miles an hour.' }
+    return apart(d, sun) < pad ? sunCard('saturn') : null
   }
   frame(dt) {
     const s = this.stage, u = this.u; this._state(dt); u.uSeed.value = (u.uSeed.value + 1) % 8

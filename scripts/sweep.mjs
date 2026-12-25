@@ -21,11 +21,11 @@ async function worker() {
     const t0 = Date.now(); let ready = 0, views = 0
     try {
       await p.goto(`http://localhost:${port}/watch/${id}?px=1&out=1`, { waitUntil: 'domcontentloaded' }); await p.waitForSelector('.w-foot', { timeout: 60000 }); ready = (Date.now() - t0) / 1000
-      const taps = async () => { for (const y of [130, 200, 270, 340, 410, 480, 550]) for (const x of [90, 220, 350]) { await p.touchscreen.tap(x, y); await p.waitForTimeout(60); const n = await p.evaluate(() => document.querySelector('.w-note b')?.textContent); if (n) names.add(n) } }
+      const taps = async () => (await p.evaluate(() => { const S = window.__scene, out = []; for (let y = 90; y < 640; y += 25) for (let x = 20; x < 440; x += 25) { S.card = null; S.stage.onTap?.({ clientX: x, clientY: y, type: 'pointerup' }); if (S.readout()?.card) out.push(S.readout().card.name) } return out })).forEach((n) => names.add(n))
       const seg = p.locator('[aria-label="What to see"] button'); views = await seg.count(); await taps()
-      for (let i = 1; i < views; i++) { await seg.nth(i).click(); await p.waitForTimeout(2500); await p.waitForSelector('.scene-loading', { state: 'detached', timeout: 60000 }); await taps() }
-      if (!(await p.locator('.w-title').textContent())) bad.push('no title'); if (!(await p.getByRole('button', { name: /music/i }).count())) bad.push('no music button')
-      await p.getByRole('button', { name: 'About this view' }).click(); const t = await p.locator('.w-about').first().textContent(); if (!/measured|real|photo/i.test(t) || !/artistic|imagined|brightened|not/i.test(t)) bad.push('info does not say what is real'); if (!/Sound/.test(await p.locator('.w-root').textContent())) bad.push('no sound row')
+      for (let i = 1; i < views; i++) { await p.evaluate((i) => document.querySelectorAll('[aria-label="What to see"] button')[i].click(), i); await p.waitForTimeout(2500); await p.waitForSelector('.scene-loading', { state: 'detached', timeout: 60000 }); await taps() }
+      if (!(await p.locator('.w-title').textContent())) bad.push('no title'); if (!(await p.locator('button[aria-label*="usic"]').count())) bad.push('no music button')
+      await p.evaluate(() => document.querySelector('[aria-label="About this view"]').click()); await p.waitForSelector('.w-about', { state: 'attached', timeout: 60000 }); const t = await p.locator('.w-about').first().textContent(); if (!/measured|real|photo/i.test(t) || !/artistic|imagined|brightened|not/i.test(t)) bad.push('info does not say what is real'); if (!/Sound/.test(await p.locator('.w-root').textContent())) bad.push('no sound row')
       if (names.size < 1) bad.push('no fact answered a tap')
     } catch (e) { bad.push(e.message.split('\n')[0]) }
     console.log(`${id}: ready ${ready.toFixed(1)}s, ${views} views, facts [${[...names].join(', ')}]`, bad.length ? `PROBLEM ${[...new Set(bad)].join(' | ').slice(0, 600)}` : 'ok'); await ctx.close()

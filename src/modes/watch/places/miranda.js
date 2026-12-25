@@ -6,7 +6,7 @@ const sky = (s) => (s.fs ||= farSky('miranda', SITE, DATE))
 export default panoPlace({
   ground: { front: `${P}front.webp`, back: `${P}back.webp`, depth: `${P}depth.webp`, sizes: [[4608, 2519], [4608, 1791]], box: [-39, 111, -34, 48] },
   look: [36, 33, 80], high: 88, maxZoom: 6, milky: 0.02, reach: 0.12, glow: 0.05, stars: { gain: 0.6, cut: 6.4 }, when: () => ({ date: DATE }), frame: (d) => farSky('miranda', SITE, d),
-  views: [{ id: 'stay', look: [36, 33, 80] }, { id: 'cliff', look: [36, 17, 48] }],
+  views: [{ id: 'stay', look: [36, 33, 80] }, { id: 'cliff', look: [36, 24, 54] }],
   disc: { tex: `${P}uranus.webp`, k: 1.05, dark: 0.0006, at: (s) => sky(s).disc }, live(u, s) { u.uMilkyK.value *= Math.min(1, s.stage.look.fov / 30) },
   title: 'Verona Rupes, Miranda', light: 'January 24, 1986, as Voyager 2 flew past', line: 'The tallest cliff we know', still: 'Look up for Uranus. Tap the cliff, the ice or Uranus.',
   facts: [

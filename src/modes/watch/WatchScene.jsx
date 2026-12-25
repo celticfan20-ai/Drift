@@ -70,7 +70,7 @@ export default function WatchScene({ scene: W }) {
     const jump = clock.current.setRate(s === 'real' ? 1 : W.rate)
     if (Math.abs(jump) > 5000 && api.current?.jump) { setCover(true); await api.current.jump(); setCover(false); setOut(api.current?.readout() ?? null) }
   }, [W])
-  const covered = async (f) => { setCover(true); try { await f() } finally { setCover(false); setMoved(false); setOut(api.current?.readout() ?? null) } }
+  const covered = async (f) => { setCover(true); if (api.current) api.current.card = null; try { await f() } finally { setCover(false); setMoved(false); setOut(api.current?.readout() ?? null) } }
   const [view, setView] = useState(() => new URLSearchParams(location.search).get('view') || W.views?.[0].id)
   const pickView = (v) => { setView(v.id); covered(() => api.current?.view?.(v.id)) }
   const pickEpoch = (e) => { if (e.id === epoch) return; setEpoch(e.id); clock.current.setEpoch(e.id, e.at); covered(() => api.current?.again?.()) }

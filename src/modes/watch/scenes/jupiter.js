@@ -8,6 +8,7 @@ import { JUPITER } from './jupiterShader.js'
 import { bodyMatrix, toBody, fromBody, sunFrom } from '../../../lib/astro/bodyframe.js'
 import { MOONS, moonPositionsEqj, grsLonE, grsShift0, JUP_R_KM } from '../../../lib/astro/jovian.js'
 import { shadowsNow, eclipsedNow, nextMoonEvent, fullShadow, LEAD } from '../../../lib/astro/moonshadows.js'
+import { tapFacts, sunCard, hitBall, apart } from './tapFacts.js'
 import { norm, cross, dot, sub, mul, add, clamp, headingOf } from '../engine/look.js'
 
 const D = Math.PI / 180, V = (a) => new THREE.Vector3(...a), ll = (lat, lon) => [Math.cos(lat * D) * Math.cos(lon * D), Math.cos(lat * D) * Math.sin(lon * D), Math.sin(lat * D)]
@@ -36,11 +37,12 @@ export function pickStrike(view, sun, rnd = Math.random) {
   return best
 }
 
+const MOON_FACTS = { io: 'The most volcanic world we know. Jupiter’s pull kneads it like dough, which keeps its inside molten.', europa: 'A shell of ice over a salty ocean that may hold twice as much water as all of Earth’s seas.', ganymede: 'The largest moon there is, wider than the planet Mercury, and the only moon known to make a magnetic field of its own.', callisto: 'One of the most cratered faces in the solar system: little has changed there for 4 billion years.' }
 export default class JupiterScene {
   constructor(host, { clock, params }) {
     this.clock = clock; this.ac = new AbortController(); this.which = params?.get('view') || 'day'; this.lead0 = params?.get('lead'); this.rand = rng(Date.now() & 0xffff); this.t = 0
     this.bolts = Array.from({ length: 5 }, () => ({ t: 9, len: 0 })); this.nextBolt = 4; this.link = params?.get('t') ? { t: params.get('t'), moon: params.get('moon') } : null; this.calm = !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    this.sway = { yaw: 6, pitch: 1.4, yawT: 113, pitchT: 71 }; this.stage = new Stage(host, { look: { pitch: -36, fov: 60, minPitch: -88, maxPitch: 50, sway: this.sway } })
+    this.sway = { yaw: 6, pitch: 1.4, yawT: 113, pitchT: 71 }; this.stage = new Stage(host, { look: { pitch: -36, fov: 60, minPitch: -88, maxPitch: 50, sway: this.sway } }); tapFacts(this, (d, pad) => this._what(d, pad))
   }
   async load(onStep) {
     const s = this.stage, r = s.renderer, signal = this.ac.signal
@@ -118,6 +120,20 @@ export default class JupiterScene {
     const e = dl * clamp(0.62 / Math.max(0.16, Math.sin(Math.max(se, 0) * D) ** 0.8), 0.72, 2.4) + (1 - dl) * (2.4 + 5 * smooth(-4, -16, se)), want = this.ev?.kind === 'eclipse' ? EXPO[this.ev.moon] || 1.3 : e; this.exp = this.exp === undefined ? want : this.exp + (want - this.exp) * (1 - Math.exp(-dt / 2.5)); s.exposure = this.exp; this.night = 1 - dl
     u.uAur.value = 9
     this.view0 = { r: ax.r, u: ax.u, f: ax.f, p: P, tan }; this.up = up; this.fw = fw
+  }
+  _what(d, pad) {
+    const P = this.pos, t = hitBall(P, d, 1, 1 / PO)
+    if (t === null) {
+      for (const [i, m] of this.moons.entries()) { const v = sub(m, P), far = Math.hypot(...v), w = Math.asin(Math.min(1, MOONS[i].radiusKm / RE / far)) / D; if (apart(d, mul(v, 1 / far)) < w + pad * 0.6) return { name: MOONS[i].name, fact: MOON_FACTS[MOONS[i].id] } }
+      return apart(d, this.sun) < pad ? sunCard('jupiter') : null
+    }
+    const h = norm(add(P, mul(d, t))), lat = Math.asin(h[2]) / D, a = Math.abs(lat), side = lat >= 0 ? 'north' : 'south', N = side[0].toUpperCase() + side.slice(1)
+    if (dot(h, this.sun) < -0.03) return { name: 'The night side', fact: `Lightning flickers here, as Juno has seen. The strikes are real in kind, but where and when they flash in this view is made up.${a > 60 ? ' The glow near the pole is the aurora, far stronger than any on Earth.' : ''}` }
+    if (apart(h, ll(-20.5, grsLonE(this.clock.now().getTime()))) < 8) return { name: 'The Great Red Spot', fact: 'A storm wider than Earth, watched without a break since 1831. It has been shrinking for more than a century.' }
+    if (a < 7) return { name: 'The equatorial zone', fact: 'Bright clouds of ammonia ice, carried around the planet by winds of over 200 miles an hour.' }
+    if (a < 19) return { name: `${N} equatorial belt`, fact: 'A dark band where the high white clouds are thin, so you see deeper, warmer and browner ones. The south belt sometimes fades away for months.' }
+    if (a < 55) return { name: `${N} temperate belts`, fact: 'Jet streams run east and west in turn, and storms roll between them like ball bearings. Juno found that these winds reach about 2,000 miles down.' }
+    return { name: `The ${side} pole`, fact: 'No stripes here, only storms. Juno found giant cyclones packed in a ring around each pole, each about as wide as the United States.' }
   }
   /** An eclipse lasts hours. After a while in full shadow, ease on to just before the moon comes back out. Whichever speed is chosen, it lands at the same place. */
   _eclipse(dt) {

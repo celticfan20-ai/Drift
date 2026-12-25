@@ -6,6 +6,7 @@ import { noiseTexture, rng } from '../engine/noise.js'
 import { makeStars } from '../engine/stars.js'
 import { ENCELADUS, RELIEF, JET_V, JET_F } from './enceladusShader.js'
 import { sky, nextBacklit, R_KM } from '../../../lib/astro/enceladus.js'
+import { tapFacts, sunCard, hitBall, apart, rayGap } from './tapFacts.js'
 import { norm, dot, add, mul, clamp } from '../engine/look.js'
 
 const D = Math.PI / 180, V = (a) => new THREE.Vector3(...a), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t) }
@@ -27,7 +28,7 @@ export function jets(count = 74) {
 export default class EnceladusScene {
   constructor(host, { clock, params }) {
     this.clock = clock; this.ac = new AbortController(); this.which = params?.get('view') || 'saturn'; this.t = 0; this.flow = 40 // the spray runs on its own clock, the same in Real and Relaxed
-    this.stage = new Stage(host, { look: { pitch: -28, fov: 62, minPitch: -88, maxPitch: 60, sway: { yaw: 3.5, pitch: 1.1, yawT: 127, pitchT: 83 } } })
+    this.stage = new Stage(host, { look: { pitch: -28, fov: 62, minPitch: -88, maxPitch: 60, sway: { yaw: 3.5, pitch: 1.1, yawT: 127, pitchT: 83 } } }); tapFacts(this, (d, pad) => this._what(d, pad))
   }
   async load(onStep) {
     const s = this.stage, r = s.renderer, o = { signal: this.ac.signal }
@@ -36,7 +37,7 @@ export default class EnceladusScene {
     this.noise = s.own(noiseTexture(512)); s.own(south, tint, band, tau, ring)
     const cam = Object.fromEntries(['uP', 'uR', 'uU', 'uF', 'uSun'].map((k) => [k, { value: V([0, 0, 0]) }])), u = this.u = { ...cam, uTan: { value: new THREE.Vector2() }, uJit: { value: s.jitter }, uSeed: { value: 0 }, uPx: { value: 0.001 }, uLit: { value: 1 }, uSunR: { value: 0.0005 }, uGlow: { value: 1 }, uFlow: { value: 0 }, uCount: { value: 0 }, uRes: { value: new THREE.Vector2() }, uSouth: { value: south }, uTint: { value: tint }, uNoise: { value: this.noise }, uBand: { value: band }, uTau: { value: tau }, uRing: { value: ring }, uHgt: { value: this._relief(r, south, tint) } }
     this.mat = s.own(quadMaterial(ENCELADUS, u))
-    const J = jets(), g = s.own(new THREE.InstancedBufferGeometry()), n = 9, pos = [], idx = []
+    const J = this.jetList = jets(), g = s.own(new THREE.InstancedBufferGeometry()), n = 9, pos = [], idx = []
     for (let i = 0; i <= n; i++) { const y = (i / n) ** 1.6; pos.push(-1, y, 0, 1, y, 0); if (i < n) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2) }
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.instanceCount = J.length
     for (const [k, f, z] of [['aBase', 'base', 3], ['aDir', 'dir', 3], ['aJ', 'j', 4]]) g.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(J.flatMap((x) => x[f])), z))
@@ -68,6 +69,18 @@ export default class EnceladusScene {
     const ax = L.axes(fw, up), ty = Math.tan(L.fov * D / 2), tan = [ty * s.w / s.h, ty]
     u.uP.value.set(...P); u.uR.value.set(...ax.r); u.uU.value.set(...ax.u); u.uF.value.set(...ax.f); u.uTan.value.set(...tan); u.uPx.value = 2 * ty / s.OH; u.uSun.value.set(...K.sun); u.uSunR.value = K.sunR; u.uLit.value = K.lit; u.uFlow.value = this.flow; u.uRes.value.set(s.W, s.H)
     s.exposure = 2; u.uGlow.value = 1; this.view0 = { r: ax.r, u: ax.u, f: ax.f, p: P, tan }; this.sep = Math.acos(clamp(K.sun[0], -1, 1)) / D
+  }
+  _what(d, pad) {
+    const P = this.view0.p, t = hitBall(P, d, 1), h = t !== null && norm(add(P, mul(d, t)))
+    const jet = () => { const k = this.jetList.reduce((m, j) => Math.min(m, rayGap(P, d, j.base, j.dir, 0.16)), 9); return k < 0.012 }
+    if (h) {
+      let near = 9; for (const c of CRACKS) for (let i = 1; i < c.length; i++) for (const g of [0, 0.25, 0.5, 0.75, 1]) near = Math.min(near, Math.hypot(...onBall([0, 1].map((n) => c[i - 1][n] + (c[i][n] - c[i - 1][n]) * g)).map((v, n) => v - h[n])))
+      return near < 0.05 ? { name: 'A tiger stripe', fact: 'One of four long cracks at the south pole, each about 80 miles long and over a mile wide. They are far warmer than the ice around them, and the jets rise from along them.' } : { name: 'Fresh ice', fact: 'Spray from the jets falls back as fine snow, which keeps Enceladus the whitest, most reflective world we know. All of it is only about 310 miles wide.' }
+    }
+    if (jet()) return { name: 'The jets', fact: 'Water from a salty ocean under the ice, frozen into grains as it bursts into space. Cassini flew through it in 2015 and found hydrogen, a possible food for microbes. Escaped grains make Saturn’s E ring.' }
+    if (apart(d, this.K.sun) < pad * 0.7 && this.K.lit > 0.02) return sunCard('saturn')
+    if (hitBall([-3.9497, 0, 0], d, 1, 1.1086) !== null) return { name: 'Saturn', fact: 'About 55 times wider than our Moon looks from Earth, and fixed in this sky: Enceladus always keeps the same face toward it.' }
+    return Math.abs(d[2]) < 0.012 && d[0] > 0.8 ? { name: 'The rings', fact: 'Edge on, a hairline. Enceladus circles in the same flat sheet as the rings, and they are only about 30 feet thick.' } : null
   }
   frame(dt) {
     const s = this.stage, u = this.u, r = s.renderer; this._state(dt); u.uSeed.value = (u.uSeed.value + 1) % 8
