@@ -12,13 +12,13 @@ export default panoPlace({
 const float H=70., DIST=240.; const vec3 AHEAD=vec3(.9455,.3256,0.), SIDE=vec3(.3256,-.9455,0.);
 // how much of a thin curved sheet a line of sight passes through: solved, not stepped, so it never shows bands
 float sheet(float x){ float y=.5*(x+sqrt(x*x+2.2)); return 1.77/sqrt(y)*smoothstep(-2.,.6,x); }
-float strands(vec3 p){ float r=length(p.xy)/H, f=atan(p.x,p.y); return max(.1,.72+.42*n2(vec2(f*5.,r*1.3-uTime*.011))+.34*n2(vec2(f*14.+2.,r*1.9-uTime*.017))+.16*n2(vec2(f*33.,r*1.5+9.-uTime*.02))); }
+float strands(vec3 p){ float r=length(p.xy)/H, f=atan(p.x,p.y); float o=smoothstep(.35,1.1,r), g=.5+.5*n2(vec2(f*2.3+4.,r*2.6-uTime*.011)); return max(.06,.70+o*(.38*n2(vec2(f*5.,r*1.6-uTime*.011))+.26*n2(vec2(f*13.+2.,r*3.4-uTime*.017))+.16*n2(vec2(f*29.,r*6.+9.-uTime*.02))))*mix(1.,.25+1.2*g*g,o)*(.8+.4*n2(p.xy*.055+p.z*.05)); }
 // a fountain with no air to slow it: every grain flies its own arc, and all the arcs together draw an umbrella 43 miles high
 vec4 soft(vec3 h){ float a=dot(h,AHEAD), b=dot(h,SIDE), c=h.z; if(a<.4||c>.5||c<-.06||abs(b)>.75) return vec4(0.);
   float K=DIST*DIST/3643., A=(a*a+b*b)/(4.*H*H), B=c/H-2.*a*DIST/(4.*H*H), C=K/H+DIST*DIST/(4.*H*H), s0=-B/(2.*A), q=1.-(C-B*B/(4.*A)), w=.05, half_=sqrt(max(q,0.)/A), sum=0.;
-  for(int i=0;i<2;i++){ float s=s0+(i==0?-half_:half_); vec3 p=vec3(b*s,a*s-DIST,c*s+K); sum+=.5*sheet(q/w)*sqrt(w/A)*strands(p)*.56*(1.-.75*smoothstep(50.,150.,length(p.xy)))*smoothstep(-6.,4.,p.z); }
-  for(int i=0;i<8;i++){ float s=s0+half_*((float(i)+.5)/4.-1.); vec3 p=vec3(b*s,a*s-DIST,c*s+K); sum+=strands(p)*.055*half_/4.*smoothstep(-6.,4.,p.z)*smoothstep(1.7,.2,length(p.xy)/H); }
-  float sv=DIST*a/(a*a+b*b), z=c*sv+K, off=b*sv, cw=2.0+.085*z; sum+=1.77*cw*exp(-off*off/(cw*cw))*(.35+3.6*exp(-z/(.30*H)))*smoothstep(H*1.02,H*.8,z)*(.8+.3*n2(vec2(off*.35,z*.10-uTime*.03)));
+  for(int i=0;i<2;i++){ float s=s0+(i==0?-half_:half_); vec3 p=vec3(b*s,a*s-DIST,c*s+K); sum+=.5*sheet(q/w)*sqrt(w/A)*strands(p)*.36*(1.-.75*smoothstep(50.,150.,length(p.xy)))*smoothstep(-6.,4.,p.z); }
+  for(int i=0;i<8;i++){ float s=s0+half_*((float(i)+.5)/4.-1.); vec3 p=vec3(b*s,a*s-DIST,c*s+K); sum+=strands(p)*.042*half_/4.*smoothstep(-6.,4.,p.z)*smoothstep(1.7,.2,length(p.xy)/H); }
+  float sv=DIST*a/(a*a+b*b), z=c*sv+K, off=b*sv, cw=3.2+.12*z; sum+=1.77*cw*exp(-off*off/(cw*cw))*(.25+5.5*exp(-max(z,0.)/(.24*H)))*smoothstep(H*1.02,H*.8,z)*(.75+.45*n2(vec2(off*.30,z*.085-uTime*.03))+.25*n2(vec2(off*.8,z*.21-uTime*.05)));
   return vec4(vec3(1.-exp(-sum*.0125)),1.); }` },
   front: true,
   glsl: `vec3 front(vec3 h,vec3 c,inout float hide){ vec2 e=1./vec2(textureSize(uSoftPic,0)); float a=.25*(textureLod(uSoftPic,vUv+e*vec2(.5,1.),0.).r+textureLod(uSoftPic,vUv+e*vec2(-1.,.5),0.).r+textureLod(uSoftPic,vUv+e*vec2(-.5,-1.),0.).r+textureLod(uSoftPic,vUv+e*vec2(1.,-.5),0.).r); return c*(1.-.55*a)+vec3(.50,.60,.80)*a; }`,
