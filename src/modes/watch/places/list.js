@@ -97,7 +97,7 @@ const ALL = [
     ],
   },
   {
-    id: 'moon-eclipse', wait: true, name: 'Eclipse from the Moon', world: 'The Moon', card: 'Earth covers the Sun and becomes a thin red ring.', rate: 5, place: true, hum: 'moon-eclipse', group: 'worlds', views: [{ id: 'stay', label: 'Stand there' }, { id: 'ring', label: 'The ring' }],
+    id: 'moon-eclipse', name: 'Eclipse from the Moon', world: 'The Moon', card: 'Earth covers the Sun and becomes a thin red ring.', rate: 5, place: true, hum: 'moon-eclipse', group: 'worlds', views: [{ id: 'stay', label: 'Stand there' }, { id: 'ring', label: 'The ring' }],
     load: () => import('./moonEclipse.js'), credit: 'City lights: NASA Black Marble. Moon ground after Apollo photographs, NASA. Stars: Hipparcos, ESA.',
     about: [
       ['Real', 'The next total eclipse, at its true date and middle. Earth’s size, place in the sky and turning, the hidden Sun behind it, the stars and the planets are all worked out for that moment, seen from 17° north, 64° east on the Moon.'],
