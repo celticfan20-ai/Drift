@@ -14,7 +14,8 @@ def clean(a):
     return cv2.inpaint(a, out, 5, cv2.INPAINT_TELEA), int((out > 0).sum())
 def paste(f, S, box, gain):
     """f: the baked front (height, width, rgb + alpha + distance)."""
-    a = cv2.imread(f'{S}/dl/apollo5927/as11-40-5927.jpg'); a, n = clean(a); print('cross-mark pixels filled', n); P = np.clip(lin(a[..., ::-1].astype(np.float32) / 255) - .0016, 0, None); N = a.shape[0]; q_ = np.clip((np.arange(N) / N - .715) / .07, 0, 1)[:, None, None].astype(np.float32); P = P * (1 - q_ * .85) + (P @ np.array([.30, .52, .18], np.float32))[..., None] * np.array([1.05, 1, .95], np.float32) * q_ * .85; H, W = f.shape[:2]; # the scan is purple along its lower edge: the soil there gets the colour of the soil above a0, a1, e0, e1 = box; fl = N / 2 / np.tan(np.radians(FOV / 2))
+    # the scan is purple along its lower edge (q_): the soil there gets the colour of the soil above
+    a = cv2.imread(f'{S}/dl/apollo5927/as11-40-5927.jpg'); a, n = clean(a); print('cross-mark pixels filled', n); P = np.clip(lin(a[..., ::-1].astype(np.float32) / 255) - .0016, 0, None); N = a.shape[0]; q_ = np.clip((np.arange(N) / N - .715) / .07, 0, 1)[:, None, None].astype(np.float32); P = P * (1 - q_ * .85) + (P @ np.array([.30, .52, .18], np.float32))[..., None] * np.array([1.05, 1, .95], np.float32) * q_ * .85; H, W = f.shape[:2]; a0, a1, e0, e1 = box; fl = N / 2 / np.tan(np.radians(FOV / 2))
     az = np.radians(a0 + (np.arange(W) + .5) / W * (a1 - a0) - AZ)[None]; el = np.radians(e1 - (np.arange(H) + .5) / H * (e1 - e0))[:, None]; hor = lambda deg: float(e1 - np.argmax(f[:, int((deg + AZ - a0) / (a1 - a0) * W), 3] > .5) / H * (e1 - e0)); L, R = hor(-23.2), hor(23.2)
     # where the photo's own horizon is, left and right, in its own degrees; the photo is turned a little and slid to meet the baked one
     yl, yr = 893 / 1500 * N, 833 / 1500 * N; roll = np.radians(-1.3); sl = lambda x, y: (x - N / 2, y - N / 2); up = 3.35
