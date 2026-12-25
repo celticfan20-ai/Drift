@@ -22,14 +22,15 @@ export default panoPlace({
   look: [135, 15, 66], high: 88, maxZoom: 4, milky: 0, reach: 0.12, glow: 0.04, alive: 3, stars: { air: 1, twinkle: 0.16, cut: 6.5, gain: 0.62 },
   when() { const k = coreRise(appNow()), f = (o) => k.date.toLocaleString([], { ...o, timeZone: 'America/Denver' }); return { ...k, clock: f({ hour: 'numeric', minute: '2-digit' }), day: f({ month: 'long', day: 'numeric' }) } },
   frame: (date) => { const h = horizonAt(date, VALLEY); return { north: h.north, up: h.up, east: mul(h.west, -1) } },
-  points(s) { const o = new Astronomy.Observer(VALLEY.lat, VALLEY.lon, 1660); return [['Mercury', 0.8], ['Venus', 0.55], ['Mars', 1.45], ['Jupiter', 0.75], ['Saturn', 0.9]].map(([name, ci]) => { const q = Astronomy.Equator(name, s.when.date, o, false, true); return { name, ci, dir: s.local(dirOf(q.ra * 15, q.dec)), mag: Astronomy.Illumination(name, s.when.date).mag } }) },
-  uniforms: () => ({ uCore: { value: null }, uSky: { value: null } }), textures: [['uCore', `${P}core.webp`, {}], ['uSky', `${P}sky.webp`, { wrapX: true }]],
+  points(s) { const o = new Astronomy.Observer(VALLEY.lat, VALLEY.lon, 1660); return [['Mercury', 0.8], ['Venus', 0.55], ['Mars', 1.45], ['Jupiter', 0.75], ['Saturn', 0.9]].map(([name, ci]) => { const q = Astronomy.Equator(name, s.when.date, o, false, true); return { name, ci, dir: s.local(dirOf(q.ra * 15, q.dec)), mag: Math.max(-1.6, Astronomy.Illumination(name, s.when.date).mag) } }) },
+  uniforms: () => ({ uCore: { value: null }, uSky: { value: null }, uNorth: { value: null } }), textures: [['uCore', `${P}core.webp`, {}], ['uNorth', `${P}north.webp`, {}], ['uSky', `${P}sky.webp`, { wrapX: true }]],
   live(u) { u.uTint.value.set(0.092, 0.098, 0.112) },
   back: true, land: true,
-  glsl: `uniform sampler2D uCore,uSky; const float TOP=.16;
+  glsl: `uniform sampler2D uCore,uNorth,uSky; const float TOP=.16;
 vec3 raise(vec3 c){ c*=c; return c*c*TOP; }
-// the real Milky Way: a sharp picture of its middle, laid into a wider one of the whole sky
-vec3 galaxy(vec3 d){ float ra=atan(d.y,d.x), dec=asin(clamp(d.z,-1.,1.)); vec2 m=vec2(.5-ra/(2.*PI),.5-dec/PI), ax=dFdx(m), ay=dFdy(m); ax.x-=round(ax.x); ay.x-=round(ay.x); vec3 c=raise(textureGrad(uSky,m,ax,ay).rgb); float g=degrees(ra); if(g<0.) g+=360.; vec2 q=vec2((315.-g)/90.,(28.-degrees(dec))/90.), e=min(q,1.-q); float k=smoothstep(0.,.05,min(e.x,e.y)); if(k>0.) c=mix(c,raise(crisp(uCore,q,vec2(3072.),length(ax*vec2(4.,0.))*3072.).rgb),k); return c; }
+// the real Milky Way: two sharp pictures, of its middle and of the band through Cygnus, laid into a soft one of the whole sky
+vec3 galaxy(vec3 d){ float ra=atan(d.y,d.x), dec=asin(clamp(d.z,-1.,1.)); vec2 m=vec2(.5-ra/(2.*PI),.5-dec/PI), ax=dFdx(m), ay=dFdy(m); ax.x-=round(ax.x); ay.x-=round(ay.x); vec3 c=raise(textureGrad(uSky,m,ax,ay).rgb); float g=degrees(ra); if(g<0.) g+=360.; vec2 q=vec2((345.-g)/90.,(70.-degrees(dec))/60.), e=min(q,1.-q); float k=smoothstep(0.,.14,min(e.x,e.y)); if(k>0.) c=mix(c,raise(crisp(uNorth,q,vec2(3072.,2048.),length(ax*vec2(4.,0.))*3072.).rgb),k);
+  q=vec2((315.-g)/90.,(28.-degrees(dec))/90.); e=min(q,1.-q); k=smoothstep(0.,.14,min(e.x,min(e.y,1.))); if(k>0.) c=mix(c,raise(crisp(uCore,q,vec2(3072.),length(ax*vec2(4.,0.))*3072.).rgb),k); return c; }
 vec3 back(vec3 h,vec3 c,inout float hide){ float z=max(h.z,.02); vec3 g=galaxy(normalize(uX*h.x+uY*h.y+uZ*h.z)); float l=dot(g,vec3(.3,.5,.2)); g=max(mix(vec3(l),g,1.25),0.)*7.5; g=pow(g,vec3(1.12))*exp(-vec3(.10,.13,.19)/(z+.03));
   float low=exp(-max(h.z,0.)*5.5); return g+vec3(.0024,.0033,.0056)+vec3(.0052,.0062,.0046)*low+vec3(.0022,.0016,.0010)*exp(-max(h.z,0.)*22.); }
 vec3 land(vec3 h,vec3 L,vec4 g){ float R=farOf(vec2(atan(h.x,h.y),asin(clamp(h.z,-1.,1.)))); float l=dot(L,vec3(.3,.5,.2)); L=mix(vec3(l)*vec3(.92,.98,1.12),L,.72); return mix(L,vec3(.0072,.0082,.0088),(1.-exp(-R/42000.))*.9); }`,
