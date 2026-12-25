@@ -4,7 +4,7 @@ import { NOISE } from './noise.js'
 
 const P = '/watch/places/titan-shore/', W = onWorld({ world: 'titan', site: { lat: 78, lon: -250 }, sun: [200, 8], days: 16 })
 export default panoPlace({
-  ground: { front: `${P}front.webp`, back: `${P}back.webp`, depth: `${P}depth.webp`, sizes: [[5632, 2403], [4608, 1398]], box: [-55, 95, -34, 30] },
+  ground: { front: `${P}front.webp`, back: `${P}back.webp`, depth: `${P}depth.webp`, sizes: [[5632, 2403], [6144, 1864]], box: [-55, 95, -34, 30] },
   look: [20, 1, 60], high: 80, milky: 0, reach: 0.12, glow: 0.02, stars: { gain: 0 }, when: W.when, frame: W.frame, alive: 2,
   back: true, land: true, over: true,
   glsl: `${NOISE}

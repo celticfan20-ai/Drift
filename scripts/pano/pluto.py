@@ -1,6 +1,6 @@
 """Pluto, 10 N 288 E: nitrogen ice and mountains of water ice. New Horizons saw this side only from far away, so the shapes come from its close pictures of Sputnik Planitia and the al-Idrisi mountains."""
 from core import *
-RAD = 1188300.; AZ = 93.; FRONT, BACK, SAMPLES = (5632, 2403), (4608, 1398), 26
+RAD = 1188300.; AZ = 93.; FRONT, BACK, SAMPLES = (5632, 2403), (6144, 1864), 26
 def build(S, quick):
     a = np.radians(AZ); U, V = (lambda x, y: x * np.sin(a) + y * np.cos(a)), (lambda x, y: x * np.cos(a) - y * np.sin(a))
     def scoop(x, y, size, seed, px): # hollows left where the ice has gone straight into the air: round-bottomed, with sharp ridges between

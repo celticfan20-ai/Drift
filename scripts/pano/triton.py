@@ -1,6 +1,6 @@
 """Triton, near the Mahilani plume (50 S, 2 E): the bright, pinkish southern cap that Voyager 2 saw in 1989. Relief is low there; the shapes underfoot are imagined."""
 from core import *
-RAD = 1353400.; AZ = 352.; FRONT, BACK, SAMPLES = (5632, 2403), (4608, 1398), 26
+RAD = 1353400.; AZ = 352.; FRONT, BACK, SAMPLES = (5632, 2403), (6144, 1864), 26
 def build(S, quick):
     a = np.radians(AZ); U, V = (lambda x, y: x * np.sin(a) + y * np.cos(a)), (lambda x, y: x * np.cos(a) - y * np.sin(a))
     w0 = np.radians(62); W = lambda x, y: (x * np.sin(w0) + y * np.cos(w0), x * np.cos(w0) - y * np.sin(w0)) # along and across the wind

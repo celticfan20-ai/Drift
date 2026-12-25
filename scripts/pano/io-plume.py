@@ -1,6 +1,6 @@
 """Io, 150 miles southwest of the Masubi volcano (47.5 S, 65.3 W). Colours from the USGS global mosaic; the shapes of the ground are imagined, after close Galileo pictures of frosty plains, lava lobes and slumped mountain blocks."""
 from core import *
-RAD = 1821600.; FRONT, BACK, SAMPLES = (5632, 2553), (4608, 1485), 40; AZ = 71.
+RAD = 1821600.; FRONT, BACK, SAMPLES = (5632, 2553), (6144, 1980), 40; AZ = 71.
 def build(S, quick):
     a = np.radians(AZ); U, V = (lambda x, y: x * np.sin(a) + y * np.cos(a)), (lambda x, y: x * np.cos(a) - y * np.sin(a)) # ahead, to the right
     def lobe(x, y, px): # where young dark lava has run over the frost, 0..1

@@ -3,7 +3,7 @@ import { onBody } from './farBodies.js'
 
 const P = '/watch/places/pluto/', W = onBody({ body: 'pluto', site: { lat: 10, lon: 288 }, sun: [330, 15.6], days: 13 })
 export default panoPlace({
-  ground: { front: `${P}front.webp`, back: `${P}back.webp`, depth: `${P}depth.webp`, sizes: [[5632, 2403], [4608, 1398]], box: [18, 168, -34, 30] },
+  ground: { front: `${P}front.webp`, back: `${P}back.webp`, depth: `${P}depth.webp`, sizes: [[5632, 2403], [6144, 1864]], box: [18, 168, -34, 30] },
   look: [93, 5, 56], high: 86, maxZoom: 7, milky: 0.022, reach: 0.12, glow: 0.05, stars: { gain: 0.62, cut: 6.6 }, when: W.when, frame: W.frame,
   views: [{ id: 'stay', look: [93, 5, 56] }, { id: 'charon', look: [93, 14.9, 10] }],
   disc: { tex: `${P}charon.webp`, k: 1.5, dark: 0.004, at: W.disc }, live(u, s) { u.uMilkyK.value *= Math.min(1, s.stage.look.fov / 30) },

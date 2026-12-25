@@ -1,7 +1,7 @@
 """Miranda, at the foot of Verona Rupes (18 S, 348 E). Voyager 2 saw the cliff only at about 300 yards a pixel; its height here, about 6 miles above you, is inside the published range. Everything smaller is imagined."""
 from regolith import *
 import core
-RAD = 235800.; SEE = (-22, 48); AZ = 36.; FRONT, BACK, SAMPLES = (4608, 2519), (4608, 1791), 26
+RAD = 235800.; SEE = (-22, 48); AZ = 36.; FRONT, BACK, SAMPLES = (4608, 2519), (6144, 2388), 26
 def build(S, quick):
     a = np.radians(AZ); U, V = (lambda x, y: x * np.sin(a) + y * np.cos(a)), (lambda x, y: x * np.cos(a) - y * np.sin(a))
     rg = lambda a_, b_, o, sd: 1 - np.abs(2 * fbm(a_, b_, o, sd, .5) - 1)

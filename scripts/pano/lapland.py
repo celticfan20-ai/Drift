@@ -44,4 +44,4 @@ def build(S, quick):
     for x, y, h in zip(x[keep], y[keep], h[keep]): put(T[rng.integers(6)], x, y, h - z0 - 1.65 - .2, np.clip(rng.lognormal(1.98, .42), 2.2, 16) * (1 - h / 700), .02)
     # light: a dim night all round and a band of aurora in the north
     print('far trees', keep.sum(), flush=True); yy = np.linspace(1, 0, 64)[:, None]; xx = np.linspace(-np.pi, np.pi, 128, endpoint=False)[None]; el = (yy - .5) * np.pi; sky = (.10 + 7.5 * np.exp(-((el - .30) / .13) ** 2) * np.exp(-((xx - .55) / .7) ** 2) + 2.6 * np.exp(-((el - .26) / .13) ** 2) * np.exp(-((xx + 1.75) / .5) ** 2)) * (el > -.05); world(np.repeat(sky[..., None], 3, 2), 1.); return dict(front=((-75, 75), (-34, 30), 1.65 + z0, L))
-FRONT, BACK, SAMPLES, AZ = (5632, 2400), (4608, 1398), 26, 0
+FRONT, BACK, SAMPLES, AZ = (5632, 2400), (6144, 1864), 26, 0

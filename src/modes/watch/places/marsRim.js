@@ -3,7 +3,7 @@ import { NOISE } from './noise.js'
 
 const P = '/watch/places/mars-rim/'
 export default panoPlace({
-  ground: { front: `${P}front.webp`, back: `${P}back.webp`, depth: `${P}depth.webp`, sizes: [[5632, 2253], [4608, 1310]], box: [-70, 80, -42, 18] },
+  ground: { front: `${P}front.webp`, back: `${P}back.webp`, depth: `${P}depth.webp`, sizes: [[5632, 2253], [6144, 1747]], box: [-70, 80, -42, 18] },
   look: [5, -7, 60], high: 80, milky: 0, reach: 0.12, glow: 0.02, stars: { gain: 0 }, alive: 3, when: () => ({ date: new Date() }), frame: () => ({ east: [1, 0, 0], north: [0, 1, 0], up: [0, 0, 1] }),
   views: [{ id: 'stay', look: [5, -7, 60] }, { id: 'along', look: [-52, -5, 62] }],
   back: true,

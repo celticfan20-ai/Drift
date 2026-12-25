@@ -1,7 +1,7 @@
 """The south rim of Coprates Chasma, Valles Marineris (13.51 S, 62.95 W), looking north. The land is real: the USGS blend of Mars Express HRSC and MOLA heights, 200 m a pixel
 (<work folder>/dl/marsrim.npy: rows 26966 on, columns 29277 on), and everything between 200 m and 700 m comes from the light and shade in the 100 m THEMIS infrared pictures (mars-themis.py, mars-relief.py). Rock, stones and dust finer than that are imagined, after rover pictures."""
 from core import *
-RAD = 3396190.; AZ = 5.; SEE = (-40, 22); FRONT, BACK, SAMPLES = (5632, 2253), (4608, 1310), 26; LAT, LON = -13.510, -62.945
+RAD = 3396190.; AZ = 5.; SEE = (-40, 22); FRONT, BACK, SAMPLES = (5632, 2253), (6144, 1747), 26; LAT, LON = -13.510, -62.945
 def build(S, quick):
     from scipy.ndimage import map_coordinates
     A = np.load(f'{S}/dl/marsrim.npy', mmap_mode='r'); m = 2 * np.pi * RAD / 106694; r0, c0 = (90 - LAT) / 180 * 53347 - 26966, (LON + 180) / 360 * 106694 - 29277; half = 150000; n = 1501; g = np.linspace(-half, half, n); X, Y = np.meshgrid(g, -g); H = map_coordinates(np.asarray(A[int(r0) - 900:int(r0) + 900, int(c0) - 900:int(c0) + 900], np.float32), [r0 - int(r0) + 900 - Y / m, c0 - int(c0) + 900 + X / m / np.cos(np.radians(LAT))], order=1, mode='nearest')

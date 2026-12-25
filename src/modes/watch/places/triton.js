@@ -4,7 +4,7 @@ import { NOISE } from './noise.js'
 
 const P = '/watch/places/triton/', W = onBody({ body: 'triton', site: { lat: -50, lon: 2 }, sun: [255, 25], days: 6 })
 export default panoPlace({
-  ground: { front: `${P}front.webp`, back: `${P}back.webp`, depth: `${P}depth.webp`, sizes: [[5632, 2403], [4608, 1398]], box: [277, 427, -34, 30] },
+  ground: { front: `${P}front.webp`, back: `${P}back.webp`, depth: `${P}depth.webp`, sizes: [[5632, 2403], [6144, 1864]], box: [277, 427, -34, 30] },
   look: [351, 14, 66], high: 86, maxZoom: 7, milky: 0.016, reach: 0.12, glow: 0.05, stars: { gain: 0.6, cut: 6.4 }, when: W.when, frame: W.frame,
   views: [{ id: 'stay', look: [351, 14, 66] }, { id: 'neptune', look: [357, 39.3, 20] }],
   disc: { tex: `${P}neptune.webp`, k: 1.25, dark: 0.0006, at: W.disc }, live(u, s) { u.uMilkyK.value *= Math.min(1, s.stage.look.fov / 30) },

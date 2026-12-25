@@ -4,7 +4,7 @@ import { farSky } from './farBodies.js'
 const P = '/watch/places/miranda/', SITE = { lat: -18.3, lon: 347 }, DATE = new Date(Date.UTC(1986, 0, 24, 18))
 const sky = (s) => (s.fs ||= farSky('miranda', SITE, DATE))
 export default panoPlace({
-  ground: { front: `${P}front.webp`, back: `${P}back.webp`, depth: `${P}depth.webp`, sizes: [[4608, 2519], [4608, 1791]], box: [-39, 111, -34, 48] },
+  ground: { front: `${P}front.webp`, back: `${P}back.webp`, depth: `${P}depth.webp`, sizes: [[4608, 2519], [6144, 2388]], box: [-39, 111, -34, 48] },
   look: [36, 33, 80], high: 88, maxZoom: 6, milky: 0.02, reach: 0.12, glow: 0.05, stars: { gain: 0.6, cut: 6.4 }, when: () => ({ date: DATE }), frame: (d) => farSky('miranda', SITE, d),
   views: [{ id: 'stay', look: [36, 33, 80] }, { id: 'cliff', look: [36, 24, 54] }],
   disc: { tex: `${P}uranus.webp`, k: 1.05, dark: 0.0006, at: (s) => sky(s).disc }, live(u, s) { u.uMilkyK.value *= Math.min(1, s.stage.look.fov / 30) },

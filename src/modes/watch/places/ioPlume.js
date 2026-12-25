@@ -5,7 +5,7 @@ import { NOISE } from './noise.js'
 const P = '/watch/places/io-plume/', W = onWorld({ world: 'io', site: { lat: -47.5, lon: -65.3 }, sun: [294, 21], days: 2, disc: 'jupiter' })
 const MOON = { Europa: 'Io’s neighbour, an icy moon about the size of ours, with an ocean inside.', Ganymede: 'The largest moon in the solar system, larger than Mercury.', Callisto: 'The outermost of Jupiter’s four big moons, covered in old craters.' }
 export default panoPlace({
-  ground: { front: `${P}front.webp`, back: `${P}back.webp`, depth: `${P}depth.webp`, sizes: [[5632, 2553], [4608, 1485]], box: [-4, 146, -34, 34] },
+  ground: { front: `${P}front.webp`, back: `${P}back.webp`, depth: `${P}depth.webp`, sizes: [[5632, 2553], [6144, 1980]], box: [-4, 146, -34, 34] },
   look: [73, 9, 60], high: 80, milky: 0.05, reach: 0.1, glow: 0.03, stars: { gain: 0.32, cut: 5.2 }, when: W.when, frame: W.frame,
   disc: { tex: `${P}jupiter.webp`, k: .92, dark: 0.0006, at: (s) => W.disc(s) }, points: (s) => [...W.points(s), ...W.moons(s).map((m) => ({ name: m.name, dir: [m.dir[0], m.dir[2], m.dir[1]], mag: m.dark ? 9 : -3 - Math.log10(Math.max(m.phase, 0.02)) * -1.5, ci: 0.7 }))],
   soft: { scale: 0.4, every: 4, glsl: `${NOISE}

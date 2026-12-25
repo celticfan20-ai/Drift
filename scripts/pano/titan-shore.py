@@ -1,6 +1,6 @@
 """Titan: a drowned coast on the north sea Ligeia Mare (about 78 N). Pebbles and sand after the ground Huygens photographed in 2005; hills and bays imagined after radar maps of the coast by Cassini."""
 from core import *
-RAD = 2574700.; FRONT, BACK, SAMPLES = (5632, 2403), (4608, 1398), 26; AZ = 20.; LAKE = -.62
+RAD = 2574700.; FRONT, BACK, SAMPLES = (5632, 2403), (6144, 1864), 26; AZ = 20.; LAKE = -.62
 def build(S, quick):
     a = np.radians(AZ); U, V = (lambda x, y: x * np.sin(a) + y * np.cos(a)), (lambda x, y: x * np.cos(a) - y * np.sin(a))
     def height(x, y, px):
