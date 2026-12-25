@@ -133,13 +133,13 @@ def facets(x, y, size, seed=0, warp=.7):
     q = q * 1.1547; p = p - q * .5; i, j = np.floor(p).astype(np.int64), np.floor(q).astype(np.int64); u, v = p - i, q - j
     def h(a, b): n = (a * 374761393 + b * 668265263 + seed * 1274126177) & 0xFFFFFFFF; n = ((n ^ (n >> 13)) * 1274126177) & 0xFFFFFFFF; return ((n ^ (n >> 16)) & 0xFFFFFF) / 0xFFFFFF
     up = u + v < 1; lo = h(i, j) * (1 - u - v) + h(i + 1, j) * u + h(i, j + 1) * v; hi = h(i + 1, j + 1) * (u + v - 1) + h(i, j + 1) * (1 - u) + h(i + 1, j) * (1 - v); return np.where(up, lo, hi)
-def rock(seed, mat=None, detail=5, flat=.7, rough=.22, facets=9, cut=(.55, .95)):
+def rock(seed, mat=None, detail=5, flat=.7, rough=.22, facets=9, cut=(.55, .95), fine=0):
     """One boulder about 1 m across: a ball cut by planes and worn down."""
     import bmesh
     rng = np.random.default_rng(seed); bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=detail, radius=1); v = np.array([p.co[:] for p in bm.verts]); f = np.array([[p.index for p in g.verts] for g in bm.faces]); bm.free()
     d = np.full(len(v), 9.); n = rng.normal(size=(facets + 6, 3)); n /= np.linalg.norm(n, axis=1)[:, None]; dist = rng.uniform(*cut, len(n)); q = dist / np.maximum(v @ n.T, 1e-3); k = 18.; d = -np.log(np.exp(-k * np.minimum(q, 3)).sum(1)) / k; p = v * d[:, None]
     nn = lambda s, sd: (fbm(p[:, 0] * s + 9 + sd, p[:, 1] * s + p[:, 2] * s * .7, 5, sd) + fbm(p[:, 2] * s - 5, p[:, 0] * s * .6 + p[:, 1] * s + sd, 5, sd + 3)) - 1
-    p = p * (1 + rough * nn(1.6, seed % 97) + rough * .35 * nn(6., seed % 89 + 5))[:, None]; p[:, 2] *= flat; p /= np.abs(p[:, :2]).max(); me = mesh(f'rock{seed}', p * .5, tris=f, mat=mat); return me
+    p = p * (1 + rough * nn(1.6, seed % 97) + rough * .35 * nn(6., seed % 89 + 5) + fine * (.05 * nn(17., seed % 83 + 7) + .028 * nn(41., seed % 79 + 9)))[:, None]; p[:, 2] *= flat; p /= np.abs(p[:, :2]).max(); me = mesh(f'rock{seed}', p * .5, tris=f, mat=mat); return me
 def scatter(protos, xyz, size, rng, tilt=.25, sink=.25):
     """Copies of the rocks. xyz: where, size: width in metres."""
     for o in protos: o.hide_render = True; o.location = (0, 0, -1e6)

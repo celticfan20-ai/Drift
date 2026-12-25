@@ -5,7 +5,7 @@ const P = '/watch/places/pluto/', W = onBody({ body: 'pluto', site: { lat: 10, l
 export default panoPlace({
   ground: { front: `${P}front.webp`, back: `${P}back.webp`, depth: `${P}depth.webp`, sizes: [[5632, 2403], [4608, 1398]], box: [18, 168, -34, 30] },
   look: [93, 5, 56], high: 86, maxZoom: 7, milky: 0.022, reach: 0.12, glow: 0.05, stars: { gain: 0.62, cut: 6.6 }, when: W.when, frame: W.frame,
-  views: [{ id: 'stay', look: [93, 5, 56] }, { id: 'charon', look: [94.2, 15.6, 10] }],
+  views: [{ id: 'stay', look: [93, 5, 56] }, { id: 'charon', look: [93, 14.9, 10] }],
   disc: { tex: `${P}charon.webp`, k: 1.5, dark: 0.004, at: W.disc }, live(u, s) { u.uMilkyK.value *= Math.min(1, s.stage.look.fov / 30) },
   back: true, over: true,
   glsl: `// thin blue haze in many layers, brightest toward the Sun
@@ -14,6 +14,7 @@ vec3 back(vec3 h,vec3 c,inout float hide){ float m=max(dot(h,SUN),0.), v=veil(h)
 vec3 over(vec3 h,vec3 c,float g){ return c+g*vec3(.030,.052,.092)*.30*smoothstep(7.5,10.,log(farOf(vec2(atan(h.x,h.y),asin(clamp(h.z,-1.,1.)))))); }`.replaceAll('SUN', 'vec3(-.4816,.8341,.2689)'),
   title: 'The Charon side of Pluto', light: 'Afternoon', line: 'Charon never moves from this spot', still: 'Charon hangs here day and night. Tap it, the mountains, the ice or the haze.',
   facts: [
+    { name: 'Small Magellanic Cloud', at: [94.2, 9.3], r: 34, fact: 'The faint smudge is a small galaxy that circles our own, 200,000 light-years away. The smaller dot of haze beside it is 47 Tucanae, a ball of several hundred thousand stars.' },
     { name: 'Mountains of ice', at: [82, 9], r: 90, fact: 'Water ice, as hard as rock at 380 degrees below zero. New Horizons found peaks like these up to about 2 miles high.' },
     { name: 'Nitrogen ice', at: [96, -18], r: 110, fact: 'A softer ice of frozen nitrogen, with some methane. It slowly evaporates into thin air, which leaves hollows like these, and it flows like a glacier.' },
     { name: 'Blue haze', at: [58, 5], r: 80, fact: 'Fine smoke in about 20 layers, made by sunlight in Pluto’s thin nitrogen air. New Horizons saw it glow blue as it looked back in 2015.' },

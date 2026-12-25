@@ -4,7 +4,7 @@ RAD = 1188300.; AZ = 93.; FRONT, BACK, SAMPLES = (5632, 2403), (4608, 1398), 26
 def build(S, quick):
     a = np.radians(AZ); U, V = (lambda x, y: x * np.sin(a) + y * np.cos(a)), (lambda x, y: x * np.cos(a) - y * np.sin(a))
     def scoop(x, y, size, seed, px): # hollows left where the ice has gone straight into the air: round-bottomed, with sharp ridges between
-        q = 1.1 * (fbm(x / size * .9, y / size * .9, 5, seed + 5, px=px / size) - .5); q2 = 1.1 * (fbm(x / size * .9 + 40, y / size * .9, 5, seed + 6, px=px / size) - .5); e, n, dx, dy = cells(x / size + q, y / size + q2, seed); r2 = (dx * dx + dy * dy) * (1 - .32 * np.exp(-(e / .10) ** 2)) * (.45 + 1.1 * fbm(x / size / 3, y / size / 3, 3, seed + 8)); return size * r2 * np.clip(1.5 - px / size * 6, 0, 1), e
+        q = 1.1 * (fbm(x / size * .9, y / size * .9, 5, seed + 5, px=px / size) - .5); q2 = 1.1 * (fbm(x / size * .9 + 40, y / size * .9, 5, seed + 6, px=px / size) - .5); e, n, dx, dy = cells(x / size + q, y / size + q2, seed); r2 = (dx * dx + dy * dy) * (1 - .40 * np.exp(-(e / .13) ** 2)) * (.45 + 1.1 * fbm(x / size / 3, y / size / 3, 3, seed + 8)); return size * r2 * np.clip(1.5 - px / size * 6, 0, 1), e
     def berg(u, v, px, cu, cv, w, d, hgt, seed): # a block of water ice, broken and tilted
         p, q = (u - cu) / d, (v - cv) / w; m = np.maximum(np.abs(p + .25 * q), np.abs(q - .2 * p)) < 1.36
         if not m.all(): out = np.zeros(u.shape); out[m] = berg(u[m], v[m], px[m], cu, cv, w, d, hgt, seed) if m.any() else 0; return out
@@ -17,9 +17,9 @@ def build(S, quick):
     for n_ in range(120): # and loose blocks of water ice, carried by the glacier just beyond the horizon, in groups
         q = g_.integers(15); t = np.radians(q * 24 + 9 * g_.normal()); r = 2050 + 700 * (q * 7 % 5) + 420 * abs(g_.normal()); w = float(np.clip(g_.lognormal(5.0, .5), 70, 480)); M.append((r * np.cos(t), r * np.sin(t), w, w * g_.uniform(.6, 1.2), w * g_.uniform(.30, .62), 300 + n_))
     def height(x, y, px):
-        R = np.hypot(x, y); u, v = U(x, y), V(x, y); z = (16 * (fbm(x / 900, y / 900, 4, 1, .45, px=px / 900) - .5) + 20 * (fbm(x / 520 + 7, y / 520, 5, 3, .5, px=px / 520) - .5) * np.clip(R / 900 - .5, 0, 1)) * np.clip(R / 200, .1, 1) + 1.6 * (fbm(x / 45, y / 45, 4, 2, .45, px=px / 45) - .5)
+        R = np.hypot(x, y); u, v = U(x, y), V(x, y); z = (16 * (fbm(x / 900, y / 900, 4, 1, .45, px=px / 900) - .5) + 20 * (fbm(x / 520 + 7, y / 520, 5, 3, .5, px=px / 520) - .5) * np.clip(R / 900 - .5, 0, 1)) * np.clip(R / 200, .1, 1) * np.clip((1850 - R) / 350, 0, 1) + 1.6 * (fbm(x / 45, y / 45, 4, 2, .45, px=px / 45) - .5)
         cl = np.clip((fbm(x / 60 + 3, y / 60, 4, 31, px=px / 60) - .43) * 5, 0, 1); s1, e1 = scoop(x, y, 7.5, 41, px); s2, e2 = scoop(x + 9, y, 1.9, 43, px); near = np.clip(1.4 - R / 900, 0, 1); z = z + near * (.20 * s1 * (.25 + .75 * cl) + .16 * s2 * (1 - .6 * cl))
-        z = z + .012 * (fbm(x / .3, y / .3, 5, 9, .55, px=px / .3) - .5); e, n, _, _ = cells(x / 5200 + .3 * (fbm(x / 4000, y / 4000, 4, 51) - .5) + .37, y / 5200 + .3 * (fbm(x / 4000 + 9, y / 4000, 4, 52) - .5) + .21, 7); z = z - 55 * np.exp(-(e / .035) ** 2) * np.clip(R / 900 - .3, 0, 1) # troughs between slowly turning cells of ice
+        z = z + .017 * (fbm(x / .3, y / .3, 5, 9, .58, px=px / .3) - .5); e, n, _, _ = cells(x / 5200 + .3 * (fbm(x / 4000, y / 4000, 4, 51) - .5) + .37, y / 5200 + .3 * (fbm(x / 4000 + 9, y / 4000, 4, 52) - .5) + .21, 7); z = z - 55 * np.exp(-(e / .035) ** 2) * np.clip(R / 900 - .3, 0, 1) # troughs between slowly turning cells of ice
         for m in M: z = z + berg(u, v, px, *m)
         return z
     def colour(x, y, z, px, slope):
