@@ -3,7 +3,7 @@
 import * as THREE from 'three'
 import { createRenderer } from '../../lib/gl/index.js'
 import { STARS } from '../../lib/astro/stars.data.js'
-import { pixelCap, onVisibility, isSaver, sceneFps, getPowerMode } from '../../lib/perf/power.js'
+import { pixelCap, onVisibility, isSaver, sceneFps, getPowerMode, Boost } from '../../lib/perf/power.js'
 import { JupiterFluff, fluffFade } from './jupiterFluff.js'
 import {
   toVec3, fromVec3, tileBounds, ancestorRect, tileUrl, levelForView, minDistFor, sunDirection, approxMoonSun,
@@ -99,13 +99,18 @@ void main() {
 const atmVert = /* glsl */ `varying vec3 vN; varying vec3 vP; void main(){ vN = normalize(position); vP = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0);} `
 const atmFrag = /* glsl */ `
 precision highp float;
-uniform vec3 uCam, uSun, uAtmo, uRim; uniform float uK, uShell, uPow, uSoft;
+uniform vec3 uCam, uSun, uAtmo, uRim; uniform float uK, uShell, uSoft;
 varying vec3 vN; varying vec3 vP;
 void main() {
   vec3 V = normalize(uCam - vP);
   float ndv = abs(dot(vN, V));
-  float a = pow(1.0 - ndv, uPow) * mix(1.0, smoothstep(0.0, 0.2, ndv), uSoft); // soft: fades out at the shell's own edge
-  // fade the part of the shell in front of the disc: only the limb glows outward
+  float a;
+  if (uSoft > 0.5) a = pow(1.0 - ndv, 3.2) * smoothstep(0.0, 0.2, ndv); // Jupiter: fades out at the shell's own edge
+  else {
+    // b: how close this line of sight passes to the centre (1 = the planet's edge). Brightest at the edge, thinning outward to nothing.
+    float b = uShell * sqrt(max(0.0, 1.0 - ndv * ndv)), h = clamp((b - 1.0) / (uShell - 1.0), 0.0, 1.0);
+    a = b > 1.0 ? 0.55 * (exp(-3.2 * h) - 0.0408) / 0.9592 : 0.14 * pow(1.0 - sqrt(max(0.0, 1.0 - b * b)), 3.0);
+  }
   vec3 W = normalize(vP);
   float sd = dot(W, uSun);
   float sun = smoothstep(-0.35, 0.25, sd);
@@ -316,7 +321,7 @@ export class GlobeScene {
       const a = world.atmosphere
       this.atmoMat = new THREE.ShaderMaterial({
         vertexShader: atmVert, fragmentShader: atmFrag, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.FrontSide,
-        uniforms: { uCam: { value: new THREE.Vector3() }, uSun: { value: new THREE.Vector3(1, 0, 0) }, uAtmo: { value: new THREE.Vector3(...a.color) }, uRim: { value: new THREE.Vector3(...a.rim) }, uK: { value: a.strength * 1.6 }, uShell: { value: 1 + a.height }, uPow: { value: 3.2 }, uSoft: { value: world.jupiter ? 1 : 0 } },
+        uniforms: { uCam: { value: new THREE.Vector3() }, uSun: { value: new THREE.Vector3(1, 0, 0) }, uAtmo: { value: new THREE.Vector3(...a.color) }, uRim: { value: new THREE.Vector3(...a.rim) }, uK: { value: Math.min(1.3, a.strength * 1.6) }, uShell: { value: 1 + a.height }, uSoft: { value: world.jupiter ? 1 : 0 } },
       })
       this.atmoMesh = new THREE.Mesh(new THREE.SphereGeometry(1 + a.height, world.jupiter ? 192 : 96, world.jupiter ? 128 : 64), this.atmoMat)
       this.atmoMesh.renderOrder = 50
@@ -746,11 +751,12 @@ export class GlobeScene {
     if (this.disposed || this.hidden) return
     const live = this.liveOn
     const active = this.flight || Math.abs(this.vel.x) > 1e-4 || Math.abs(this.vel.y) > 1e-4 || this.fading || live
-    const fps = Math.min(30, sceneFps()) // 30 fps while moving, 20 in battery saver, a few under a sheet
+    // 60 while you turn it or it flies (30 if it cannot keep that up), 30 for the live clock and fades, 20 in battery saver, a few under a sheet
+    const boost = (this._boost ||= new Boost()), fps = boost.rate(now, Math.min(30, sceneFps()), !live && !!(this.flight || this.vel.x || this.vel.y || performance.now() - this.moving < 600))
     const cap = performance.now() - this.moving < 600 || active ? 1000 / fps : 0
     if (now - this.lastDraw < cap - 2) { this._raf = requestAnimationFrame((t) => this._tick(t)); return }
     const dt = Math.min((now - (this.lastDraw || now - 16)) / 1000, 0.1)
-    this.lastDraw = now
+    this.lastDraw = now; boost.drew(now)
     if (probe.autoPan) {
       // performance test: a slow simulated drag with a gentle tilt sway, back and forth
       this.panBy(55 * dt, 30 * Math.sin(now / 2600) * dt)

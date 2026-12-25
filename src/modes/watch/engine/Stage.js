@@ -2,7 +2,7 @@
 // The picture size adapts to the phone (pace.js): sharp when there is time to spare, a little softer rather than a stutter.
 import * as THREE from 'three'
 import { createRenderer } from '../../../lib/gl/index.js'
-import { startLoop, isLow, isSaver, sceneFps, getFpsCap } from '../../../lib/perf/power.js'
+import { startLoop, isLow, isSaver, sceneFps, getFpsCap, moving } from '../../../lib/perf/power.js'
 import { Look, clamp } from './look.js'
 import { Pace } from './pace.js'
 
@@ -169,14 +169,15 @@ export class Stage {
     }
     this.stopLoop = startLoop(render, { gl: this.renderer.getContext(), skip: () => still && this.frames >= still, onResume: () => { last = 0 } })
   }
-  _adapt(dt) { if (this.fixed || location.search.includes('still=')) return; const fps = sceneFps(); if (this.pace.tick(dt, 1 / Math.max(1, fps), fps >= getFpsCap())) { this._level(); this.resize() } }
+  _adapt(dt) { if (this.fixed || location.search.includes('still=')) return; const fps = sceneFps(); if (this.pace.tick(dt, 1 / Math.max(1, fps), fps >= getFpsCap() && !moving())) { // a sharper picture is set up while nothing moves: the change itself takes a frame
+      this._level(); this.resize() } }
   /** What is on screen right now, for the info sheet. */
   sharpness() { return { w: this.OW, h: this.OH, out: this.OW / this.w, ray: this.W / this.w, direct: this.direct } }
 
   _input() {
     const el = this.renderer.domElement, P = new Map(); let gap = 0
     const L = this.look
-    const down = (e) => { P.set(e.pointerId, [e.clientX, e.clientY]); this.moved = 0; gap = 0; try { el.setPointerCapture(e.pointerId) } catch { /* synthetic */ } }
+    const down = (e) => { P.set(e.pointerId, [e.clientX, e.clientY]); this.moved = 0; gap = 0; L.vy = L.vp = 0; L.flick.start() /* a touch stops a glide */; try { el.setPointerCapture(e.pointerId) } catch { /* synthetic */ } }
     const move = (e) => {
       const p = P.get(e.pointerId); if (!p) return
       const dx = e.clientX - p[0], dy = e.clientY - p[1]
@@ -190,7 +191,7 @@ export class Stage {
       } else L.drag(dx, dy, this.h)
       this.finger = true
     }
-    const up = (e) => { if (!P.delete(e.pointerId)) return; gap = 0; if (!P.size) { this.finger = false; if (this.moved < 6 && e.type === 'pointerup') this.onTap?.(e) } }
+    const up = (e) => { if (!P.delete(e.pointerId)) return; gap = 0; if (!P.size) { if (this.finger) L.release(); this.finger = false; if (this.moved < 6 && e.type === 'pointerup') this.onTap?.(e) } }
     const wheel = (e) => { e.preventDefault(); L.zoomBy(Math.exp(-e.deltaY * 0.0012)); this.onHold?.(true) }
     el.addEventListener('pointerdown', down); el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('wheel', wheel, { passive: false })
   }

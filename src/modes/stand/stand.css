@@ -2,4 +2,5 @@
 .stand-root .tb-title { text-wrap: balance; }
 .stand-root .v-pin.tag .v-pin-label { left: calc(10px + var(--r, 0px)); }
 .stand-root .v-pin.tag.flip .v-pin-label { left: auto; right: calc(10px + var(--r, 0px)); }
-.st-day { display: block; margin: var(--sp-2) auto 0; pointer-events: auto; }
+.stand-root .v-pin.tag .v-pin-label { opacity: .85; text-shadow: 0 0 3px rgba(0,0,0,.95), 0 0 8px rgba(0,0,0,.9), 0 1px 14px rgba(0,0,0,.8); }
+.st-day { background: rgba(10, 11, 16, .62); display: block; margin: var(--sp-2) auto 0; pointer-events: auto; }

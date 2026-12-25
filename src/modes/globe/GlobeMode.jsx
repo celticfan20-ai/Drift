@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useCover } from '../../lib/perf/power.js'
 import { GlobeScene } from './GlobeScene.js'
+import { placeLabels } from './labels.js'
 import { WORLDS, WORLD_ORDER, getWorld } from './worlds.js'
 import { sunDirection, approxMoonSun, subSolar, localSolarHours, angDist } from './geo.js'
 import { IconMore, IconSound } from '../../ui/Icons.jsx'
@@ -88,6 +89,14 @@ export default function GlobeMode({ bodyId }) {
   }, [pin, id])
   const labelRank = useRef(1)
 
+  // the world you are on is always in sight in the picker
+  const worldsRef = useRef(null), first = useRef(true)
+  useEffect(() => {
+    const nav = worldsRef.current, on = nav?.querySelector('.on')
+    if (on) nav.scrollTo({ left: on.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2, behavior: first.current ? 'auto' : 'smooth' })
+    first.current = false
+  }, [id])
+
   // scene lifecycle: one renderer for the page, worlds swapped inside it
   useEffect(() => {
     const scene = new GlobeScene(canvasRef.current, {
@@ -99,6 +108,7 @@ export default function GlobeMode({ bodyId }) {
         const w = sc.world
         const dv = !!w.jupiter && L < 0.9
         if (dv !== diveRef.current) { diveRef.current = dv; setCanDive(dv) }
+        const seen = []
         for (const p of w.pins) {
           const el = pinEls.current[p.id]
           if (!el) continue
@@ -108,9 +118,12 @@ export default function GlobeMode({ bodyId }) {
           const ok = q.facing && q.y > sc.H * 0.2 && q.y < sc.H - 130 // keep pins clear of the title and the world picker
           el.style.opacity = ok ? '1' : '0'
           el.style.pointerEvents = ok ? 'auto' : 'none'
-          el.classList.toggle('lab', p.rank <= labelRank.current)
-          el.classList.toggle('flip', q.x > sc.W * 0.58)
+          const lab = p.rank <= labelRank.current
+          el.classList.toggle('lab', lab)
+          if (ok) seen.push({ el, x: q.x, y: q.y, w: lab ? (el._lw ||= el.querySelector('.gpin-label')?.offsetWidth || 0) : 0, flip: el.classList.contains('flip') })
         }
+        placeLabels(seen, sc.W)
+        for (const s of seen) s.el.classList.toggle('flip', s.flip)
         if (w.jupiter && sc.moonScr) {
           for (const m of sc.moonScr) {
             const el = moonEls.current[m.id]
@@ -135,7 +148,7 @@ export default function GlobeMode({ bodyId }) {
             }
           }
         }
-        if (hudRef.current) hudRef.current.textContent = `${fmtKm(sc.altitudeKm)} above the surface · ${fmtLat(sc.cam.lat)} ${fmtLon(sc.cam.lon)}`
+        if (hudRef.current) hudRef.current.textContent = `${fmtKm(sc.altitudeKm)} above the surface\n${fmtLat(sc.cam.lat)} ${fmtLon(sc.cam.lon)}`
         if (compassRef.current) compassRef.current.style.transform = `rotate(${(sc.cam.heading * 180) / Math.PI}deg)`
       },
     })
@@ -455,7 +468,7 @@ export default function GlobeMode({ bodyId }) {
         </div>
       )}
 
-      <nav className="globe-worlds" aria-label="Worlds">
+      <nav ref={worldsRef} className="globe-worlds" aria-label="Worlds">
         {WORLD_ORDER.map((wid) => (
           <button key={wid} className={wid === id ? 'on' : ''} onClick={() => switchWorld(wid)} aria-label={WORLDS[wid].name} aria-current={wid === id}>
             <span className="disc" style={{ background: DISC[wid] }} />

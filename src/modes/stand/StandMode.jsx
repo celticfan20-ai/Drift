@@ -98,10 +98,11 @@ function Stand({ world, info, site }) {
       const taken = []
       for (const [pid] of pins) { const el = pinRefs.current[pid], o = items[pid]; 
         if (!el || !o) continue
-        let r = o.kind === 'disc' ? Math.round((o.data.radius / Math.tan(v.fov / 2)) * window.innerHeight * 0.5) : 0 // the name stands clear of a small disc, and on a big one
-        if (r > 46) r = 0
+        let r = o.kind === 'disc' ? Math.round((o.data.radius / Math.tan(v.fov / 2)) * window.innerHeight * 0.54) : 0
+        const at = o.alt > -1 && o.vis > 0.12 ? v.project(o.alt, o.az) : null
+        if (r > 46 && at && at.x + r + 90 > window.innerWidth && at.x - r - 90 < 0) r = 0 // the name stands clear of the disc, unless there is no room beside it
         if (el._r !== r) { el._r = r; el.style.setProperty('--r', `${r}px`) }
-        place(el, o.alt > -1 && o.vis > 0.12 ? v.project(o.alt, o.az) : null, taken, r)
+        place(el, at, taken, r)
       }
     })
     return () => { clearInterval(id); stop(); v.dispose(); viewerRef.current = null; if (window.__sky === v) delete window.__sky }

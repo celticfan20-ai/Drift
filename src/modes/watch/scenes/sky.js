@@ -55,7 +55,7 @@ export default class SkyScene extends Base {
   _place() {
     const w = this.stage.w, h = this.stage.h, zoom = this.stage.look.zoom, spots = [], used = []
     for (const s of this._named()) {
-      if (dot(s.dir, this.h.up) < 0.015 || s.name === this.card?.name || (s.name === this.card?.name && s.kind === 'figure') || (s.kind === 'deep' && s.m > 4.5 && zoom < 1.6) || (s.kind === 'figure' && zoom > 2.5)) continue
+      if (dot(s.dir, this.h.up) < 0.045 || /* behind the trees */ s.name === this.card?.name || (s.name === this.card?.name && s.kind === 'figure') || (s.kind === 'deep' && s.m > 4.5 && zoom < 1.6) || (s.kind === 'figure' && zoom > 2.5)) continue
       const p = this._on(s.dir); if (!p) continue; const rank = s.m - (s.kind === 'planet' ? 6 : s.kind === 'figure' ? -0.4 : 0); spots.push({ s, p, rank })
     }
     spots.sort((a, b) => a.rank - b.rank)

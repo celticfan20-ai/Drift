@@ -2,7 +2,8 @@ import * as THREE from 'three'
 import { tiltInto } from '../../lib/tilt.js'
 import { createRenderer } from '../../lib/gl/index.js'
 import { STARS } from '../../lib/astro/stars.data.js'
-import { startLoop, getFpsCap, isSaver, isLow, pixelCap } from '../../lib/perf/power.js'
+import { startLoop, isSaver, isLow, pixelCap } from '../../lib/perf/power.js'
+import { Flick, follow } from '../../lib/motionFeel.js'
 import { probe } from '../../lib/perf/probe.js'
 import { now as clockNow } from '../../lib/astro/clock.js'
 import { stationSky, horizonDipDeg } from '../../lib/astro/station.js'
@@ -77,7 +78,7 @@ export class StationScene {
   }
 
   // the clouds move slowly, so half rate is enough once nothing else is happening
-  _fps() { return Math.min(getFpsCap(), this.debug.fps ?? (this._calm ? 24 : 60)) }
+  _fps() { return this.debug.fps ?? (this._calm && !this.dragging ? 24 : 60) } // startLoop holds it to the power setting
 
   _buildStars() {
     const n = STARS.length, dir = new Float32Array(n * 3), mag = new Float32Array(n), col = new Float32Array(n * 3)
@@ -98,10 +99,17 @@ export class StationScene {
   _bind() {
     const c = this.canvas
     let id = null, x = 0, y = 0
+    const flick = new Flick()
+    this.vel = [0, 0]
     c.style.touchAction = 'none'
-    this._pd = (e) => { if (id !== null) return; id = e.pointerId; x = e.clientX; y = e.clientY; this.dragging = true; try { c.setPointerCapture(id) } catch { /* ignore */ } }
-    this._pm = (e) => { if (e.pointerId !== id) return; this.look = turnDrag(this.look, e.clientX - x, e.clientY - y, this.fov / c.clientHeight); x = e.clientX; y = e.clientY }
-    this._pu = (e) => { if (e.pointerId === id) { id = null; this.dragging = false } }
+    this._pd = (e) => { if (id !== null) return; id = e.pointerId; x = e.clientX; y = e.clientY; this.dragging = true; this.vel = [0, 0]; flick.start(); try { c.setPointerCapture(id) } catch { /* ignore */ } }
+    this._pm = (e) => {
+      if (e.pointerId !== id) return
+      if (this._turning) { this._turning = false; this.look = { yaw: this.view.yaw - this.tiltYaw / D2R, pitch: clampPitch(this.view.pitch - this.tiltPitch / D2R) } } // the finger takes over from where the view is now
+      const dx = e.clientX - x, dy = e.clientY - y
+      this.look = turnDrag(this.look, dx, dy, this.fov / c.clientHeight); flick.add(dx, dy, performance.now()); x = e.clientX; y = e.clientY
+    }
+    this._pu = (e) => { if (e.pointerId === id) { id = null; this.dragging = false; const lim = 1.2 * c.clientHeight; this.vel = flick.end(performance.now()).map((v) => Math.min(lim, Math.max(-lim, v))) } }
     c.addEventListener('pointerdown', this._pd); c.addEventListener('pointermove', this._pm)
     c.addEventListener('pointerup', this._pu); c.addEventListener('pointercancel', this._pu)
     this._onResize = () => this.resize()
@@ -131,6 +139,7 @@ export class StationScene {
     return s.el > -6 && s.el < 32 ? { yaw: s.az, pitch: 1 } : { yaw: s.el > 0 && s.az > 180 ? 122 : 305, pitch: 1 }
   }
   _turnTo(yaw, pitch) {
+    this._turning = true; this.vel = [0, 0]
     const d = ((yaw - this.look.yaw + 540) % 360 + 360) % 360 - 180
     this.look = { yaw: this.look.yaw + d, pitch: clampPitch(pitch) }
   }
@@ -176,7 +185,13 @@ export class StationScene {
   get dragYaw() { return this.look.yaw * D2R } set dragYaw(v) { this.look.yaw = v / D2R }
   get dragPitch() { return this.look.pitch * D2R } set dragPitch(v) { this.look.pitch = clampPitch(v / D2R) }
   _camera(dt) {
-    tiltInto(this); const k = 1 - Math.exp(-dt * 14), V = this.view, L = { yaw: this.look.yaw + this.tiltYaw / D2R, pitch: clampPitch(this.look.pitch + this.tiltPitch / D2R) }
+    if (this.vel[0] || this.vel[1]) { // gliding on after a flick
+      this.look = turnDrag(this.look, this.vel[0] * dt, this.vel[1] * dt, this.fov / this.H)
+      const f = Math.exp(-dt * 4); this.vel = Math.hypot(...this.vel) < 1 ? [0, 0] : [this.vel[0] * f, this.vel[1] * f]
+    }
+    tiltInto(this); const V = this.view, L = { yaw: this.look.yaw + this.tiltYaw / D2R, pitch: clampPitch(this.look.pitch + this.tiltPitch / D2R) }
+    if (this._turning && Math.abs(L.yaw - V.yaw) + Math.abs(L.pitch - V.pitch) < 0.1) this._turning = false
+    const k = follow(dt, this._turning, 7)
     V.yaw += (L.yaw - V.yaw) * k; V.pitch += (L.pitch - V.pitch) * k
     const az = V.yaw * D2R, p = V.pitch * D2R, U = this.U
     U.uCamF.value.set(Math.cos(p) * Math.sin(az), Math.sin(p), Math.cos(p) * Math.cos(az))

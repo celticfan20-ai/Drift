@@ -1,6 +1,7 @@
 // The Watch camera's head: a scene gives it a frame to sit in, it drifts by itself until you drag.
 // Dragging adds an offset that stays where you leave it; recenter() eases it back and the drifting starts again.
 import { TiltView } from '../../../lib/tilt.js'
+import { Flick } from '../../../lib/motionFeel.js'
 const D = Math.PI / 180
 export const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
 
@@ -9,12 +10,14 @@ export class Look {
     Object.assign(this, { basePitch: pitch, baseFov: fov, minPitch, maxPitch })
     this.sway = { yaw: 6, pitch: 1.6, yawT: 97, pitchT: 61, ...sway }
     this.dyaw = 0; this.dpitch = 0; this.vy = 0; this.vp = 0; this.zoom = 1
-    this.held = false; this.t = 0; this.auto = 0; this.back = 0; this.swayYaw = 0; this.swayPitch = 0; this.tilt = new TiltView(); this.tilted = null; this.roll = 0
+    this.held = false; this.t = 0; this.auto = 0; this.back = 0; this.swayYaw = 0; this.swayPitch = 0; this.tilt = new TiltView(); this.tilted = null; this.roll = 0; this.flick = new Flick()
   }
   get moved() { return this.held }
   get fov() { return this.baseFov / this.zoom }
-  grab() { this.held = true; this.back = 0; this.vy = this.vp = 0 }
-  drag(dx, dy, h) { const k = this.fov / h; this.dyaw -= dx * k; this.dpitch += dy * k; this.vy = -dx * k; this.vp = dy * k; this._limit() }
+  grab() { this.held = true; this.back = 0; this.vy = this.vp = 0; this.flick.start() }
+  drag(dx, dy, h, t = performance.now()) { const k = this.fov / h; this.dyaw -= dx * k; this.dpitch += dy * k; this.flick.add(-dx * k, dy * k, t); this.vy = this.vp = 0; this._limit() }
+  /** The finger has left: glide on at its speed (deg a second). */
+  release(t = performance.now()) { const [x, y] = this.flick.end(t); this.vy = clamp(x, -160, 160); this.vp = clamp(y, -110, 110) }
   zoomBy(f) { this.held = true; this.zoom = clamp(this.zoom * f, 0.7, this.maxZoom || 4) }
   recenter() { this._keep(); this.tilt.rebase(); this.tilted = null; this.back = 1; this.held = false; this.dyaw = ((this.dyaw + 180) % 360 + 360) % 360 - 180 }
   /** Straight to a new view, with nothing left of the old one. */
@@ -32,7 +35,7 @@ export class Look {
       this.swayYaw = this.sway.yaw * Math.sin(this.t * 2 * Math.PI / this.sway.yawT)
       this.swayPitch = this.sway.pitch * Math.sin(this.t * 2 * Math.PI / this.sway.pitchT)
     } else if (!fingerDown) {
-      this.dyaw += this.vy * dt * 60; this.dpitch += this.vp * dt * 60
+      this.dyaw += this.vy * dt; this.dpitch += this.vp * dt
       const f = Math.exp(-dt * 4.5); this.vy *= f; this.vp *= f
       this._limit()
     }

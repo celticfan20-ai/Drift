@@ -49,7 +49,8 @@ def fill_gaps(name):
     from PIL import ImageFilter
     from scipy.ndimage import gaussian_filter
     a = np.asarray(Image.open('public/globe/' + name + '.webp').convert('L'), dtype=np.float32)
-    valid = np.asarray(Image.fromarray(((a > 6) * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(9)), dtype=np.float32) > 0
+    dark = 45 if name == 'venus-color' else 6  # Venus's slivers are dark grey, not pure black, and nothing real there is this dark
+    valid = np.asarray(Image.fromarray(((a > dark) * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(9)), dtype=np.float32) > 0
     m = valid.astype(np.float32)
     out = a.copy()
     todo = ~valid
@@ -65,20 +66,29 @@ def fill_gaps(name):
 for n in ('venus-color', 'europa-color'):
     if not only or n in only: fill_gaps(n)
 
-# Titan's mosaic does not wrap: its left and right edges differ in brightness and show as a seam at 180 deg.
-# Blend the row means across the seam over ~60 px.
+# Three maps have thin upright strips with no data: Titan's last 20 columns (its mosaic stops short of 180 deg), Mercury's
+# last column and two seams in Venus. Draw each from the good columns on both sides, wrapping around 180 deg.
+def fill_strip(name, x0, x1):
+    import numpy as np
+    im = Image.open(f'public/globe/{name}.webp'); a = np.asarray(im, dtype=np.float32).copy()
+    W, n = a.shape[1], x1 - x0
+    for i in range(n):
+        k = (i + 1) / (n + 1)
+        # mirror the ground on each side into the strip and cross-fade, so it keeps its detail
+        a[:, (x0 + i) % W] = a[:, (x0 - 1 - i) % W] * (1 - k) + a[:, (x1 + n - 1 - i) % W] * k
+    Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).save(f'public/globe/{name}.webp', quality=86, method=6)
+    print(name, 'strip filled')
+
+for n, x0, x1 in (('titan-color', 4074, 4096), ('mercury-color', 4094, 4096), ('venus-color', 1363, 1368), ('venus-color', 2728, 2733)):
+    if not only or n in only: fill_strip(n, x0, x1)
+
+# Titan's tiles start at 0 deg, every other world's at 180: turn it half way round (Menrva then sits at 87 W, Huygens at 168 E)
 if not only or 'titan-color' in only:
     import numpy as np
-    a = np.asarray(Image.open('public/globe/titan-color.webp').convert('L'), dtype=np.float32)
-    w = 60
-    m = (a[:, 0] + a[:, -1]) / 2
-    for i in range(w):
-        k = 1 - i / w
-        a[:, i] += (m - a[:, 0]) * 0 + (m - a[:, i]) * 0
-    l, r = a[:, 0].copy(), a[:, -1].copy()
-    for i in range(w):
-        k = 1 - i / w
-        a[:, i] += (m - l) * k
-        a[:, -1 - i] += (m - r) * k
-    Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).save('public/globe/titan-color.webp', quality=86, method=6)
-    print('titan seam blended')
+    a = np.asarray(Image.open('public/globe/titan-color.webp').convert('L'))
+    Image.fromarray(np.roll(a, a.shape[1] // 2, 1)).save('public/globe/titan-color.webp', quality=86, method=6)
+
+# the half-size twins, for a world seen from far away and the small maps
+for n in ('mars-color', 'moon-color', 'mercury-color', 'io-color', 'europa-color', 'titan-color', 'venus-color'):
+    if not only or n in only:
+        Image.open(f'public/globe/{n}.webp').resize((2048, 1024), Image.LANCZOS).save(f'public/globe/{n}-2k.webp', quality=86, method=6)

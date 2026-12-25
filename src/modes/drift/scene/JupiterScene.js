@@ -7,7 +7,8 @@ import { IceParticles } from './particles.js'
 import { STATIONS, SUN_DEG_PER_SEC, SUN_START_DEG } from '../jupiter.js'
 import { sunAtSite } from '../../../lib/astro/site.js'
 import { now as astroNow } from '../../../lib/astro/clock.js'
-import { startLoop, pixelCap, isSaver, isLow, getFpsCap, sceneFps, getPowerMode } from '../../../lib/perf/power.js'
+import { startLoop, pixelCap, isSaver, isLow, getFpsCap, sceneFps, getPowerMode, moving } from '../../../lib/perf/power.js'
+import { Flick, follow } from '../../../lib/motionFeel.js'
 import { probe } from '../../../lib/perf/probe.js'
 import { makeNoiseTextures, makeBlueNoise } from './noiseTex.js'
 
@@ -307,19 +308,28 @@ export class JupiterScene {
   // ---- input -------------------------------------------------------------
   _bindInput() {
     let down = null
+    const flick = new Flick()
+    this.vel = [0, 0]
     this._onDown = (e) => {
-      if (e.target !== this.canvas) return
+      if (e.target !== this.canvas || down) return // one finger turns the view
       this._touched = performance.now()
-      down = { x: e.clientX, y: e.clientY, yaw: this.dragYaw, pitch: this.dragPitch }
+      this.vel = [0, 0]; flick.start()
+      down = { id: e.pointerId, x: e.clientX, y: e.clientY }
     }
     this._onMove = (e) => {
-      if (!down) return
+      if (e.pointerId !== down?.id) return
       this._touched = performance.now()
       const k = this.uniforms.uFov.value / window.innerHeight
-      this.dragYaw = down.yaw - (e.clientX - down.x) * k
-      this.dragPitch = clamp(down.pitch + (e.clientY - down.y) * k, -80 * DEG, 75 * DEG)
+      const dx = -(e.clientX - down.x) * k, dy = (e.clientY - down.y) * k
+      this.dragYaw += dx
+      this.dragPitch = clamp(this.dragPitch + dy, -80 * DEG, 75 * DEG)
+      flick.add(dx, dy, performance.now()); down.x = e.clientX; down.y = e.clientY
     }
-    this._onUp = () => (down = null)
+    this._onUp = (e) => {
+      if (e.pointerId !== down?.id) return
+      down = null
+      const [x, y] = flick.end(performance.now()); this.vel = [clamp(x, -1.8, 1.8), clamp(y, -1.2, 1.2)]
+    }
     window.addEventListener('pointerdown', this._onDown)
     window.addEventListener('pointermove', this._onMove)
     window.addEventListener('pointerup', this._onUp)
@@ -427,12 +437,18 @@ export class JupiterScene {
       this.dragPitch = -0.17 + 0.25 * Math.sin(this.time * 0.35)
       this._touched = performance.now()
     }
+    if (this.vel[0] || this.vel[1]) { // gliding on after a flick
+      this.dragYaw += this.vel[0] * dt; this.dragPitch = clamp(this.dragPitch + this.vel[1] * dt, -80 * DEG, 75 * DEG); this._touched = performance.now()
+      const f = Math.exp(-dt * 4); this.vel = Math.hypot(...this.vel) < 0.002 ? [0, 0] : [this.vel[0] * f, this.vel[1] * f]
+    }
     tiltInto(this)
-    const tYaw = this.dragYaw + this.tiltYaw + sway
-    const tPitch = clamp(this.dragPitch + this.tiltPitch + swayP, -82 * DEG, 78 * DEG)
-    const ease = 1 - Math.exp(-dt * 5)
-    this.yaw += (tYaw - this.yaw) * ease
-    this.pitch += (tPitch - this.pitch) * ease
+    // your own turning is followed closely; only the sway and buffeting are soft
+    const near = follow(dt), soft = 1 - Math.exp(-dt * 5)
+    this._yawIn = (this._yawIn ?? this.yaw) + (this.dragYaw + this.tiltYaw - (this._yawIn ?? this.yaw)) * near
+    this._pitchIn = (this._pitchIn ?? this.pitch) + (this.dragPitch + this.tiltPitch - (this._pitchIn ?? this.pitch)) * near
+    this._sway = (this._sway ?? 0) + (sway - (this._sway ?? 0)) * soft; this._swayP = (this._swayP ?? 0) + (swayP - (this._swayP ?? 0)) * soft
+    this.yaw = this._yawIn + this._sway
+    this.pitch = clamp(this._pitchIn + this._swayP, -82 * DEG, 78 * DEG)
     u.uYaw.value = this.yaw
     u.uPitch.value = this.pitch
 
@@ -646,7 +662,7 @@ export class JupiterScene {
       else if (pr > 1.0) pr = Math.max(1.0, pr * 0.9)
       else if (tier < TIERS.length - 1) tier++
       else if (pr > 0.85) pr = Math.max(0.85, pr * 0.9)
-    } else if (avg < target * 1.05 && want >= getFpsCap() && t > (this._lockUntil || 0)) { // few frames on purpose is no sign of time to spare
+    } else if (avg < target * 1.05 && want >= getFpsCap() && !moving() && t > (this._lockUntil || 0)) { // few frames on purpose is no sign of time to spare
       this._good = (this._good || 0) + 1
       if (this._good >= 4) {
         this._good = 0

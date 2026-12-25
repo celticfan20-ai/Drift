@@ -10,7 +10,8 @@
 .v-dot { opacity: 0.5; padding: 0 2px; }
 
 /* chrome rests when untouched; any tap brings it back */
-.v-root.idle .v-top, .v-root.idle .v-scrim, .v-root.idle .v-sheet.closed { opacity: 0; pointer-events: none; }
+.v-root.idle .v-top, .v-root.idle .v-sheet.closed { opacity: 0; pointer-events: none; }
+.v-root.idle .v-scrim { opacity: .72; } /* the title stays on screen, so its shade does too */
 .v-root.idle .v-top * { pointer-events: none; }
 
 .v-pin { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity .6s var(--ease); padding: 0; }

@@ -8,6 +8,7 @@ import { bgVert, bgFrag } from './skyShaders.js'
 import { MarsGround } from './mars/MarsGround.js'
 import { PhotoPano } from './mars/PhotoPano.js'
 import { startLoop, pixelCap } from '../../lib/perf/power.js'
+import { Flick, follow } from '../../lib/motionFeel.js'
 import { motionRate } from '../../lib/motion.js'
 import { startTilt, stopTilt, tiltInto } from '../../lib/tilt.js'
 import { probe } from '../../lib/perf/probe.js'
@@ -451,6 +452,7 @@ export class SkyViewer {
   recenter() { if (this.home) { this.lookAt(...this.home); this.targetFov = this.homeFov } }
 
   lookAt(az, alt) {
+    this._turning = true; this.vel = [0, 0]
     let d = az * DEG - this.dragYaw
     d = ((d + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI
     this.dragYaw += d
@@ -483,9 +485,12 @@ export class SkyViewer {
   _bind() {
     const ptrs = new Map()
     let last = null, pinch = null
+    const flick = new Flick()
+    this.vel = [0, 0]
     this._down = (e) => {
       if (e.target !== this.canvas) return
       ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY })
+      flick.start(); this.vel = [0, 0]
       if (ptrs.size === 1) { last = { x: e.clientX, y: e.clientY }; this._tap = { x: e.clientX, y: e.clientY, t: performance.now(), moved: false } }
       else this._tap = null
       if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), fov: this.targetFov }; last = null }
@@ -498,9 +503,11 @@ export class SkyViewer {
         this.targetFov = Math.min(95 * DEG, Math.max(28 * DEG, pinch.fov * (pinch.d / Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)))))
       } else if (last) {
         if (this._tap && Math.hypot(e.clientX - this._tap.x, e.clientY - this._tap.y) > 9) this._tap.moved = true
-        const k = this.fov / appHeight()
-        this.dragYaw -= (e.clientX - last.x) * k
-        this.dragPitch = clampPitch(this.dragPitch + (e.clientY - last.y) * k)
+        const k = this.fov / appHeight(), dx = -(e.clientX - last.x) * k, dy = (e.clientY - last.y) * k
+        if (this._turning) { this._turning = false; this.dragYaw = this.yaw - this.tiltYaw; this.dragPitch = this.pitch - this.tiltPitch } // the finger takes over from where the view is now
+        this.dragYaw += dx
+        this.dragPitch = clampPitch(this.dragPitch + dy)
+        flick.add(dx, dy, performance.now())
         last = { x: e.clientX, y: e.clientY }
       }
     }
@@ -508,7 +515,13 @@ export class SkyViewer {
       const tp = this._tap
       if (tp && !tp.moved && e.type === 'pointerup' && performance.now() - tp.t < 450 && this.onTap) this.onTap(tp.x, tp.y)
       this._tap = null
-      ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch = null; if (!ptrs.size) last = null }
+      if (!ptrs.delete(e.pointerId)) return
+      if (ptrs.size < 2) pinch = null
+      if (ptrs.size === 1) { const [p] = [...ptrs.values()]; last = { ...p }; flick.start() } // one finger left after a pinch: it goes on dragging
+      if (ptrs.size) return
+      last = null
+      const [x, y] = flick.end(performance.now()); this.vel = [Math.min(1.8, Math.max(-1.8, x)), Math.min(1.2, Math.max(-1.2, y))]
+    }
     this._wheel = (e) => { e.preventDefault(); this.targetFov = Math.min(95 * DEG, Math.max(28 * DEG, this.targetFov * Math.exp(e.deltaY * 0.0012))) }
     addEventListener('pointerdown', this._down); addEventListener('pointermove', this._move)
     addEventListener('pointerup', this._up); addEventListener('pointercancel', this._up)
@@ -541,11 +554,16 @@ export class SkyViewer {
     this.starU.uTwTime.value = this.twTime
     if (this.sky) this._updateMoons(this.now())
     if (this.sky && this.reveal < 1 && this.loaded) this.reveal = Math.min(1, this.reveal + dt / 1.2)
-    const e = 1 - Math.exp(-dt * 7)
+    if (this.vel[0] || this.vel[1]) { // gliding on after a flick
+      this.dragYaw += this.vel[0] * dt; this.dragPitch = clampPitch(this.dragPitch + this.vel[1] * dt)
+      const f = Math.exp(-dt * 4); this.vel = Math.hypot(...this.vel) < 0.002 ? [0, 0] : [this.vel[0] * f, this.vel[1] * f]
+    }
     tiltInto(this)
+    if (this._turning && Math.abs(this.dragYaw + this.tiltYaw - this.yaw) + Math.abs(clampPitch(this.dragPitch + this.tiltPitch) - this.pitch) < 0.002) this._turning = false
+    const e = follow(dt, this._turning, 7)
     this.yaw += (this.dragYaw + this.tiltYaw - this.yaw) * e
     this.pitch += (clampPitch(this.dragPitch + this.tiltPitch) - this.pitch) * e
-    this.fov += (this.targetFov - this.fov) * (1 - Math.exp(-dt * 6))
+    this.fov += (this.targetFov - this.fov) * (1 - Math.exp(-dt * (this._turning ? 6 : 16)))
     const b = this.bg
     b.uYaw.value = this.yaw; b.uPitch.value = this.pitch; b.uFov.value = this.fov; b.uTime.value = this.time
     b.uReveal.value = this.reveal * this.reveal * (3 - 2 * this.reveal)

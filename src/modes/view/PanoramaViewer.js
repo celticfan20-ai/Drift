@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { appHeight } from '../../lib/viewport.js'
 import { createRenderer } from '../../lib/gl/index.js'
 import { startLoop, pixelCap } from '../../lib/perf/power.js'
+import { Flick, follow } from '../../lib/motionFeel.js'
 import { startTilt, stopTilt, tiltInto } from '../../lib/tilt.js'
 import { probe } from '../../lib/perf/probe.js'
 
@@ -230,11 +231,13 @@ export class PanoramaViewer {
     const pointers = new Map()
     let pinch0 = null
     let last = null
+    const flick = new Flick()
     this._onDown = (e) => {
       if (e.target !== this.canvas) return
       this.canvas.setPointerCapture?.(e.pointerId)
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
-      if (pointers.size === 1) last = { x: e.clientX, y: e.clientY, t: performance.now() }
+      flick.start()
+      if (pointers.size === 1) last = { x: e.clientX, y: e.clientY }
       if (pointers.size === 2) {
         const [a, b] = [...pointers.values()]
         pinch0 = { d: Math.hypot(a.x - b.x, a.y - b.y), fov: this.targetFov }
@@ -250,22 +253,23 @@ export class PanoramaViewer {
         const d = Math.hypot(a.x - b.x, a.y - b.y)
         this.targetFov = clamp(pinch0.fov * (pinch0.d / Math.max(d, 1)), this.fovMin, this.fovMax)
       } else if (pointers.size === 1 && last) {
+        this._grab()
         const k = this.fov / appHeight()
         const dx = e.clientX - last.x
         const dy = e.clientY - last.y
         this.dragYaw -= dx * k
         this.dragPitch = clamp(this.dragPitch + dy * k, -80 * DEG, 80 * DEG)
-        const now = performance.now()
-        const dt = Math.max(1, now - last.t) / 1000
-        this.velYaw = -(dx * k) / dt
-        this.velPitch = (dy * k) / dt
-        last = { x: e.clientX, y: e.clientY, t: now }
+        flick.add(-dx * k, dy * k, performance.now())
+        last = { x: e.clientX, y: e.clientY }
       }
     }
     this._onUp = (e) => {
-      pointers.delete(e.pointerId)
+      if (!pointers.delete(e.pointerId)) return
       if (pointers.size < 2) pinch0 = null
-      if (pointers.size === 0) last = null
+      if (pointers.size === 1) { const [p] = [...pointers.values()]; last = { ...p }; flick.start(); return } // one finger left after a pinch: it goes on dragging
+      if (pointers.size) return
+      last = null
+      ;[this.velYaw, this.velPitch] = flick.end(performance.now())
       // a flick keeps a little momentum, clamped so it never feels slippery
       this.velYaw = clamp(this.velYaw, -1.2, 1.2)
       this.velPitch = clamp(this.velPitch, -0.8, 0.8)
@@ -293,8 +297,15 @@ export class PanoramaViewer {
   enableTilt() { return startTilt() }
   disableTilt() { stopTilt() }
 
+  /** The finger takes over from a turn the app was making: from where the view is now. */
+  _grab() {
+    if (!this._turning) return
+    this._turning = false; this.dragYaw = this.yaw - this.tiltYaw; this.dragPitch = this.pitch - this.tiltPitch
+  }
+
   // Look somewhere (used by hotspot taps): a slow, eased turn.
   lookAt(yawDeg, pitchDeg) {
+    this._turning = true
     let dy = yawDeg * DEG - this.dragYaw
     dy = ((dy + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI
     this.dragYaw += dy
@@ -354,10 +365,11 @@ export class PanoramaViewer {
     this.velYaw *= decay
     this.velPitch *= decay
 
-    const ease = 1 - Math.exp(-dt * 7)
+    if (this._turning && Math.abs(this.dragYaw + this.tiltYaw - this.yaw) + Math.abs(this.dragPitch + this.tiltPitch - this.pitch) < 0.002) this._turning = false
+    const ease = follow(dt, this._turning, 7)
     this.yaw += (this.dragYaw + this.tiltYaw - this.yaw) * ease
     this.pitch += (clamp(this.dragPitch + this.tiltPitch, -82 * DEG, 82 * DEG) - this.pitch) * ease
-    this.fov += (this.targetFov - this.fov) * (1 - Math.exp(-dt * 6))
+    this.fov += (this.targetFov - this.fov) * (1 - Math.exp(-dt * (this._turning ? 6 : 16)))
     u.uYaw.value = this.yaw
     u.uPitch.value = this.pitch
     u.uFov.value = this.fov

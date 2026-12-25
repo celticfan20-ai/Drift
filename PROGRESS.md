@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-25: Moving around, and a visual pass (v0.31.0)
+- Moving: the view follows the finger at once (`src/lib/motionFeel.js`: `follow`, `Flick`); the slow ease is only for turns the app makes itself. A flick glides, a finger that stopped first does not. In the standard mode scenes draw 60 pictures a second while the view moves and 30 at rest (`Boost` in `src/lib/perf/power.js`); a phone that cannot hold 60 goes back to an even 30. Labels move with the picture. Picture quality does not climb during a movement.
+- Measured here with a steady drag (before, after): pictures 30 -> 60 a second; trailing the finger 46 -> 18 ms (Station), 77 -> 18 ms (Stand). Not measured on a real iPhone.
+- Looks: header shade stays while the title does; "See daylight" has a background; a planet's name stands beside its disc; globe coordinates on their own line, labels keep clear of other pins (`src/modes/globe/labels.js`), the picker shows the world you are on; one haze edge on Venus, Titan, Mars and Saturn; names in Your sky no longer sit on the trees.
+- Wrong before: Titan's map was half a turn out (its source starts at 0 deg) and its pins mirrored; Mercury's Caloris and Prokofiev were on the wrong side. Checked against Menrva, Selk, Ontario Lacus and the orange Caloris floor. Dark strips in the Titan, Mercury and Venus maps are filled (`scripts/bake-globe-base.py`).
+- Left as is: Gale's pale-blue Sun glow (modelled), Mercury's blue tint, visible joins inside Titan's mosaic (in the source).
+
 ## 2026-12-25: Drift lab removed (v0.30.1)
 - `/drift-lab`, its code, `public/lab/` (3 MB) and the packages only it used (`@takram/three-atmosphere`, `@takram/three-clouds`, `postprocessing`) are gone. The old address opens Home. Notes on the experiment stay below. The tester's `full` route type went with it: nothing else used it.
 

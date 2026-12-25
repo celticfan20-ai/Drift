@@ -103,11 +103,11 @@ export const WORLDS = {
     credit: 'MESSENGER MDIS enhanced-color global mosaic (NASA/JHUAPL/Carnegie), USGS DEM, served by NASA Trek.',
     facts: [['Radius', '2,439.7 km'], ['Day', '176 Earth days sunrise to sunrise'], ['Year', '88 Earth days'], ['Gravity', '3.70 m/s² (0.38 g)'], ['Surface temperature', '−180 °C at night to +430 °C by day'], ['Air', 'almost none']],
     pins: [
-      { id: 'caloris', name: 'Caloris Basin', lat: 30.5, lon: -170.2, rank: 1, text: 'One of the largest impact basins in the Solar System, ringed by mountains.', num: 'about 1,550 km across' },
+      { id: 'caloris', name: 'Caloris Basin', lat: 31.5, lon: 162.7, rank: 1, text: 'One of the largest impact basins in the Solar System, ringed by mountains.', num: 'about 1,550 km across' },
       { id: 'tolstoj', name: 'Tolstoj Basin', lat: -16.3, lon: -164.4, rank: 2, text: 'A heavily eroded multi-ring basin with a smooth, bright floor.', num: '355 km across' },
       { id: 'rembrandt', name: 'Rembrandt Basin', lat: -32.8, lon: 88.3, rank: 2, text: 'A huge, relatively young basin with an unusual peak-ring and scarps cutting it.', num: '716 km across' },
       { id: 'kuiper', name: 'Kuiper', lat: -11.3, lon: -31.5, rank: 3, text: 'A bright young crater whose rays are one of the first features seen from space.', num: '62 km across' },
-      { id: 'prokofiev', name: 'Prokofiev (north pole)', lat: 85.9, lon: -63.5, rank: 2, text: 'Its floor is in permanent shadow, and holds water ice just a few degrees from the Sun\'s fire.', num: 'about 112 km across' },
+      { id: 'prokofiev', name: 'Prokofiev (north pole)', lat: 85.9, lon: 63.5, rank: 2, text: 'Its floor is in permanent shadow, and holds water ice just a few degrees from the Sun\'s fire.', num: 'about 112 km across' },
     ],
     tour: ['caloris', 'tolstoj', 'rembrandt', 'prokofiev'],
     tourCaptions: {
@@ -149,6 +149,7 @@ export const WORLDS = {
     tourCaptions: { conamara: 'Conamara Chaos, ice shattered and refrozen. An ocean may lie only a few kilometres below.', pwyll: 'Pwyll\'s bright rays are fresh ice thrown from below the surface.', tyre: 'Tyre Macula, concentric rings in the ice.' },
   },
   titan: {
+    // the source tiles start at 0°, not 180°: the bundled picture is turned to match (scripts/bake-globe-base.py). Tiles are never drawn at maxZ 3.
     id: 'titan', name: 'Titan', radiusKm: 2574.7, sunBody: 'titan', orbitDays: 15.945421, sunAu: 9.58,
     color: { url: trek('Titan/EQ/Titan_ISS_P19658_Mosaic_Global_4km', 'png'), maxZ: 3, base: '/globe/titan-color.webp', gray: true, tint: [0.90, 0.68, 0.43] },
     dem: null, soft: 2.5,
@@ -158,10 +159,10 @@ export const WORLDS = {
     credit: 'Cassini ISS global mosaic (NASA/JPL/Space Science Institute), served by NASA Trek. The orange tint is added.',
     facts: [['Radius', '2,574.7 km'], ['Day', '15.95 Earth days (locked to Saturn)'], ['Gravity', '1.35 m/s² (0.14 g)'], ['Surface temperature', '−179 °C'], ['Air', 'nitrogen, 1.45 times Earth\'s pressure'], ['Seas', 'liquid methane and ethane']],
     pins: [
-      { id: 'huygens', name: 'Huygens landing site', lat: -10.58, lon: -167.66, rank: 1, text: 'The one probe that has ever landed in the outer Solar System, on 14 January 2005.', num: 'descent took 2 h 28 min' },
-      { id: 'kraken', name: 'Kraken Mare', lat: 68, lon: -50, rank: 1, text: 'The largest known sea of liquid methane and ethane in the Solar System.', num: 'about 1,000 km across' },
-      { id: 'ligeia', name: 'Ligeia Mare', lat: 78, lon: -112, rank: 2, text: 'A second sea near the north pole, whose waves would be gentle in the thick air.', num: 'about 500 km across' },
-      { id: 'selk', name: 'Selk crater', lat: 7, lon: -161, rank: 2, text: 'The target of NASA\'s Dragonfly rotorcraft, due to arrive in the mid-2030s.', num: '90 km across' },
+      { id: 'huygens', name: 'Huygens landing site', lat: -10.58, lon: 167.66, rank: 1, text: 'The one probe that has ever landed in the outer Solar System, on 14 January 2005.', num: 'descent took 2 h 28 min' },
+      { id: 'kraken', name: 'Kraken Mare', lat: 68, lon: 50, rank: 1, text: 'The largest known sea of liquid methane and ethane in the Solar System.', num: 'about 1,000 km across' },
+      { id: 'ligeia', name: 'Ligeia Mare', lat: 78, lon: 112, rank: 2, text: 'A second sea near the north pole, whose waves would be gentle in the thick air.', num: 'about 500 km across' },
+      { id: 'selk', name: 'Selk crater', lat: 7, lon: 161, rank: 2, text: 'The target of NASA\'s Dragonfly rotorcraft, due to arrive in the mid-2030s.', num: '90 km across' },
     ],
     tour: ['huygens', 'selk', 'kraken', 'ligeia'],
     tourCaptions: { huygens: 'Huygens landed here and sent back pictures of a damp, pebbled plain under an orange sky.', selk: 'Selk crater, where a drone from Earth is heading.', kraken: 'Kraken Mare. A sea of methane, larger than the Caspian.', ligeia: 'Ligeia Mare, quiet and cold.' },
