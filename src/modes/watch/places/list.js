@@ -143,7 +143,7 @@ const ALL = [
     ],
   },
   {
-    id: 'mars-rim', wait: true, name: 'The rim of Valles Marineris', world: 'Mars', card: 'At the edge of the longest canyon we know.', rate: 5, place: true, air: true, hum: 'mars-rim', group: 'worlds', views: [{ id: 'stay', label: 'Stand there' }, { id: 'along', label: 'Along the rim' }],
+    id: 'mars-rim', name: 'The rim of Valles Marineris', world: 'Mars', card: 'At the edge of the longest canyon we know.', rate: 5, place: true, air: true, hum: 'mars-rim', group: 'worlds', views: [{ id: 'stay', label: 'Stand there' }, { id: 'along', label: 'Along the rim' }],
     load: () => import('./marsRim.js'), credit: 'Heights: Mars Express HRSC and MOLA blend, ESA/DLR/FU Berlin, NASA/JPL/USGS. Relief: Mars Odyssey THEMIS, NASA/JPL-Caltech/Arizona State University.',
     about: [
       ['Real', 'The shape of the land: the rim, the canyon and the far wall are built from spacecraft height maps and infrared pictures of this very spot, 13.5° south, 62.9° west. They show things about 100 yards across and larger.'],
