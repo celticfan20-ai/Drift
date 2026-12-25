@@ -76,8 +76,8 @@ const ALL = [
     ],
   },
   {
-    id: 'io-plume', wait: true, name: 'A volcano on Io', world: 'Io', card: 'A plume 40 miles high, with giant Jupiter behind it.', rate: 5, place: true, hum: 'io-plume', group: 'worlds',
-    load: () => import('./ioPlume.js'), credit: 'Colors of Io after the global mosaic by NASA/JPL/USGS (Galileo and Voyager). Jupiter: NASA/ESA Hubble. Stars: Hipparcos, ESA.',
+    id: 'io-plume', name: 'A volcano on Io', world: 'Io', card: 'A plume 40 miles high, with giant Jupiter behind it.', rate: 5, place: true, hum: 'io-plume', group: 'worlds',
+    load: () => import('./ioPlume.js'), credit: 'Colors of Io after the global mosaic by NASA/JPL/USGS (Galileo and Voyager). Jupiter: Cassini map PIA07782, NASA/JPL/Space Science Institute, its whites warmed to what the eye would see. Stars: Hipparcos, ESA.',
     about: [
       ['Real', 'The place: 47.5° south, 65.3° west, about 150 miles from the volcano Masubi, whose plume was seen by Voyager 1, Galileo and New Horizons. Jupiter’s size, height above the ground and phase, the other moons, the planets and the stars are worked out for a real moment. The plume’s height and umbrella shape follow the spacecraft pictures, and it moves at its real speed.'],
       ['Imagined', 'The shapes of the ground. The sharpest pictures of Io show things no smaller than about 20 feet, so the frost, cracks, stones, cliffs and mountains here are made up to fit them. No spacecraft has landed.'],
