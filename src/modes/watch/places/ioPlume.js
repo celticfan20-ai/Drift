@@ -7,7 +7,7 @@ const MOON = { Europa: 'Io’s neighbour, an icy moon about the size of ours, wi
 export default panoPlace({
   ground: { front: `${P}front.webp`, back: `${P}back.webp`, depth: `${P}depth.webp`, sizes: [[5632, 2553], [4608, 1485]], box: [-4, 146, -34, 34] },
   look: [73, 9, 60], high: 80, milky: 0.05, reach: 0.1, glow: 0.03, stars: { gain: 0.32, cut: 5.2 }, when: W.when, frame: W.frame,
-  disc: { tex: '/watch/jupiter/base.webp', k: 1.05, dark: 0.0006, at: (s) => W.disc(s) }, points: (s) => [...W.points(s), ...W.moons(s).map((m) => ({ name: m.name, dir: [m.dir[0], m.dir[2], m.dir[1]], mag: m.dark ? 9 : -3 - Math.log10(Math.max(m.phase, 0.02)) * -1.5, ci: 0.7 }))],
+  disc: { tex: `${P}jupiter.webp`, k: .92, dark: 0.0006, at: (s) => W.disc(s) }, points: (s) => [...W.points(s), ...W.moons(s).map((m) => ({ name: m.name, dir: [m.dir[0], m.dir[2], m.dir[1]], mag: m.dark ? 9 : -3 - Math.log10(Math.max(m.phase, 0.02)) * -1.5, ci: 0.7 }))],
   soft: { scale: 0.4, every: 4, glsl: `${NOISE}
 const float H=70., DIST=240.; const vec3 AHEAD=vec3(.9455,.3256,0.), SIDE=vec3(.3256,-.9455,0.);
 // how much of a thin curved sheet a line of sight passes through: solved, not stepped, so it never shows bands
@@ -16,9 +16,9 @@ float strands(vec3 p){ float r=length(p.xy)/H, f=atan(p.x,p.y); return max(.1,.7
 // a fountain with no air to slow it: every grain flies its own arc, and all the arcs together draw an umbrella 43 miles high
 vec4 soft(vec3 h){ float a=dot(h,AHEAD), b=dot(h,SIDE), c=h.z; if(a<.4||c>.5||c<-.06||abs(b)>.75) return vec4(0.);
   float K=DIST*DIST/3643., A=(a*a+b*b)/(4.*H*H), B=c/H-2.*a*DIST/(4.*H*H), C=K/H+DIST*DIST/(4.*H*H), s0=-B/(2.*A), q=1.-(C-B*B/(4.*A)), w=.05, half_=sqrt(max(q,0.)/A), sum=0.;
-  for(int i=0;i<2;i++){ float s=s0+(i==0?-half_:half_); vec3 p=vec3(b*s,a*s-DIST,c*s+K); sum+=.5*sheet(q/w)*sqrt(w/A)*strands(p)*.62*(1.-.6*smoothstep(55.,150.,length(p.xy)))*smoothstep(-6.,4.,p.z); }
-  for(int i=0;i<8;i++){ float s=s0+half_*((float(i)+.5)/4.-1.); vec3 p=vec3(b*s,a*s-DIST,c*s+K); sum+=strands(p)*.075*half_/4.*smoothstep(-6.,4.,p.z)*smoothstep(1.7,.2,length(p.xy)/H); }
-  float sv=DIST*a/(a*a+b*b), z=c*sv+K, off=b*sv, cw=2.6+.10*z; sum+=1.77*cw*exp(-off*off/(cw*cw))*(1.15-.85*z/H)*smoothstep(H*1.02,H*.8,z)*(.8+.3*n2(vec2(off*.35,z*.10-uTime*.03)));
+  for(int i=0;i<2;i++){ float s=s0+(i==0?-half_:half_); vec3 p=vec3(b*s,a*s-DIST,c*s+K); sum+=.5*sheet(q/w)*sqrt(w/A)*strands(p)*.56*(1.-.75*smoothstep(50.,150.,length(p.xy)))*smoothstep(-6.,4.,p.z); }
+  for(int i=0;i<8;i++){ float s=s0+half_*((float(i)+.5)/4.-1.); vec3 p=vec3(b*s,a*s-DIST,c*s+K); sum+=strands(p)*.055*half_/4.*smoothstep(-6.,4.,p.z)*smoothstep(1.7,.2,length(p.xy)/H); }
+  float sv=DIST*a/(a*a+b*b), z=c*sv+K, off=b*sv, cw=2.0+.085*z; sum+=1.77*cw*exp(-off*off/(cw*cw))*(.35+3.6*exp(-z/(.30*H)))*smoothstep(H*1.02,H*.8,z)*(.8+.3*n2(vec2(off*.35,z*.10-uTime*.03)));
   return vec4(vec3(1.-exp(-sum*.0125)),1.); }` },
   front: true,
   glsl: `vec3 front(vec3 h,vec3 c,inout float hide){ vec2 e=1./vec2(textureSize(uSoftPic,0)); float a=.25*(textureLod(uSoftPic,vUv+e*vec2(.5,1.),0.).r+textureLod(uSoftPic,vUv+e*vec2(-1.,.5),0.).r+textureLod(uSoftPic,vUv+e*vec2(-.5,-1.),0.).r+textureLod(uSoftPic,vUv+e*vec2(1.,-.5),0.).r); return c*(1.-.55*a)+vec3(.50,.60,.80)*a; }`,
