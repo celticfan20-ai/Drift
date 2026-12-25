@@ -24,6 +24,10 @@ Everything marked finished is live at the usual address. A separate reviewer tha
 | [In Saturn's shadow](docs/overnight/saturn-shadow.jpg) | Cassini | 9 |
 | [On comet 67P](docs/overnight/comet.jpg) | Imagined ground after Rosetta's pictures | 8 |
 | [Tranquility Base](docs/overnight/apollo.jpg) | Neil Armstrong's own photograph in front | 8 |
+| [Io's volcano](docs/overnight/io-plume.jpg) | Jupiter from Cassini; imagined ground, colors after Galileo and Voyager | 8.5 |
+| [Titan's methane shore](docs/overnight/titan-shore.jpg) | Imagined, after the Huygens landing photo and Cassini radar | 8.5 |
+| [An eclipse seen from the Moon](docs/overnight/moon-eclipse.jpg) | Earth, stars and planets worked out for the real date; imagined ground | 8.5 |
+| [Triton's geysers](docs/overnight/triton.jpg) | Neptune and imagined ground after Voyager 2's pictures | 8.5 |
 | [Milky Way over the desert](docs/overnight/desert.jpg), Monument Valley | Real sky photographs and real heights | 9 |
 
 **Older scenes made better:** the Pleiades "Stand there" ground is real ropy lava, Jupiter is now made of Juno photographs, Europa looks like ice, and every night side has "See daylight". The first seven Watch scenes got their own quiet sound.

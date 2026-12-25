@@ -149,7 +149,7 @@ const ALL = [
       ['Real', 'The shape of the land: the rim, the canyon and the far wall are built from spacecraft height maps and infrared pictures of this very spot, 13.5° south, 62.9° west. They show things about 100 yards across and larger.'],
       ['Imagined', 'The rock at your feet, the last steep step at the edge, and the small gullies, made to look like places rovers have driven.'],
       ['A clear day', 'Dust often hides the far wall. This is Mars on one of its clearest afternoons.'],
-      ['Colour', 'About what your eyes would see: tan sky, rusty dust and dark gray-brown lava.'],
+      ['Color', 'About what your eyes would see: tan sky, rusty dust and dark gray-brown lava.'],
       ['Invented', 'The music. The wind is made to be about as faint as it would be in such thin air.'],
     ],
   },
