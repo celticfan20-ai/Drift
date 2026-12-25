@@ -188,7 +188,7 @@ const ALL = [
     ],
   },
   {
-    id: 'desert', wait: true, name: 'The Milky Way over the desert', world: 'Monument Valley', card: 'The middle of our galaxy, rising over red rock.', rate: 5, place: true, air: true, hum: 'desert', group: 'home',
+    id: 'desert', name: 'The Milky Way over the desert', world: 'Monument Valley', card: 'The middle of our galaxy, rising over red rock.', rate: 5, place: true, air: true, hum: 'desert', group: 'home',
     load: () => import('./desert.js'), credit: 'Milky Way: NASA/Goddard Space Flight Center Scientific Visualization Studio, with Gaia data from ESA/Gaia/DPAC. Heights: USGS 3DEP, by way of Terrain Tiles on AWS. Stars: Hipparcos, ESA.',
     about: [
       ['Real', 'The buttes and hills, from height measurements about 30 feet apart, seen from a spot by Monument Valley, 37.0° north, 110.1° west. The Milky Way is made from 1.7 billion measured stars. Everything in the sky is where it will be at the time shown.'],
