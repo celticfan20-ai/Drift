@@ -15,7 +15,7 @@ export default photoPlace({
         { name: 'Toward the south pole', at: [0.45, 0.77], r: 90, fact: 'The bands break up here into a crowd of cyclones. Near the pole itself Juno found a ring of them, each about as wide as the United States.' },
         { name: 'Night coming on', at: [0.72, 0.72], r: 90, fact: 'Jupiter turns once in just under 10 hours, the fastest day of any planet. It takes only a few hours to go from sunrise to sunset.' },
       ] },
-    { id: 'shadow', photo: `${P}shadow.webp`, ball: [-0.05039, 0.50115, 0.9405, 0.4943], size: [1856, 3298], span: [41.6, 73.9], look: [1.5, 6, 62], deep: 0.1, edge: 5, maxZoom: 3,
+    { id: 'shadow', photo: `${P}shadow.webp`, ball: [-0.05039, 0.50115, 0.9405, 0.4943], size: [1856, 3298], span: [41.6, 73.9], look: [-1.9, 6, 62], deep: 0.1, edge: 5, maxZoom: 3,
       line: '44,000 miles above the clouds', still: 'A real photograph, 25 February 2022. Tap the dark oval.',
       facts: [
         { name: 'The shadow of a moon', at: [0.3, 0.14], r: 90, fact: 'Ganymede, the largest moon in the solar system, is passing between Jupiter and the Sun. Anyone floating inside this dark oval would see a total solar eclipse.' },

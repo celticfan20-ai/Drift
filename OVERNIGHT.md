@@ -1,19 +1,56 @@
 # Overnight build: what you're waking up to
 
-*DRAFT: updated as each place is finished.*
+Everything marked finished is live at the usual address. A separate reviewer that did not build anything scored every view out of 10 next to the Pleiades; nothing under 7.5 was opened.
 
 ## Finished
+
 **Your phone is a window now**
 - **Tilt to look.** Tap the phone icon at the top of any scene and allow motion. Moving the phone looks around, touch still works, and you can turn it off.
 - **Your sky.** Point the phone at the real sky and see what's there. Tap a planet or nebula and "Go there".
-- **Ambient mode.** In every scene's menu: full screen, no buttons, screen stays awake.
+- **Ambient mode.** In every scene's menu: full screen, no buttons, the screen stays awake.
 - **Offline.** The app and the places you've opened work with no signal. Updates still arrive.
 
+**New places** (each has free look, its own music and sound, facts when you tap, and a "what's real" note)
+
+| Place | Built from | Score |
+|---|---|---|
+| [Under the northern lights](docs/overnight/lapland.png), Saltoluokta, Sweden | Real heights, tonight's stars; aurora labelled not live | 7.5 |
+| [Orion Nebula](docs/overnight/orion.jpg) | Hubble | 8 |
+| [Pillars of Creation](docs/overnight/pillars.jpg) | Webb | 8.5 |
+| [Carina's Cosmic Cliffs](docs/overnight/carina.jpg) | Webb | 7.5 |
+| [Horsehead](docs/overnight/horsehead.jpg) | Hubble | 8.5 |
+| [Andromeda](docs/overnight/andromeda.jpg) | Real photographs, joined | 8 |
+| [Crab Nebula](docs/overnight/crab.jpg) | Hubble; the pulsar's flash is slowed and says so | 7.5 |
+| [In Saturn's shadow](docs/overnight/saturn-shadow.jpg) | Cassini | 9 |
+| [On comet 67P](docs/overnight/comet.jpg) | Imagined ground after Rosetta's pictures | 8 |
+| [Tranquility Base](docs/overnight/apollo.jpg) | Neil Armstrong's own photograph in front | 8 |
+| [Milky Way over the desert](docs/overnight/desert.jpg), Monument Valley | Real sky photographs and real heights | 9 |
+
+**Older scenes made better:** the Pleiades "Stand there" ground is real ropy lava, Jupiter is now made of Juno photographs, Europa looks like ice, and every night side has "See daylight". The first seven Watch scenes got their own quiet sound.
+
 **Tonight and depth**
-- **Tonight** on Home: what's worth looking up for from where you are, with time, direction, height and a button to see it.
+- **[Tonight](docs/overnight/home.jpg)** on Home: what's worth looking up for from where you are, with time, direction, height and a button to see it.
 - **Night journey:** a calm 20-minute guided tour. Pause or skip whenever you like.
 - **Light's travel time:** what was happening on Earth when the light you see left its star.
-- **Star map:** every place in Drift on one sky, with the ones you've visited lit up.
+- **[Star map](docs/overnight/map.jpg):** every place in Drift on one sky, with the ones you've visited lit up.
+
+## Not finished yet
+<!-- places -->
+
+## Weak spots
+- The ground on worlds nobody has stood on is imagined, built after spacecraft pictures. Every such place says so.
+- Turning all the way round, the picture behind you is a little softer than the one in front.
+- Io, the Moon and Saturn's ring ride take the longest to open.
 
 ## Not tested on a real iPhone
 Tilt, the compass, offline, keeping the screen awake, music, speed and heat were tested in a simulated phone only.
+
+## Files I need from you
+None are needed to use anything that is open.
+
+## Five things to try on your iPhone
+1. Open **Under the northern lights**, tap the phone icon, allow motion, and turn slowly in a dark room.
+2. Go outside, open **Your sky**, tap "Point at the sky", and find the Pleiades.
+3. Put the phone on a stand with **In Saturn's shadow** in ambient mode.
+4. Tap **Eagle**, **Buzz Aldrin** and the footprints at **Tranquility Base**.
+5. Start **Night journey** with the sound on, in bed.

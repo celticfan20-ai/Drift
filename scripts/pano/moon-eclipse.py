@@ -7,8 +7,8 @@ def build(S, quick):
         u, v = x * np.sin(a) + y * np.cos(a), x * np.cos(a) - y * np.sin(a); z = dust(x, y, px, 3)
         for m in ((9500, -5200, 6200, 3600, 1750, 3), (16500, 7200, 8200, 5200, 2500, 8), (24000, -1500, 9000, 6000, 1250, 13), (5200, 5600, 2600, 2000, 520, 17), (-7000, 3000, 7000, 4000, 1500, 21), (-9000, -9000, 8000, 5000, 1900, 27), (2000, -13000, 6000, 6000, 2100, 31), (3000, 15000, 7000, 7000, 1800, 37)): z = z + massif(u, v, *m)
         R = np.hypot(x, y); z = z + 15 * (fbm(x / 520 + 9, y / 520, 5, 84, .5, px=px / 520) - .5) * np.clip((R - 60) / 260, 0, 1) + .05 * (fbm(x / .45, y / .45, 5, 85, .6, px=px / .45) - .5); hill = np.clip((z - 40) / 300, 0, 1) * np.clip((R - 2500) / 2500, 0, 1) # worn craters, benches and boulder tracks on the hills
-        for size, n, dep, sd in ((1900., 3, .15, 71), (620., 4, .16, 72), (230., 4, .15, 73), (85., 4, .17, 76)): k = np.clip(1.6 - px / (size * .035), 0, 1); z = z + (craters(x + sd, y, n, size, sd, dep, dep * .25) * k * hill if (k > 0).any() else 0)
-        z = z + hill * (150 * (fbm(x / 1500, y / 1500, 7, 74, .56, px=px / 1500) - .5) + 46 * (.5 - np.abs(2 * fbm(x / 520, y / 520, 6, 75, .55, px=px / 520) - 1)))
+        for size, n, dep, sd in ((1900., 3, .08, 71), (620., 4, .11, 72), (230., 4, .15, 73), (85., 4, .17, 76)): k = np.clip(1.6 - px / (size * .035), 0, 1); z = z + (craters(x + sd, y, n, size, sd, dep, dep * .25) * k * hill if (k > 0).any() else 0)
+        z = z + hill * (105 * (fbm(x / 1500, y / 1500, 7, 74, .56, px=px / 1500) - .5) + 46 * (.5 - np.abs(2 * fbm(x / 520, y / 520, 6, 75, .55, px=px / 520) - 1)))
         for size, n, dep, sd in ((2.6, 3, .15, 81), (.9, 4, .15, 82), (.32, 4, .13, 83)): k = np.clip(1.6 - px / (size * .035), 0, 1); z = z + (craters(x + sd, y, n, size, sd, dep, dep * .25) * k if (k > 0).any() else 0)
         return z
     def colour(x, y, z, px, slope):
