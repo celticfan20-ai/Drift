@@ -8,7 +8,7 @@ Everything marked finished is live at the usual address. A separate reviewer tha
 - **Tilt to look.** Tap the phone icon at the top of any scene and allow motion. Moving the phone looks around, touch still works, and you can turn it off.
 - **Your sky.** Point the phone at the real sky and see what's there. Tap a planet or nebula and "Go there".
 - **Ambient mode.** In every scene's menu: full screen, no buttons, the screen stays awake.
-- **Offline.** The app and the places you've opened work with no signal. Updates still arrive.
+- **Offline.** The app and the places you've opened work with no signal. Updates still arrive; a place you opened before may show its older picture once more first.
 
 **New places** (each has free look, its own music and sound, facts when you tap, and a "what's real" note)
 
@@ -42,12 +42,15 @@ Everything marked finished is live at the usual address. A separate reviewer tha
 - **[Star map](docs/overnight/map.jpg):** every place in Drift on one sky, with the ones you've visited lit up.
 
 ## Not finished yet
-Every place on your list is open. A denser winter forest for the northern lights is still rendering.
+Nothing on your list is left out: every place is open.
 
 ## Weak spots
 - The ground on worlds nobody has stood on is imagined, built after spacecraft pictures. Every such place says so.
+- The weakest views, all just over the bar: turning left under the northern lights (a plain snow slope), turning right on Pluto (a rather empty foreground), and the lower part of Miranda's cliff, which is a little soft.
+- On the rim of Valles Marineris, one boulder to the left looks as if it hovers slightly.
 - Turning all the way round, the picture behind you is a little softer than the one in front.
-- Io, the Moon and Saturn's ring ride take the longest to open.
+- Io, the Moon and Saturn's ring ride take the longest to open. I did not make them faster.
+- For battery, the new still places redraw the ground only while you look around. I could not measure the saving on a phone.
 
 ## Not tested on a real iPhone
 Tilt, the compass, offline, keeping the screen awake, music, speed and heat were tested in a simulated phone only.
