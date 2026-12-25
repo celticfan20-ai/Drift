@@ -154,7 +154,7 @@ const ALL = [
     ],
   },
   {
-    id: 'comet', wait: true, name: 'On the comet', world: 'Comet 67P', card: 'Jets of dust, under cliffs taller than any skyscraper.', rate: 5, place: true, hum: 'comet', group: 'worlds', views: [{ id: 'stay', label: 'Stand there' }, { id: 'jets', label: 'The jets' }],
+    id: 'comet', name: 'On the comet', world: 'Comet 67P', card: 'Jets of dust, under cliffs taller than any skyscraper.', rate: 5, place: true, hum: 'comet', group: 'worlds', views: [{ id: 'stay', label: 'Stand there' }, { id: 'jets', label: 'The jets' }],
     load: () => import('./comet.js'), credit: 'After Rosetta pictures, ESA/Rosetta/NavCam and OSIRIS, and NASA/JPL. Stars: Hipparcos, ESA.',
     about: [
       ['Real', 'The kind of place: Hapi, the smooth valley between the comet’s two lobes, with its dust ripples and boulders, and the cliffs of Hathor rising about 3,000 feet beside it. All follow pictures from Rosetta, which flew with the comet from 2014 to 2016.'],
