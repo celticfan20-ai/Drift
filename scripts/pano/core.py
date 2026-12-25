@@ -127,6 +127,15 @@ def blocks(x, y, size, px, seed=0, tip=.5, rise=.35, tall=1.6):
     """Jointed rock: blocks about `size` across, each standing out by its own amount and tilted its own way, with thin dark joints. Metres."""
     w = .55 * (fbm(x / size / 2, y / size / 2, 4, seed + 70, .5) - .5); w2 = .55 * (fbm(x / size / 2 + 50, y / size / 2, 4, seed + 71, .5) - .5); e, n, dx, dy = cells(x / size + w, y / size / tall + w2, seed, .95); k = np.clip(e / max(.035, 3 * px / size), 0, 1); k = k * k * (3 - 2 * k)
     return size * ((((n * 7 % 1 - .5) * dx + (n * 13 % 1 - .5) * dy) * 2 * tip + rise * n) * k + (.4 * rise - .10) * (1 - k)), n, 1 - k # neighbours meet at the bottom of the joint, so no edge can tear into teeth
+def slabs(x, y, size, seed=0, tall=1.8, steep=1.5, tip=.30, rise=.8, warp=.16):
+    """Broken ice or rock as the outer edge of many overlapping slabs: flat faces, straight sharp edges at a few shared angles, never a pit. In units of `size`, about 0..1."""
+    w = warp * 2; p, q = x / size + w * (fbm(x / size * .9, y / size * .9 / tall, 4, seed + 80, .5) - .5), y / size / tall + w * (fbm(x / size * .9 + 30, y / size * .9 / tall, 4, seed + 81, .5) - .5); i, j = np.floor(p).astype(np.int64), np.floor(q).astype(np.int64); out = np.full(x.shape, -9., np.float32)
+    def h(a, b, k): n = (a * 374761393 + b * 668265263 + (seed * 17 + k) * 1274126177) & 0xFFFFFFFF; n = ((n ^ (n >> 13)) * 1274126177) & 0xFFFFFFFF; return (((n ^ (n >> 16)) & 0xFFFFFF) / 0xFFFFFF).astype(np.float32)
+    for a in (-2, -1, 0, 1, 2):
+        for b in (-2, -1, 0, 1, 2):
+            ci, cj = i + a, j + b; dx = (p - ci - h(ci, cj, 1)).astype(np.float32); dy = ((q - cj - h(ci, cj, 2)) * tall).astype(np.float32); t = np.where(h(ci, cj, 3) < .6, .16, -.42) + .24 * (h(ci, cj, 4) - .5); c, s = np.cos(t), np.sin(t); u, v = c * dx - s * dy, s * dx + c * dy
+            side = np.maximum(np.abs(u) / (.42 + .5 * h(ci, cj, 5)), np.abs(v) / ((.42 + .5 * h(ci, cj, 6)) * tall)) - 1; out = np.maximum(out, rise * h(ci, cj, 7) + tip * ((h(ci, cj, 8) - .5) * u + (h(ci, cj, 9) - .5) * v) * 2 - steep * np.maximum(side, 0))
+    return out
 def facets(x, y, size, seed=0, warp=.7):
     """Broken rock: flat faces about `size` across, tilted every way and meeting at sharp edges, with no joints between them. 0..1."""
     a = seed * 2.399; c, s = np.cos(a), np.sin(a); p, q = (c * x - s * y) / size, (s * x + c * y) / size; w = warp * 2; p, q = p + w * (fbm(p * .6, q * .6, 4, seed + 80, .5) - .5), q + w * (fbm(p * .6 + 30, q * .6, 4, seed + 81, .5) - .5)

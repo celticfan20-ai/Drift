@@ -11,7 +11,7 @@ def build(S, quick):
             k = near * np.clip(1.6 - 20 * px / size, 0, 1)
             if not (k > 0).any(): continue
             wx, wy = (.34 * (fbm(x / size * 1.6 + o, y / size * 1.6, 5, sd + 9, .5, px=px / size) - .5) for o in (0, 40)); e, n, dx, dy = cells(x / size + wx, y / size * .8 + wy, sd); grp = fbm(x / size / 3.2 + sd, y / size / 3.2, 3, sd + 5)
-            rad = (.24 + .24 * (n * 7 % 1)) * np.clip((grp - lim) * 9, 0, 1); d = np.hypot(dx, dy); t = np.clip((rad - d) / .21, 0, 1); t = t * t * (3 - 2 * t); lip = np.exp(-((d - rad) / .07) ** 2) * (rad > .12)
+            rad = (.24 + .24 * (n * 7 % 1)) * np.clip((grp - lim) * 9, 0, 1); d = np.hypot(dx, dy); edge = np.clip(e / .20, 0, 1); t = np.clip((rad - d) / .21, 0, 1); t = t * t * (3 - 2 * t) * edge * edge * (3 - 2 * edge); lip = np.exp(-((d - rad) / .07) ** 2) * np.clip(rad / .12 - 1, 0, 1) * edge # nothing may jump where two cells meet
             out += k * dep * (-(.75 + .5 * n) * t + .13 * lip); inside = np.maximum(inside, k * t)
         return out, inside
     def berg(u, v, px, cu, cv, w, d, hgt, seed): # a block of water ice, broken and tilted
