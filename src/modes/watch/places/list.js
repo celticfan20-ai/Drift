@@ -177,7 +177,7 @@ const ALL = [
     ],
   },
   {
-    id: 'apollo', wait: true, name: 'Tranquility Base', world: 'The Moon', card: 'Apollo 11, with Earth high overhead.', rate: 5, place: true, hum: 'apollo', group: 'worlds', views: [{ id: 'stay', label: 'The lander' }, { id: 'earth', label: 'Look up' }],
+    id: 'apollo', name: 'Tranquility Base', world: 'The Moon', card: 'Apollo 11, with Earth high overhead.', rate: 5, place: true, hum: 'apollo', group: 'worlds', views: [{ id: 'stay', label: 'The lander' }, { id: 'earth', label: 'Look up' }],
     load: () => import('./apollo.js'), credit: 'Photo AS11-40-5927: Neil Armstrong, NASA. Earth: NASA Blue Marble. Ground around it: made for Drift.',
     about: [
       ['Real', 'The lander, Buzz Aldrin and the ground between you and them: this is one photograph, taken by Neil Armstrong with a film camera on the evening of July 20, 1969 in the United States. We only leveled it, took out the camera’s small cross marks and evened out a purple cast along its lower edge.'],

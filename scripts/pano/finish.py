@@ -43,10 +43,12 @@ if name == 'mars-rim' and not quick: # the dusty air between you and the far wal
     for a, (z0_, z1_) in ((f, (OPT['a0'], OPT['a1'])), (b, (OPT['a1'] - .5, OPT['a0'] + 360.5))):
         z = np.radians(z0_ + (np.arange(a.shape[1]) + .5) / a.shape[1] * (z1_ - z0_)); m_ = (np.sin(z) * SUN[0] + np.cos(z) * SUN[1]) * np.sqrt(1 - s_ * s_) + s_ * SUN[2]; d_ = np.arccos(np.clip(m_, -1, 1)); lo, hi = np.array([.74, .535, .345]), np.array([.36, .232, .137]); air = (lo + (hi - lo) * (1 - np.exp(-s_ * 2.3))) * (1 + .22 * m_[:, None]) + np.array([.30, .30, .31]) * np.exp(-d_ / .16)[:, None] + np.array([.13, .115, .10]) * np.exp(-d_ / .55)[:, None]
         al_ = np.clip(a[..., 3:4], 0, 1); t = 1 - np.exp(-np.maximum(np.where(a[..., 3] > .02, a[..., 4], 0) - 200, 0) / 78000.)[..., None]; a[..., :3] = a[..., :3] * np.array([1.05, .99, .94]) * (1 - t) + al_ * t * air[None] * np.array([.80, .84, .95]) / OPT['gain']
-if not quick: # the front softens over its last 9 degrees to the sharpness of the back, so the change is never a line in the ground
-    n_ = f.shape[1]; e_ = np.clip(1 - np.minimum(np.arange(n_), n_ - 1 - np.arange(n_)) / (9 * n_ / (OPT['a1'] - OPT['a0'])), 0, 1).astype(np.float32); e_ = (e_ * e_ * (3 - 2 * e_))[None, :, None]; al_ = np.clip(f[..., 3:4], 0, 1)
-    g_ = cv2.GaussianBlur(f[..., :3] * 1., (0, 0), 1.2) / np.maximum(cv2.GaussianBlur(al_, (0, 0), 1.2)[..., None], 1e-3) * al_ # only fine grain is softened: the edges of trees and stones stay sharp
+if not quick: # the front softens over its last 15 degrees to the sharpness of the back, so the change is never a line in the ground
+    n_ = f.shape[1]; sg_ = max(1.2, .8 * n_ / (OPT['a1'] - OPT['a0']) / (b.shape[1] / (361 - (OPT['a1'] - OPT['a0'])))); e_ = np.clip(1 - np.minimum(np.arange(n_), n_ - 1 - np.arange(n_)) / (15 * n_ / (OPT['a1'] - OPT['a0'])), 0, 1).astype(np.float32); e_ = (e_ * e_ * (3 - 2 * e_))[None, :, None]; al_ = np.clip(f[..., 3:4], 0, 1)
+    g_ = cv2.GaussianBlur(f[..., :3] * 1., (0, 0), sg_) / np.maximum(cv2.GaussianBlur(al_, (0, 0), sg_)[..., None], 1e-3) * al_ # only fine grain is softened: the edges of trees and stones stay sharp
     d_ = np.abs(g_ - f[..., :3]).mean(-1) / np.maximum(g_.mean(-1), 1e-4); d_ = cv2.GaussianBlur(cv2.dilate(d_, np.ones((5, 5))), (0, 0), 2)[..., None]; f[..., :3] += e_ * np.exp(-(d_ / .22) ** 4) * (al_ > .99) * (g_ - f[..., :3])
+if name == 'apollo' and not quick: # the Moon's shadows are not quite black: ground lights them
+    for a in (f, b): l_ = a[..., :3].mean(-1, keepdims=True); up_ = (np.arange(a.shape[0]) / a.shape[0] > .62)[:, None, None]; a[..., :3] *= np.where(up_, (l_ + .012) / (l_ + .0035), 1).astype(np.float32)
 fc = picture(f, 'front', OPT.get('q', 82)); picture(b, 'back', 84)
 W, H = 2048, 512; el = OPT['el']; half = (OPT['a1'] - OPT['a0']) / 2; mid = (OPT['a0'] + OPT['a1']) / 2; az = (np.arange(W) + .5) / W * 360 - 180
 def rows(a): # to the size of the depth picture, near things winning

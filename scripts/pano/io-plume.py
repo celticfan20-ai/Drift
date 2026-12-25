@@ -6,7 +6,7 @@ def build(S, quick):
     def lobe(x, y, px): # where young dark lava has run over the frost, 0..1
         u, v = U(x, y), V(x, y); n = fbm(x / 210 + 4, y / 210, 6, 71, .55, px=px / 210); e = (n - .5) * 2.4 + 1.05 - np.abs((v + 30 + .10 * u) / (26 + .20 * np.maximum(u, 0))) - np.clip((62 - u) / 40, 0, 3); return np.clip(e / .10, 0, 1), e
     def top(x, y, px): # a cracked crust with frost drifted over it
-        K, k = crust(x, y, 3.4, px, 3, .055, .105, .075, rough=0, chips=.7); K2, k2 = crust(x + 5, y, .85, px, 4, .045, .12, .04, rough=0, chips=.8); c = K + .8 * K2 * np.clip((fbm(x / 6, y / 6, 3, 91) - .30) * 6, 0, 1); lv = -.13 + 1.15 * (fbm(x / 13 + 3, y / 13, 4, 92, .5, px=px / 13) - .46) + .10 * (fbm(x / 1.9, y / 1.9, 4, 93, px=px / 1.9) - .5)
+        K, k = crust(x, y, 3.4, px, 3, .055, .105, .075, rough=0, chips=.7); K2, k2 = crust(x + 5, y, .85, px, 4, .045, .12, .04, rough=0, chips=.8); c = K + .8 * K2 * np.clip((fbm(x / 6, y / 6, 3, 91) - .30) * 6, 0, 1); lv = -.24 + 1.15 * (fbm(x / 13 + 3, y / 13, 4, 92, .5, px=px / 13) - .46) + .10 * (fbm(x / 1.9, y / 1.9, 4, 93, px=px / 1.9) - .5)
         h, cov = buried(c, lv, .035); return h + .022 * (fbm(x / .22, y / .22, 4, 94, .6, px=px / .22) - .5) * (1 - .6 * cov), cov, np.maximum(k, k2 * .8)
     def height(x, y, px):
         R = np.hypot(x, y); u, v = U(x, y), V(x, y); f = fbm(x / 95, y / 95, 5, 5, px=px / 95) - .5; hum = np.abs(fbm(x / 17 + 3, y / 17, 5, 6, px=px / 17) - .5); z = 11 * np.exp(-(R / 130) ** 2) + 9 * f * np.clip(R / 60, .15, 1) + 1.5 * (.16 - hum) * np.clip(R / 8, .2, 1) + .075 * (fbm(x / .7, y / .7, 6, 9, .52, px=px / .7) - .5) + 26 * (fbm(x / 900, y / 900, 4, 15, px=px / 900) - .5) * np.clip(R / 700, 0, 1)
