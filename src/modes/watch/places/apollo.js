@@ -5,7 +5,7 @@ const P = '/watch/places/apollo/', DATE = new Date(Date.UTC(1969, 6, 21, 3, 30))
 export default panoPlace({
   ground: { front: `${P}front.webp`, back: `${P}back.webp`, depth: `${P}depth.webp`, sizes: [[5632, 3604], [4608, 1134]], box: [275, 375, -34, 30] },
   look: [325, 2, 74], high: 88, maxZoom: 5, milky: 0, reach: 0.04, glow: 0.03, stars: { gain: 0 }, when: () => ({ date: DATE }), frame: W.frame,
-  views: [{ id: 'stay', look: [325, 2, 74] }, { id: 'earth', look: [273, 56, 30] }],
+  views: [{ id: 'stay', look: [325, 2, 74] }, { id: 'earth', look: [273, 57.5, 13] }],
   disc: { tex: `${P}earth.webp`, k: 1.7, dark: 0.0004, air: [0.20, 0.42, 0.95, 0.012], at: (s) => W.disc(s) },
   back: true, glsl: `const vec3 SUN=vec3(.9675,.0338,.2504);
 vec3 back(vec3 h,vec3 c,inout float hide){ float d=acos(clamp(dot(h,SUN),-1.,1.)); return c+vec3(1.,.985,.95)*(9.*(1.-smoothstep(.0046,.0046+uPx,d))+.7*exp(-d/.012)+.07*exp(-d/.08)+.015*exp(-d/.35)); }`,
