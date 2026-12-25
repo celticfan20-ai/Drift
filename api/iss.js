@@ -1,6 +1,6 @@
 // Vercel serverless function: NASA's published trajectory of the International Space Station, cut down to what the Watch scene needs.
 // GET /api/iss -> { ok, created, t0, rows } for the next two days; cached at the edge for 3 h; fails soft ({ ok:false }).
-import { parseOem, packTrack } from '../src/lib/astro/iss.js'
+import { parseOem, packTrack } from '../src/lib/astro/issTrack.js'
 
 const DEADLINE_MS = 8000 // the app stops waiting after 9 s and uses the copy it has
 const URL_ = 'https://nasa-public-data.s3.amazonaws.com/iss-coords/current/ISS_OEM/ISS.OEM_J2K_EPH.txt'
