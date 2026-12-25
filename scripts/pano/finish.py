@@ -26,10 +26,18 @@ if OPT.get('even') and not quick: # as the eye adapts when you turn: the darker 
     a0, a1 = OPT['a0'], OPT['a1']; lumi = lambda a: a[..., :3].mean(-1); ga = np.arange(360); acc, cnt = np.zeros(360), np.zeros(360)
     where = [(f, a0 + (np.arange(f.shape[1]) + .5) / f.shape[1] * (a1 - a0)), (b, a1 - .5 + (np.arange(b.shape[1]) + .5) / b.shape[1] * (360 - (a1 - a0) + 1))]
     for a, z in where: h_ = a.shape[0]; m_ = np.median(lumi(a)[int(h_ * .62):int(h_ * .95)], 0); np.add.at(acc, np.floor(z).astype(int) % 360, m_); np.add.at(cnt, np.floor(z).astype(int) % 360, 1)
-    c_ = np.fft.ifft(np.fft.fft(acc / cnt) * np.exp(-.5 * (np.fft.fftfreq(360, 1 / 360) * np.radians(14)) ** 2)).real; k_ = ((np.median(c_) if name != 'apollo' else (c_[279] + c_[11]) / 2) / c_) ** OPT['even']; print('lifted', k_.min().round(2), k_.max().round(2))
-    for a, z in where[name == 'apollo':]: # (Armstrong's photograph is left as it is)
+    c_ = np.fft.ifft(np.fft.fft(acc / cnt) * np.exp(-.5 * (np.fft.fftfreq(360, 1 / 360) * np.radians(14)) ** 2)).real; k_ = ((np.median(c_) if name != 'apollo' else (c_[279] + c_[11]) / 2) / c_) ** OPT['even']
+    q_ = np.ones(360)
+    if name == 'apollo': u_ = (ga - 353) % 360; q_ = np.clip(np.minimum(u_, 304 - u_) / 30, 0, 1); q_ = q_ * q_ * (3 - 2 * q_); k_ = np.exp(np.log(np.clip(k_, .4, 2.6)) * q_) # Armstrong's photograph is left as it is, and the change comes in slowly beside it
+    print('lifted', k_.min().round(2), k_.max().round(2))
+    for a, z in where:
         a[..., :3] *= np.interp(z % 360, np.r_[ga + .5, 360.5], np.r_[k_, k_[0]])[None, :, None].astype(np.float32); al_ = np.clip(a[..., 3], 0, 1); s_ = a.shape[0] / 60
-        l_ = lumi(a); lo = cv2.GaussianBlur(l_ * al_, (0, 0), s_) / np.maximum(cv2.GaussianBlur(al_, (0, 0), s_), 1e-3); a[..., :3] *= (np.clip(l_ / np.maximum(lo * al_, 1e-5), .4, 2.2) ** (OPT.get('relief', 0) * (1 + 2 * (np.clip(-np.cos(np.radians(z - OPT.get('sun', z + 90))), 0, 1) ** 2 if 'sun' in OPT else 0 * z))[None]))[..., None]
+        l_ = lumi(a); lo = cv2.GaussianBlur(l_ * al_, (0, 0), s_) / np.maximum(cv2.GaussianBlur(al_, (0, 0), s_), 1e-3); a[..., :3] *= (np.clip(l_ / np.maximum(lo * al_, 1e-5), .4, 2.2) ** (OPT.get('relief', 0) * np.interp(z % 360, np.r_[ga + .5, 360.5], np.r_[q_, q_[0]]) * (1 + 2 * (np.clip(-np.cos(np.radians(z - OPT.get('sun', z + 90))), 0, 1) ** 2 if 'sun' in OPT else 0 * z))[None]))[..., None]
+if name == 'apollo' and not quick: # any last difference in brightness where the two pictures meet is taken up slowly by the back
+    hb, wb = b.shape[:2]; pf, pb = f.shape[1] / (OPT['a1'] - OPT['a0']), wb / (361 - (OPT['a1'] - OPT['a0'])); deg = (np.arange(wb) + .5) / pb
+    def rows_(a, cols): v = a[:, cols, :3].mean((1, 2)); w = np.clip(a[:, cols, 3], 0, 1).mean(1); v, w = [cv2.resize(q.astype(np.float32)[:, None], (1, hb), interpolation=cv2.INTER_AREA) for q in (v, w)]; g = lambda q: cv2.GaussianBlur(q, (1, 0), 0) if 0 else cv2.GaussianBlur(q, (0, 0), hb / 64); return g(v) / np.maximum(g(w), 1e-3), w
+    for fc_, bc_, d_ in ((slice(-int(2.5 * pf), None), slice(int(.5 * pb), int(3 * pb)), deg), (slice(0, int(2.5 * pf)), slice(-int(3 * pb), -int(.5 * pb)), deg[::-1])):
+        A_, w_ = rows_(f, fc_); B_, _ = rows_(b, bc_); q = np.where(w_ > .5, np.clip(A_ / np.maximum(B_, 1e-5), .6, 1.6), 1); print('joined', q[w_ > .5].min().round(2), q[w_ > .5].max().round(2)); t_ = np.clip(1 - d_ / 25, 0, 1); t_ = t_ * t_ * (3 - 2 * t_); b[..., :3] *= np.exp(np.log(q) * t_[None])[..., None].astype(np.float32)
 if name == 'mars-rim' and not quick: # the dusty air between you and the far wall, at full sharpness (the same sky as in marsRim.js, 3 degrees up)
     SUN = np.array([-.9354, -.1988, .2924]); s_ = .05 / np.hypot(1, .05)
     for a, (z0_, z1_) in ((f, (OPT['a0'], OPT['a1'])), (b, (OPT['a1'] - .5, OPT['a0'] + 360.5))):
