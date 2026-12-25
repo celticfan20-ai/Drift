@@ -108,7 +108,7 @@ const ALL = [
     ],
   },
   {
-    id: 'pluto', wait: true, name: 'Pluto and Charon', world: 'Pluto', card: 'Ice plains under a moon that never moves.', rate: 5, place: true, hum: 'pluto', group: 'worlds', views: [{ id: 'stay', label: 'Stand there' }, { id: 'charon', label: 'Charon' }],
+    id: 'pluto', name: 'Pluto and Charon', world: 'Pluto', card: 'Ice plains under a moon that never moves.', rate: 5, place: true, hum: 'pluto', group: 'worlds', views: [{ id: 'stay', label: 'Stand there' }, { id: 'charon', label: 'Charon' }],
     load: () => import('./pluto.js'), credit: 'Charon: New Horizons, NASA/Johns Hopkins APL/Southwest Research Institute/USGS. Ground after New Horizons pictures. Stars: Hipparcos, ESA.',
     about: [
       ['Real', 'Charon’s map, true size, height and phase, the Sun and the stars, all worked out for a real moment at 10° north, 288° east. The heights and colors of ice and mountains follow what New Horizons measured in 2015.'],

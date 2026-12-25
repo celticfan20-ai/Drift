@@ -12,7 +12,7 @@ Everything marked finished is live at the usual address. A separate reviewer tha
 
 **New places** (each has free look, its own music and sound, facts when you tap, and a "what's real" note)
 
-| Place | Built from | Score |
+| Place | Built from | Score, first view |
 |---|---|---|
 | [Under the northern lights](docs/overnight/lapland.png), Saltoluokta, Sweden | Real heights, tonight's stars; aurora labelled not live | 7.5 |
 | [Orion Nebula](docs/overnight/orion.jpg) | Hubble | 8 |
@@ -28,6 +28,7 @@ Everything marked finished is live at the usual address. A separate reviewer tha
 | [Titan's methane shore](docs/overnight/titan-shore.jpg) | Imagined, after the Huygens landing photo and Cassini radar | 8.5 |
 | [An eclipse seen from the Moon](docs/overnight/moon-eclipse.jpg) | Earth, stars and planets worked out for the real date; imagined ground | 8.5 |
 | [Triton's geysers](docs/overnight/triton.jpg) | Neptune and imagined ground after Voyager 2's pictures | 8.5 |
+| [Pluto and Charon](docs/overnight/pluto.jpg) | Charon from New Horizons; imagined ground after its pictures | 8 |
 | [The great cliff of Miranda](docs/overnight/miranda.jpg) | Uranus and an imagined cliff after Voyager 2's pictures | 8 |
 | [The rim of Valles Marineris](docs/overnight/mars-rim.jpg), Mars | Real spacecraft heights; the rock at your feet is imagined | 8 |
 | [Milky Way over the desert](docs/overnight/desert.jpg), Monument Valley | Real sky photographs and real heights | 9 |
