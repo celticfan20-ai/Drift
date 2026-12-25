@@ -55,11 +55,11 @@ export function panoPlace(c) {
       const p = this.geo?.attributes.position, a = this.geo?.attributes.aStar; if (p) { const list = c.points?.(this) || []; for (let i = 0; i < 12; i++) { const x = list[i]; if (x) p.setXYZ(this.n + i, ...mul(this.sky(x.dir), 10)); a.setXY(this.n + i, x ? x.mag : 99, x?.ci ?? 0.5) } p.needsUpdate = a.needsUpdate = true; this.points = list }
       c.tick?.(this.u, this); this.stage.fresh = true
     }
-    _set() { const L = this.stage.look, l = c.views?.find((v) => v.id === this.which)?.look || c.look; L.maxZoom = c.maxZoom ?? 3; L.reset({ pitch: l[1], fov: l[2] }); this.yaw0 = l[0] * D; this.stage.fresh = true }
+    _set() { const L = this.stage.look, l = c.views?.find((v) => v.id === this.which)?.look || c.look; L.maxZoom = c.maxZoom ?? 3; L.reset({ pitch: Math.max(l[1], l[2] / 2 + (c.low ?? c.ground.box[2]) + 0.1 - (c.free || 0)), fov: l[2] }); this.yaw0 = l[0] * D; this.stage.fresh = true }
     view(id) { this.which = id; this.card = null; this._moment(); this._set(); this._state(0); this.changed?.() }
     jump() { this._moment() }
     _state(dt) {
-      const s = this.stage, u = this.u, L = s.look; this.t += dt; L.minPitch = L.fov / 2 + (c.low ?? c.ground.box[2]) - 0.6 - (c.free || 0); L.maxPitch = c.high ?? 89; L.update(dt, 0, s.finger)
+      const s = this.stage, u = this.u, L = s.look; this.t += dt; L.minPitch = L.fov / 2 + (c.low ?? c.ground.box[2]) + 0.1 - (c.free || 0); L.maxPitch = c.high ?? 89; L.update(dt, 0, s.finger)
       const y = this.yaw0, f0 = add(mul(this.N, Math.cos(y)), mul(this.E, Math.sin(y))), ax = L.axes(f0, this.Z), ty = Math.tan(L.fov * D / 2), tan = [ty * s.w / s.h, ty], put = (k, a) => u[k].value.set(...a)
       put('uR', ax.r); put('uU', ax.u); put('uF', ax.f); u.uTan.value.set(...tan); u.uPx.value = 2 * ty / s.OH; u.uTime.value = this.t
       // your head moves a little as you turn it, and sways by itself, a few inches

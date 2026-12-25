@@ -8,10 +8,12 @@ export default panoPlace({
   views: [{ id: 'stay', look: [28, 12, 66] }, { id: 'jets', look: [6, 21, 58] }],
   soft: { scale: 0.42, every: 3, glsl: `${NOISE}
 // one jet: a narrow spray of dust in sunlight, wider and thinner as it climbs, with streamers sliding outward
-float jet(vec2 p,vec2 o,float lean,float open,float s){ vec2 q=p-o, a=vec2(sin(lean),cos(lean)); float l=dot(q,a), t=dot(q,vec2(a.y,-a.x)); if(l<=0.) return 0.; float w=.010+open*l, x=t/w; float f=fb(vec2(x*1.7+s,l*2.2-uTime*.020+s)), g=fb(vec2(x*4.+s*3.,l*4.5-uTime*.034)); return exp(-x*x*(1.1-.45*f))*(.80+.55*f+.40*g)*(.012/(.010+w))*exp(-l*.85)*smoothstep(0.,.05,l)*2.1; }
-vec4 soft(vec3 h){ float a=atan(h.x,h.y)-.10; if(abs(a)>1.35||h.z<-.06) return vec4(0.); vec2 p=vec2(a*sqrt(max(0.,1.-h.z*h.z*.4)),asin(clamp(h.z,-1.,1.)));
-  float v=jet(p,vec2(-.055,-.035),.13,.105,2.)*1.35+jet(p,vec2(-.23,-.03),-.17,.080,5.)*.62+jet(p,vec2(.075,-.03),.30,.070,9.)*.50+jet(p,vec2(-.40,-.03),-.42,.12,13.)*.34+jet(p,vec2(-.01,-.03),-.02,.045,17.)*.46;
-  v+=.020*exp(-max(p.y,0.)*2.2)*exp(-a*a*.8); return vec4(v,v,0.,1.); }` },
+float jet(vec2 p,vec2 o,float lean,float open,float s){ vec2 q=p-o, a=vec2(sin(lean),cos(lean)); float l=dot(q,a), t=dot(q,vec2(a.y,-a.x)); if(l<=0.) return 0.; t+=.028*l*(fb(vec2(l*2.6-uTime*.012,s))-.5)*2.; float w=.008+open*l*(.85+.4*fb(vec2(l*3.1-uTime*.016+s,s*2.))), x=t/w;
+  float f=fb(vec2(x*1.3+s,l*2.6-uTime*.024+s)), g=fb(vec2(x*2.7+s*3.,l*6.5-uTime*.045)), k=fb(vec2(t*26.+s,l*14.-uTime*.07));
+  float puff=.42+1.5*smoothstep(.22,.74,.55*f+.29*g+.16*k); return exp(-abs(x)*sqrt(abs(x))*(1.35-.7*f))*mix(1.,puff,smoothstep(0.,.10,l))*(.012/(.010+w))*exp(-l*1.35)*smoothstep(0.,.012,l)*2.0; }
+vec4 soft(vec3 h){ float a=atan(h.x,h.y)-.10; if(abs(a)>1.35||h.z<-.2) return vec4(0.); vec2 p=vec2(a*sqrt(max(0.,1.-h.z*h.z*.4)),asin(clamp(h.z,-1.,1.)));
+  float v=jet(p,vec2(-.055,-.082),.13,.105,2.)*1.35+jet(p,vec2(-.23,-.082),-.17,.080,5.)*.62+jet(p,vec2(.075,-.082),.30,.070,9.)*.50+jet(p,vec2(-.40,-.082),-.42,.12,13.)*.34+jet(p,vec2(-.01,-.082),-.02,.045,17.)*.46;
+  v+=.012*exp(-max(p.y,0.)*2.6)*exp(-a*a*.8); return vec4(v,v,0.,1.); }` },
   back: true, front: true, over: true, alive: 2,
   glsl: `${NOISE}
 const vec3 SUN=vec3(-.5748,.7357,.3584);

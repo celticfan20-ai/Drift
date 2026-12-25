@@ -19,7 +19,7 @@ vec4 disc(vec3 h){ if(uDiscP.w<=0.) return vec4(0.); float cd=dot(h,uDiscP.xyz),
   float a=1.-smoothstep(1.-aa,1.+aa,r); if(a<=0.) return vec4(air,0.); vec3 n=normalize(q/s-uDiscP.xyz*sqrt(max(0.,1.-min(r*r,1.)))); float c0=dot(n,uDiscS), l=smoothstep(-.04,.10,c0)*pow(max(c0,0.),.8); vec3 m=uDiscM*n; vec2 uv=vec2(fract(atan(m.y,m.x)/(2.*PI)+.5),.5-asin(clamp(m.z,-1.,1.))/PI);
   float lod=log2(max(uPx/R*float(textureSize(uDisc,0).y)/2.2,1.)); vec3 t=lin(textureLod(uDisc,uv,lod).rgb); float rim=pow(1.-abs(dot(n,h)),2.6)*step(1e-4,uDiscAir.w); t=mix(t,uDiscAir.rgb*1.6,.5*rim); return vec4(t*(l*uDiscK+uDiscDark)*a+air*(1.-a),a); }
 ${c.glsl || ''}
-void main(){ vec2 q=vUv*2.-1.; vec3 d=normalize(uF+uR*q.x*uTan.x+uU*q.y*uTan.y), h=vec3(dot(d,uX),dot(d,uY),dot(d,uZ)); vec3 col=uMilkyK>.002&&h.z>-.02?milky(d)*uMilkyK:vec3(0.); float hide=0.;
+void main(){ vec2 q=vUv*2.-1.; vec3 d=normalize(uF+uR*q.x*uTan.x+uU*q.y*uTan.y), h=vec3(dot(d,uX),dot(d,uY),dot(d,uZ)); vec3 col=uMilkyK>.002&&h.z>-.12?milky(d)*uMilkyK:vec3(0.); float hide=0.;
   ${c.back ? 'col=back(h,col,hide);' : ''} vec4 D=disc(h); col=col*(1.-D.a)+D.rgb; hide=max(hide,D.a); ${c.front ? 'col=front(h,col,hide);' : ''}
   vec4 g=ground(h); g.a*=uLandIn; if(g.a>0.){ vec3 L=g.rgb*uTint; ${c.land ? 'L=land(h,L,g);' : ''} col=mix(col,L,g.a); hide=max(hide,step(.35,g.a)); } ${c.over ? 'col=over(h,col,g.a);' : ''}
   o=vec4(max(col,vec3(0.)),step(.35,hide)); }`
