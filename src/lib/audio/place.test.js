@@ -32,6 +32,7 @@ describe('every single place', () => {
 describe('which world plays where', () => {
   it('every route in the app has its own world, and none is forgotten', () => {
     for (const r of APP_ROUTES) for (const s of r.samples()) { const p = s.path.split('?')[0]; expect(WANT[p], `add ${p} to this list`).toBeTruthy(); expect(placeForRoute(p).world, p).toBe(WANT[p]) }
+    for (const w of WATCH) expect(SOUND_WORLDS[w.hum], w.id).toBeTruthy()
     for (const w of WATCH) expect(placeForRoute(`/watch/${w.id}`).watch, w.id).toBe(true)
   })
   it('the short forms and stray paths too', () => {

@@ -2,7 +2,7 @@ import { PLACES, JUPITER_STILL } from './places/list.js'
 // The Watch scenes, in the order the cards show them. `load` brings in the scene's own code; `rate` is how fast Relaxed runs.
 export const WATCH = [
   {
-    id: 'iss', name: 'Earth from the station', world: 'Earth', card: 'Over the clouds at 7.7 km a second, where the station is right now.', rate: 5, clocked: true,
+    id: 'iss', hum: 'watch-iss', name: 'Earth from the station', world: 'Earth', card: 'Over the clouds at 7.7 km a second, where the station is right now.', rate: 5, clocked: true,
     load: () => import('./scenes/iss.js'),
     credit: 'Imagery: NASA Blue Marble, Black Marble and Deep Star Maps. Track: NASA Johnson Space Center.',
     about: [
@@ -13,7 +13,7 @@ export const WATCH = [
     ],
   },
   {
-    id: 'saturn', name: 'Saturn ring ride', world: 'Saturn', card: 'Down through the rings, from bands to single blocks of ice.', rate: 5,
+    id: 'saturn', hum: 'watch-saturn', name: 'Saturn ring ride', world: 'Saturn', card: 'Down through the rings, from bands to single blocks of ice.', rate: 5,
     load: () => import('./scenes/saturn.js'),
     credit: 'Ring and cloud colors: Cassini, NASA/JPL/Space Science Institute (PIA11142, PIA11141).',
     about: [
@@ -24,7 +24,7 @@ export const WATCH = [
     ],
   },
   {
-    id: 'moon', name: 'Earthrise', world: 'the Moon', card: 'Home comes up over the Moon, in the phase it has right now.', rate: 5, clocked: true, again: 'Next Earthrise',
+    id: 'moon', hum: 'watch-moon', name: 'Earthrise', world: 'the Moon', card: 'Home comes up over the Moon, in the phase it has right now.', rate: 5, clocked: true, again: 'Next Earthrise',
     epochs: [{ id: 'now', label: 'Today' }, { id: 'apollo8', label: 'Apollo 8, 1968', at: '1968-12-24T16:38:00Z' }],
     load: () => import('./scenes/moon.js'),
     credit: 'Moon: NASA LRO heights and color (CGI Moon Kit). Earth: NASA Blue Marble.',
@@ -37,7 +37,7 @@ export const WATCH = [
     ],
   },
   {
-    id: 'jupiter', name: 'Jupiter up close', world: 'Jupiter', card: 'Low over the storms, then round to the aurora on the night side.', rate: 10, clocked: true,
+    id: 'jupiter', hum: 'watch-jupiter', name: 'Jupiter up close', world: 'Jupiter', card: 'Low over the storms, then round to the aurora on the night side.', rate: 10, clocked: true,
     views: [{ id: 'day', label: 'Storms' }, { id: 'night', label: 'Aurora' }, { id: 'shadow', label: 'Shadow' }, { id: 'eclipse', label: 'Eclipse' }],
     load: () => import('./scenes/jupiter.js'),
     credit: 'Clouds: Cassini map PIA07782, NASA/JPL/Space Science Institute, with added detail. Moons: NASA/JPL/USGS.',
@@ -49,7 +49,7 @@ export const WATCH = [
     ],
   },
   {
-    id: 'enceladus', name: 'Geysers of Enceladus', world: 'Enceladus', card: 'Jets of ice lit from behind by the Sun, with Saturn rising past them.', rate: 10, clocked: true,
+    id: 'enceladus', hum: 'watch-enceladus', name: 'Geysers of Enceladus', world: 'Enceladus', card: 'Jets of ice lit from behind by the Sun, with Saturn rising past them.', rate: 10, clocked: true,
     views: [{ id: 'saturn', label: 'Beside Saturn' }, { id: 'now', label: 'Right now' }],
     load: () => import('./scenes/enceladus.js'),
     credit: 'Ice: Cassini map PIA18435, NASA/JPL/Space Science Institute/LPI. Saturn and rings: NASA/JPL/Space Science Institute.',
@@ -61,7 +61,7 @@ export const WATCH = [
     ],
   },
   {
-    id: 'pleiades', name: 'The Pleiades', world: 'the Pleiades', card: 'Blue stars in a drifting cloud of dust, 440 light years away.', rate: 5,
+    id: 'pleiades', hum: 'watch-pleiades', name: 'The Pleiades', world: 'the Pleiades', card: 'Blue stars in a drifting cloud of dust, 440 light years away.', rate: 5,
     views: [{ id: 'stay', label: 'Stay' }, { id: 'stand', label: 'Stand there' }, { id: 'sky', label: 'My sky' }], trip: 'Journey', point: 'sky',
     load: () => import('./scenes/pleiades.js'),
     credit: 'Dust: photograph by NASA, ESA and AURA/Caltech (Palomar Observatory), with its stars taken out. Stars: Gaia, Hipparcos and Tycho-2 (ESA), through the AT-HYG and HYG catalogues, CC BY-SA 4.0. Milky Way: NASA Deep Star Maps.',
@@ -84,7 +84,7 @@ export const WATCH = [
     ],
   },
   {
-    id: 'sky', name: 'Your sky', world: 'Earth', card: 'Point your phone at the real sky and see what is there.', rate: 5, place: true, point: true,
+    id: 'sky', hum: 'watch-sky', name: 'Your sky', world: 'Earth', card: 'Point your phone at the real sky and see what is there.', rate: 5, place: true, point: true,
     load: () => import('./scenes/sky.js'),
     credit: 'Stars: Gaia, Hipparcos and Tycho-2 (ESA), through the AT-HYG and HYG catalogues, CC BY-SA 4.0. Milky Way: NASA Deep Star Maps. Compass correction: World Magnetic Model 2025, NOAA and BGS.',
     about: [
