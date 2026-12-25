@@ -12,9 +12,9 @@ export default panoPlace({
   soft: { scale: 0.5, every: 4, glsl: `${NOISE}
 const vec2 TO=vec2(-.2419,.9703), SIDE=vec2(.9703,.2419); const float DIST=16.;
 vec4 soft(vec3 h){ float a=dot(h.xy,TO); if(a<.06||h.z<-.02||h.z>.8) return vec4(0.); float s=DIST/a, x=dot(h.xy,SIDE)*s, z=h.z*s+.095, t=uTime*.030; float wob=.10*n2(vec2(z*.55-t*.5,1.))*z*.6-1.9*pow(smoothstep(4.2,8.6,z),2.2);
-  float w=.10+.050*z+.22*smoothstep(5.5,8.2,z), u=(x-wob)/w, e=fb(vec2(u*1.1+3.,z*1.5-t*2.)), f=fb(vec2(u*2.6,z*3.6-t*3.+9.)); float col=exp(-u*u*(1.25-.7*e))*(1.05+.65*e+.5*f)*smoothstep(8.35,7.3,z)*(1.-.35*z/8.);
-  float d=max(-x,0.), mid=7.62-.012*d+.10*n2(vec2(d*.28+t*.4,2.)), th=.30+.05*pow(d,.8), y=(z-mid)/th; float g=fb(vec2(x*.42+t*.30,y*.9+4.)), k=fb(vec2(x*1.3+t*.45,y*2.1)); float tail=exp(-y*y*(y<0.?.75-.4*g:1.7))*(.85+.55*g+.35*k)*smoothstep(-.5,-2.6,x)*exp(-d/46.)*(1.-smoothstep(70.,130.,d));
-  float rain=smoothstep(mid,mid-.4,z)*smoothstep(0.,4.,d)*exp(-d/26.)*exp(-(mid-z)/2.6)*(.45+.55*n2(vec2(x*1.1+t*.3,z*.10)))*.30; float A=1.-exp(-(1.5*col+1.05*tail+max(rain,0.)));
+  float w=.035+.066*z+.22*smoothstep(5.5,8.2,z), u=(x-wob)/w, e=fb(vec2(u*1.1+3.,z*1.5-t*2.)), f=fb(vec2(u*2.6,z*3.6-t*3.+9.)); float col=exp(-u*u*(1.25-.7*e))*(1.05+.65*e+.5*f)*smoothstep(8.35,7.3,z)*(1.-.35*z/8.+.7*exp(-z/1.3));
+  float d=max(-x,0.), mid=7.62-.012*d+.10*n2(vec2(d*.28+t*.4,2.)), th=.30+.05*pow(d,.8), y=(z-mid)/th; float g=fb(vec2(x*.42+t*.30,y*.9+4.)), k=mix(.5,fb(vec2(x*1.3+t*.45,y*2.1)),1./(1.+pow(s/34.,4.))); g=mix(.5,g,1./(1.+pow(s/90.,4.))); float tail=exp(-y*y*(y<0.?.75-.4*g:1.7))*(.85+.55*g+.35*k)*smoothstep(-.5,-2.6,x)*exp(-d/46.)*(1.-smoothstep(70.,130.,d));
+  float rain=smoothstep(mid,mid-.4,z)*smoothstep(0.,4.,d)*exp(-d/26.)*exp(-(mid-z)/1.9)*(.8+.4*n2(vec2(log(1.+d)*1.6+t*.05,z*.35+3.)))*.20; float A=1.-exp(-(1.5*col+1.05*tail+max(rain,0.)));
   float sun=.62+.38*clamp(-u*.55+.4+.5*f,0.,1.)*col/(col+tail+.05)+.30*smoothstep(-.6,1.,y+.8*k)*tail/(col+tail+.05); return vec4(A*sun,A,0.,1.); }` },
   back: true, front: true,
   glsl: `vec3 back(vec3 h,vec3 c,inout float hide){ float m=max(dot(h,vec3(-.8754,-.2346,.4226)),0.), d=acos(min(m,1.)), z=max(h.z,0.); return c+vec3(.020,.026,.036)*(exp(-pow((z-.012)/.012,2.))*.7+exp(-z/.03)*.4)*(.5+2.*pow(m,5.))+vec3(1.,.985,.95)*(6.*(1.-smoothstep(.0012,.0012+uPx,d))+.4*exp(-d/.0045)+.03*exp(-d/.03)); }
