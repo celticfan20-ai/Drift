@@ -40,7 +40,7 @@ vec3 aurora(vec3 h,int N,float jit){ if(h.z<.015) return vec3(0.); float t=uTime
   sum*=.40; return 1.-exp(-sum); }`
 const S = (name, ra, dec, fact, r) => ({ name, r, fact, at: (s) => { const l = s.local(dirOf(ra, dec)); return l[2] > 0.02 ? l : null } })
 export default panoPlace({
-  ground: { front: `${P}front.webp`, back: `${P}back.webp`, depth: `${P}depth.webp`, sizes: [[5632, 2400], [4608, 1398]], box: [-75, 75, -34, 30] },
+  ground: { front: `${P}front.webp`, back: `${P}back.webp`, depth: `${P}depth.webp`, sizes: [[5632, 2400], [6144, 1864]], box: [-75, 75, -34, 30] },
   look: [4, 13, 62], high: 88, milky: 0.16, turns: true, reach: 0.12, glow: 0.05, exposure: 1.05,
   stars: { air: 1, twinkle: 0.16, cut: 6.4, gain: 0.62 },
   when() { const k = laplandNight(appNow()), clock = k.date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', timeZone: 'Europe/Stockholm' }), day = k.date.toLocaleDateString([], { month: 'long', day: 'numeric', timeZone: 'Europe/Stockholm' }); return { ...k, clock, day } },

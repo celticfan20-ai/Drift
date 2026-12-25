@@ -14,7 +14,7 @@ Everything marked finished is live at the usual address. A separate reviewer tha
 
 | Place | Built from | Score, first view |
 |---|---|---|
-| [Under the northern lights](docs/overnight/lapland.png), Saltoluokta, Sweden | Real heights, tonight's stars; aurora labelled not live | 7.5 |
+| [Under the northern lights](docs/overnight/lapland.jpg), Saltoluokta, Sweden | Real heights, tonight's stars; aurora labelled not live | 8 |
 | [Orion Nebula](docs/overnight/orion.jpg) | Hubble | 8 |
 | [Pillars of Creation](docs/overnight/pillars.jpg) | Webb | 8.5 |
 | [Carina's Cosmic Cliffs](docs/overnight/carina.jpg) | Webb | 7.5 |
@@ -42,7 +42,7 @@ Everything marked finished is live at the usual address. A separate reviewer tha
 - **[Star map](docs/overnight/map.jpg):** every place in Drift on one sky, with the ones you've visited lit up.
 
 ## Not finished yet
-<!-- places -->
+Every place on your list is open. A denser winter forest for the northern lights is still rendering.
 
 ## Weak spots
 - The ground on worlds nobody has stood on is imagined, built after spacecraft pictures. Every such place says so.
