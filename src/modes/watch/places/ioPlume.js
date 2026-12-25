@@ -18,7 +18,7 @@ vec4 soft(vec3 h){ float a=dot(h,AHEAD), b=dot(h,SIDE), c=h.z; if(a<.4||c>.5||c<
   float K=DIST*DIST/3643., A=(a*a+b*b)/(4.*H*H), B=c/H-2.*a*DIST/(4.*H*H), C=K/H+DIST*DIST/(4.*H*H), s0=-B/(2.*A), q=1.-(C-B*B/(4.*A)), w=.05, half_=sqrt(max(q,0.)/A), sum=0.;
   for(int i=0;i<2;i++){ float s=s0+(i==0?-half_:half_); vec3 p=vec3(b*s,a*s-DIST,c*s+K); sum+=.5*sheet(q/w)*sqrt(w/A)*strands(p)*.36*(1.-.75*smoothstep(50.,150.,length(p.xy)))*smoothstep(-6.,4.,p.z); }
   for(int i=0;i<8;i++){ float s=s0+half_*((float(i)+.5)/4.-1.); vec3 p=vec3(b*s,a*s-DIST,c*s+K); sum+=strands(p)*.042*half_/4.*smoothstep(-6.,4.,p.z)*smoothstep(1.7,.2,length(p.xy)/H); }
-  float sv=DIST*a/(a*a+b*b), z=c*sv+K, off=b*sv, cw=3.2+.12*z; sum+=1.77*cw*exp(-off*off/(cw*cw))*(.25+5.5*exp(-max(z,0.)/(.24*H)))*smoothstep(H*1.02,H*.8,z)*(.75+.45*n2(vec2(off*.30,z*.085-uTime*.03))+.25*n2(vec2(off*.8,z*.21-uTime*.05)));
+  float sv=DIST*a/(a*a+b*b), z=c*sv+K, off=b*sv, zz=max(z,0.), cw=1.5+.05*zz+.0034*zz*zz, w1=off/cw; sum+=(62.*exp(-zz/(.30*H))+3.)*1.5/cw*exp(-w1*w1)*smoothstep(H*1.0,H*.6,z)*max(.1,1.+.55*n2(vec2(w1*1.1+3.,z*.05-uTime*.03))+.4*n2(vec2(w1*3.1,z*.13-uTime*.05))); // a narrow bright jet that slows and spreads as it climbs
   return vec4(vec3(1.-exp(-sum*.0125)),1.); }` },
   front: true,
   glsl: `vec3 front(vec3 h,vec3 c,inout float hide){ vec2 e=1./vec2(textureSize(uSoftPic,0)); float a=.25*(textureLod(uSoftPic,vUv+e*vec2(.5,1.),0.).r+textureLod(uSoftPic,vUv+e*vec2(-1.,.5),0.).r+textureLod(uSoftPic,vUv+e*vec2(-.5,-1.),0.).r+textureLod(uSoftPic,vUv+e*vec2(1.,-.5),0.).r); return c*(1.-.55*a)+vec3(.50,.60,.80)*a; }`,

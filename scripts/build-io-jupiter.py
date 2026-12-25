@@ -1,6 +1,7 @@
 """python3 scripts/build-io-jupiter.py : Jupiter as the eye would see it from Io. Cassini's map (public/watch/jupiter/base.webp) is sharpened and its whites are blue; here the finest swirls are calmed and the zones are the cream seen in natural-colour pictures. Shapes are untouched."""
 import numpy as np, cv2, os; from PIL import Image
 R = f'{os.path.dirname(os.path.abspath(__file__))}/../public/watch/'; a = np.asarray(Image.open(R + 'jupiter/base.webp').convert('RGB'), np.float32) / 255; a = np.where(a <= .04045, a / 12.92, ((a + .055) / 1.055) ** 2.4).astype(np.float32); W = a.shape[1]
-p = np.concatenate([a[:, -64:], a, a[:, :64]], 1); g = lambda s, sx=1: cv2.GaussianBlur(p, (0, 0), sigmaX=s * sx, sigmaY=s); f, m, l = g(.9), g(3), g(14, 1.6); b = g(1.5, 7); o = l + (m - l) * .38 + (b - l) * .62 + (f - m) * .15 # detail drawn out along the cloud bands, little speckle; o = o[:, 64:64 + W]
+p = np.concatenate([a[:, -64:], a, a[:, :64]], 1); g = lambda s, sx=1: cv2.GaussianBlur(p, (0, 0), sigmaX=s * sx, sigmaY=s); f, m, l = g(.9), g(3), g(14, 1.6); b = g(1.5, 7); o = l + (m - l) * .62 + (b - l) * .40 + (f - m) * .36
+o = o[:, 64:64 + W] # detail drawn out a little along the cloud bands, little speckle
 Y = o @ np.array([.2126, .7152, .0722], np.float32); blue = np.clip(o[..., 2] / np.maximum(o[..., 0], 1e-3) - .62, 0, 1)[..., None]; cream = Y[..., None] * np.array([1.14, .985, .74], np.float32); o = o + (cream - o) * np.clip(blue * 2.6, 0, .85)
 o = np.clip(o, 0, 1); o = np.where(o <= .0031308, o * 12.92, 1.055 * o ** (1 / 2.4) - .055); Image.fromarray((o * 255 + .5).astype(np.uint8)).save(R + 'places/io-plume/jupiter.webp', quality=90, method=5); print(os.path.getsize(R + 'places/io-plume/jupiter.webp') // 1024, 'kB')
