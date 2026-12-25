@@ -3,7 +3,7 @@ import { onWorld } from './onWorld.js'
 
 const P = '/watch/places/apollo/', DATE = new Date(Date.UTC(1969, 6, 21, 3, 30)), W = onWorld({ world: 'moon', site: { lat: 0.674, lon: 23.473 }, sun: [88, 14.5], days: 1, disc: 'earth' })
 export default panoPlace({
-  ground: { front: `${P}front.webp`, back: `${P}back.webp`, depth: `${P}depth.webp`, sizes: [[5632, 3604], [4608, 1134]], box: [275, 375, -34, 30] },
+  ground: { front: `${P}front.webp`, back: `${P}back.webp`, depth: `${P}depth.webp`, sizes: [[5632, 3604], [6144, 1512]], box: [275, 375, -34, 30] },
   look: [325, 2, 74], high: 88, maxZoom: 5, milky: 0, reach: 0.04, glow: 0.03, stars: { gain: 0 }, when: () => ({ date: DATE }), frame: W.frame,
   views: [{ id: 'stay', look: [325, 2, 74] }, { id: 'earth', look: [273, 57.5, 13] }],
   disc: { tex: `${P}earth.webp`, k: 1.7, dark: 0.0004, air: [0.20, 0.42, 0.95, 0.012], at: (s) => W.disc(s) },

@@ -1,11 +1,26 @@
 """Tranquility Base (0.67 N, 23.47 E), looking north-west at the lander, Sun low in the east. This is only the ground round about, for apollo_photo.py to join to the real photograph AS11-40-5927; it is imagined, after the Apollo 11 pictures."""
 from regolith import *
-RAD = 1737400.; AZ = 325.; FRONT, BACK, SAMPLES = (5632, 3604), (4608, 1134), 26
+RAD = 1737400.; AZ = 325.; FRONT, BACK, SAMPLES = (5632, 3604), (6144, 1512), 26
+def trails():
+    """Boot prints of people who went to and fro here: middle x, y, heading, left or right."""
+    P, rng = [], np.random.default_rng(1969)
+    for az, r, turn, n in ((286, 3.1, 62, 10), (352, 3.6, -75, 9), (326, 2.6, 24, 5), (306, 5.0, 95, 8), (20, 4.4, 60, 9), (60, 3.6, 20, 9), (250, 4., 170, 8), (150, 3.4, 260, 9)):
+        q = np.radians(az); x, y, h = r * np.sin(q), r * np.cos(q), np.radians(az + turn)
+        for i in range(n): sd = 1 - 2 * (i % 2); P.append((x + .11 * sd * np.cos(h), y - .11 * sd * np.sin(h), h + .10 * sd + rng.normal(0, .07), sd)); d = rng.uniform(.38, .56); h += rng.normal(0, .10); x += d * np.sin(h); y += d * np.cos(h)
+    return P
+def prints(x, y):
+    z = np.zeros(np.broadcast(x, y).shape)
+    for cx, cy, h, sd in trails():
+        dx, dy = x - cx, y - cy; k = dx * dx + dy * dy < .12
+        if not k.any(): continue
+        dx, dy = np.broadcast_to(dx, z.shape)[k], np.broadcast_to(dy, z.shape)[k]; v, u = dx * np.sin(h) + dy * np.cos(h), dx * np.cos(h) - dy * np.sin(h); w = .066 + .010 * np.clip(v / .16, -1, 1) - .010 * np.exp(-((v + .035) / .05) ** 2); r = (np.abs(u / w) ** 3.4 + np.abs(v / .160) ** 3.4) ** (1 / 3.4) + .07 * (fbm(dx / .05, dy / .05, 3, 5) - .5); inside = np.clip((1.05 - r) / .16, 0, 1)
+        tread = .0022 * np.clip(1.6 * np.sin(v * 2 * np.pi / .036), -1, 1) * np.clip((.86 - r) / .1, 0, 1); z[k] = z[k] * (1 - inside) + inside * (-.0085 - .003 * v / .16 + tread) + .0035 * np.exp(-((r - 1.22) / .16) ** 2) * (.5 + 1. * fbm(dx / .04, dy / .04, 3, 8))
+    return z
 def build(S, quick):
-    def height(x, y, px): return .62 * dust(x, y, px, 7, .75) + .055 * (fbm(x / .9, y / .9, 5, 51, .55, px=px / .9) - .5) * np.clip(fbm(x / 9, y / 9, 3, 52) * 3 - .7, .2, 1.4)
+    def height(x, y, px): return prints(x, y) * 1. + .020 * (fbm(x / .16, y / .16, 5, 53, .60, px=px / .16) - .5) * np.clip(fbm(x / 1.7, y / 1.7, 3, 54) * 4 - 1.2, .25, 1.5) + .62 * dust(x, y, px, 7, .75) + .055 * (fbm(x / .9, y / .9, 5, 51, .55, px=px / .9) - .5) * np.clip(fbm(x / 9, y / 9, 3, 52) * 3 - .7, .2, 1.4)
     def colour(x, y, z, px, slope):
         n = fbm(x / 60, y / 60, 6, 41, px=px / 60); n2 = fbm(x / .4, y / .4, 4, 42, px=px / .4); g = .24 + .06 * (n - .5) + .09 * (n2 - .5); return np.stack([g * 1.05, g, g * .95], -1).reshape(-1, 3)
     o, z0 = ground(height, colour, material('dust', oren=1., grain=(24., .006, .12)), eye=1.6, naz=2400 if quick else 6400, nr=800 if quick else 1700, near=1.2, far=9000, radius=RAD)
-    rng = np.random.default_rng(11); prot = [rock(80 + i, material(f'm{i}', (.27 + .025 * (i % 4),) * 3, attr=False, oren=.8, grain=(9., .02, .10)), detail=4 if quick else 5, flat=.82, rough=.26, facets=9) for i in range(8)]
-    x, y, s = stones(rng, 16000 if quick else 34000, 1.6, 300, .010, .20, .50, lambda x, y: (fbm(x / 9, y / 9, 4, 77) + .40 * rng.random(len(x))) > .60); h = height(x[None], y[None], np.full((1, len(x)), .03))[0] - z0 - 1.6; scatter(prot, np.c_[x, y, h], s, rng, sink=.34)
+    rng = np.random.default_rng(11); prot = [rock(80 + i, material(f'm{i}', (.36 + .03 * (i % 4),) * 3, attr=False, oren=.8, grain=(9., .02, .10)), detail=4 if quick else 5, flat=.82, rough=.26, facets=9) for i in range(8)]
+    x, y, s = stones(rng, 16000 if quick else 20000, 1.6, 300, .012, .20, .50, lambda x, y: (fbm(x / 9, y / 9, 4, 77) + .40 * rng.random(len(x))) > .60); h = height(x[None], y[None], np.full((1, len(x)), .03))[0] - z0 - 1.6; scatter(prot, np.c_[x, y, h], s, rng, sink=.34)
     sun(88, 14.5, 4.2, angle=.53); world((.010, .010, .011)); return dict(front=((AZ - 50, AZ + 50), (-34, 30), 1.6, 0))
