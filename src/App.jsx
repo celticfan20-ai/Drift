@@ -26,7 +26,6 @@ const DriftMode = lazy(() => import('./modes/drift/DriftMode.jsx'))
 const ViewMode = lazy(() => import('./modes/view/ViewMode.jsx'))
 const JupiterView = lazy(() => import('./modes/view/JupiterView.jsx'))
 const NowMode = lazy(() => import('./modes/now/NowMode.jsx'))
-const LabMode = lazy(() => import('./modes/lab/LabMode.jsx'))
 const PerfScreen = lazy(() => import('./modes/perf/PerfScreen.jsx'))
 const StandMode = lazy(() => import('./modes/stand/StandMode.jsx'))
 const StationMode = lazy(() => import('./modes/station/StationMode.jsx'))
@@ -55,7 +54,6 @@ const SCREENS = {
   map: () => <MapMode />,
   journey: () => <JourneyMode />,
   drift: () => <DriftMode />,
-  driftLab: () => <LabMode />,
   style: () => <StylePage />,
   perf: () => <PerfScreen />,
 }

@@ -4,10 +4,10 @@ One button opens every screen, every Watch place and each view inside it, looks 
 
 | Button | What it does | Time |
 |---|---|---|
-| **Test everything** | Every screen and view, the Night journey playing, all Drift float stops, the Drift lab, then 80 fast switches between screens, then the Station again to see if a warm phone is slower | see the page, about 15 min |
+| **Test everything** | Every screen and view, the Night journey playing, all Drift float stops, then 80 fast switches between screens, then the Station again to see if a warm phone is slower | see the page, about 15 min |
 | Shorter tests > **Quick test** | Every screen once: tabs, each world's weather, Settings, each Globe, each Stand here world, Mars and Jupiter views, Station, Drift float | about 2-3 min |
 | Shorter tests > **Heat check** | One scene you choose for 5 minutes. You type battery % before and after (Safari cannot read it) | 5 min |
-| Shorter tests > **Full test** | Quick with 10 s a scene, plus the Drift lab | about 6 min or more |
+| Shorter tests > **Full test** | Quick with 10 s a scene | about 6 min or more |
 | Shorter tests > Switch storm | 150 fast random taps between screens | 2-3 min |
 
 **It looks for:** crash screens, JavaScript errors, stuck loading (12 s), black or half-black pictures, a picture that does not fill the screen, slow scenes, hitches, freezes, slow opening, graphics memory or sound left behind after leaving, metric units in US mode, negative wind, broken values, text that is cut off, off the side or overlapping, and overlapping or cut-off controls. It runs in US units with sound on but muted, then puts your settings back.
@@ -18,7 +18,7 @@ One button opens every screen, every Watch place and each view inside it, looks 
 
 **Report:** `PASS` or a problem count, then only the problems, worst first: BROKEN, WRONG, ROUGH. Scene problems have a small picture of the canvas (not of the text on top). **Copy report** gives the problems with app version and phone; Test everything adds the speed of every view, slowest first. If the app reloads or crashes mid-test, the next visit to `/perf` says which screen it was on.
 
-**New screens** are tested automatically: `src/appRoutes.js` is the list the app renders from. Give the route `test: 'page'`, `'scene'` (has a canvas), `'full'` (too slow for Quick) or `'skip'`. `more:` lists further samples for Test everything.
+**New screens** are tested automatically: `src/appRoutes.js` is the list the app renders from. Give the route `test: 'page'`, `'scene'` (has a canvas) or `'skip'`. `more:` lists further samples for Test everything.
 
 ## Headless
 

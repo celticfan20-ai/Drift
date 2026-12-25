@@ -1,5 +1,8 @@
 # Progress
 
+## 2026-12-25: Drift lab removed (v0.30.1)
+- `/drift-lab`, its code, `public/lab/` (3 MB) and the packages only it used (`@takram/three-atmosphere`, `@takram/three-clouds`, `postprocessing`) are gone. The old address opens Home. Notes on the experiment stay below. The tester's `full` route type went with it: nothing else used it.
+
 ## 2026-12-25: Test everything (v0.30.0)
 - `/perf` is now one button that tests every screen, Watch place and view, measured from pictures really drawn while the view is dragged. Can carry on after a crash. The old tests are under "Shorter and single tests". See `docs/PERF_LAB.md`.
 - The tester found one real fault, fixed: leaving the Drift lab while it was still computing threw an error. The switch storm now waits for loading to settle before it compares graphics memory (it reported a false leak on slow machines).

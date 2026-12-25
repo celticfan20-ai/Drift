@@ -1,4 +1,4 @@
-// Switch storm + recovery tests (headless): npm run build && node scripts/switch-storm.mjs [--n=150] [--device=iphone] [--skip=drift,drift-lab]
+// Switch storm + recovery tests (headless): npm run build && node scripts/switch-storm.mjs [--n=150] [--device=iphone] [--skip=drift]
 // 1. SWITCH STORM: random navigation between every route; asserts via window.__stormResult (see src/lib/perf/storm.js).
 // 2. STALE CHUNK: a lazy chunk 404s -> the retrying loader retries, reloads once, and the app still shows a page.
 // 3. GL FAILURE: the first N context creations fail -> the boundary retries and recovers; N>3 shows the error screen with Retry.

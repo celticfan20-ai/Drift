@@ -17,7 +17,7 @@ const time = (path, date, view) => { const [p, q = ''] = path.split('?'); return
 // every page of the app and the world whose music belongs there
 const WANT = {
   '/': 'earth', '/worlds': 'earth', '/now': 'earth', '/weather': 'earth', '/watch': 'earth', '/map': 'earth', '/journey': 'pleiades', '/style': 'earth', '/perf': 'earth',
-  '/view/jupiter': 'jupiter', '/view/jupiter-clouds': 'jupiter', '/view/jezero': 'mars', '/view/gale': 'mars', '/station/jupiter': 'jupiter', '/station': 'jupiter', '/drift': 'jupiter', '/drift-lab': 'jupiter', '/globe': 'mars',
+  '/view/jupiter': 'jupiter', '/view/jupiter-clouds': 'jupiter', '/view/jezero': 'mars', '/view/gale': 'mars', '/station/jupiter': 'jupiter', '/station': 'jupiter', '/drift': 'jupiter', '/globe': 'mars',
   '/watch/iss': 'earth', '/watch/saturn': 'saturn', '/watch/moon': 'moon', '/watch/jupiter': 'jupiter', '/watch/enceladus': 'enceladus', '/watch/pleiades': 'pleiades', '/watch/sky': 'earth',
   ...Object.fromEntries(PLACES.map((w) => [`/watch/${w.id}`, w.id])), ...Object.fromEntries(STAND_WORLDS.map((w) => [`/stand/${w}`, w])), ...Object.fromEntries(WEATHER_WORLDS.map((w) => [`/weather/${w}`, w])), ...Object.fromEntries(WORLD_ORDER.map((w) => [`/globe/${w}`, w])),
 }

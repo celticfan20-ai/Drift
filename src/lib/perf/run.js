@@ -181,7 +181,6 @@ async function measure(ms, each) {
 
 async function open(sc, add, limit = 12000) { // software GL (ci) builds the 3D scenes far slower than a phone
   if (document.querySelector('.page')?.dataset.route === pathOf(sc.path)) { navigate(NEUTRAL); await sleep(600) } // the same screen again starts afresh
-  if (sc.path.startsWith('/drift-lab')) limit = limit > 12000 ? 180000 : 30000 // it computes its whole atmosphere first: a second or so on a phone, 90 s in software
   rec.times = []
   const t0 = performance.now()
   navigate(sc.path)

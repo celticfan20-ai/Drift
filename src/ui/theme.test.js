@@ -3,7 +3,7 @@ import { veilAllowed } from './theme.jsx'
 
 describe('night filter', () => {
   it('never tints a scene unless asked', () => {
-    for (const p of ['/station/jupiter', '/view/jezero', '/view/gale', '/view/jupiter', '/stand/moon', '/globe/mars', '/globe', '/watch/anything', '/drift', '/drift-lab']) {
+    for (const p of ['/station/jupiter', '/view/jezero', '/view/gale', '/view/jupiter', '/stand/moon', '/globe/mars', '/globe', '/watch/anything', '/drift']) {
       expect(veilAllowed(p, false), p).toBe(false)
       expect(veilAllowed(p, true), p).toBe(true)
     }

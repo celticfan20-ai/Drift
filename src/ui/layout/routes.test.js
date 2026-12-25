@@ -7,7 +7,7 @@ describe('layout routes', () => {
     for (const p of ['/station/jupiter', '/view/jezero', '/globe/mars', '/drift', '/perf', '/style']) expect(hasDock(p)).toBe(false)
   })
   it('immersive scenes', () => {
-    for (const p of ['/station', '/station/jupiter', '/view/gale', '/globe', '/globe/saturn', '/drift', '/drift-lab', '/watch/iss']) expect(isImmersive(p)).toBe(true)
+    for (const p of ['/station', '/station/jupiter', '/view/gale', '/globe', '/globe/saturn', '/drift', '/watch/iss']) expect(isImmersive(p)).toBe(true)
     expect(isImmersive('/watch')).toBe(false)
     for (const p of ['/', '/worlds', '/now', '/weather', '/perf']) expect(isImmersive(p)).toBe(false)
   })
