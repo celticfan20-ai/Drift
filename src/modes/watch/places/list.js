@@ -87,7 +87,7 @@ const ALL = [
     ],
   },
   {
-    id: 'titan-shore', wait: true, name: 'A shore on Titan', world: 'Titan', card: 'Slow methane rain on a calm, dark sea.', rate: 5, place: true, hum: 'titan-shore', group: 'worlds', air: true,
+    id: 'titan-shore', name: 'A shore on Titan', world: 'Titan', card: 'Slow methane rain on a calm, dark sea.', rate: 5, place: true, hum: 'titan-shore', group: 'worlds', air: true,
     load: () => import('./titanShore.js'), credit: 'After pictures and measurements by Huygens (ESA/NASA/JPL/University of Arizona) and Cassini radar (NASA/JPL-Caltech/ASI/USGS).',
     about: [
       ['Real', 'Ligeia Mare is a real sea of methane and ethane near Titan’s north pole. The orange light, the rounded ice pebbles and the way the haze hides the Sun follow what the lander Huygens saw in 2005. The size and speed of the raindrops follow published calculations.'],
