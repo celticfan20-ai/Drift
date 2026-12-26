@@ -91,7 +91,7 @@ def material(name, colour=None, rough=.95, spec=.0, attr=True, oren=.5, emit=Non
     if emit is not None:
         e = nt.nodes.new('ShaderNodeEmission'); e.inputs['Color'].default_value = (*emit, 1); nt.links.new(e.outputs[0], out.inputs[0]); return m
     if glow is not None: # light given off where the fourth row of colour() says so
-        e = nt.nodes.new('ShaderNodeEmission'); e.inputs['Color'].default_value = (*glow, 1); nt.links.new(a.outputs['Alpha'], e.inputs['Strength']); ad = nt.nodes.new('ShaderNodeAddShader'); nt.links.new(sh, ad.inputs[0]); nt.links.new(e.outputs[0], ad.inputs[1]); sh = ad.outputs[0]
+        e = nt.nodes.new('ShaderNodeEmission'); e.inputs['Color'].default_value = (*glow, 1); nt.links.new(a.outputs['Alpha'], e.inputs['Strength']); ad = nt.nodes.new('ShaderNodeAddShader'); nt.links.new(sh, ad.inputs[0]); nt.links.new(e.outputs[0], ad.inputs[1]); sh = ad.outputs[0]; m.cycles.emission_sampling = 'NONE' # it is seen glowing, but its millions of faces are not each a lamp: that filled the memory
     nt.links.new(sh, out.inputs['Surface']); return m
 SECTOR = None
 FULL = False # a crop at the final sharpness
