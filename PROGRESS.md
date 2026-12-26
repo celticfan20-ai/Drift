@@ -1,5 +1,13 @@
 # Progress
 
+## 2026-12-26: The weakest new places, rebuilt (v0.32.0)
+- New grounds: Io (sulfur plains and lava, patterned on Galileo's PIA02557, a true ballistic umbrella plume), Triton (drifts and hollows), the Mars rim (sand and broken rock), Titan (rounded pebbles, headlands from Cassini radar), Miranda (a wall that bends round you and runs on behind), the eclipse from the Moon (now east of Mare Crisium on LOLA and Kaguya heights), Lapland (pointed pines, softer shore). The desert is brighter by shader only.
+- Data: `scripts/pano/fetch-usgs.py moon|titan`, sources in `docs/PLACES.md`.
+- An independent reviewer, before -> after: Io 4 -> 7, Triton 5 -> 7, Mars rim 6 -> 8, Titan 5 -> 7.5, Miranda 6 -> 7.5, eclipse 6 -> 6.5, desert 6 -> 8, Lapland 7 -> 8. After its last look the plume's dark centre line went and the eclipse's red was matched all the way round; those two were not scored again.
+- Still weak: the eclipse behind you has few shadows (the light is at your back), Io's near lava looks smooth, some Titan pebbles overlap, long dark cracks to the right on the Mars rim, Miranda's wall ends in a plain wedge behind you.
+- Baking needs up to 13 GB: run one bake at a time and nothing heavy beside it. A glowing ground must have `emission_sampling = 'NONE'`, or every face becomes a lamp and the memory runs out.
+- Not checked on a real iPhone.
+
 ## 2026-12-25: Moving around, and a visual pass (v0.31.0)
 - Moving: the view follows the finger at once (`src/lib/motionFeel.js`: `follow`, `Flick`); the slow ease is only for turns the app makes itself. A flick glides, a finger that stopped first does not. In the standard mode scenes draw 60 pictures a second while the view moves and 30 at rest (`Boost` in `src/lib/perf/power.js`); a phone that cannot hold 60 goes back to an even 30. Labels move with the picture. Picture quality does not climb during a movement.
 - Measured here with a steady drag (before, after): pictures 30 -> 60 a second; trailing the finger 46 -> 18 ms (Station), 77 -> 18 ms (Stand). Not measured on a real iPhone.

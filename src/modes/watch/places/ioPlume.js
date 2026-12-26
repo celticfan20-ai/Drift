@@ -18,7 +18,7 @@ float grains(float c,float r,float f){ if(c<.0) return 0.; float sn=1./sqrt(1.+c
 // A fountain with no air to slow it. Every grain flies its own arc; where the arcs turn over and crowd together they draw a bright canopy 43 miles high, which falls back all round. Added up along the line of sight.
 vec4 soft(vec3 h){ float a=dot(h.xy,AHEAD), b=dot(h.xy,SIDE); if(a<.4||h.z>.5||h.z<-.06||abs(b)>.55*a) return vec4(0.); float x=b/a*DIST, z=h.z/a*DIST+DIST*DIST/3643., top=1.-z/H; if(top<0.||z<0.) return vec4(0.);
   float rim=2.*H*sqrt(top), half_=sqrt(max(min(rim,86.)*min(rim,86.)-x*x,0.)), sum=0., dy=half_/11.; if(half_<=0.) return vec4(0.);
-  for(int i=0;i<22;i++){ float y=(float(i)+.5)*dy-half_, r=length(vec2(x,y)), q=top-r*r/(4.*H*H); r=max(r,1.2); if(q<=0.) continue; float S=sqrt(q), f=atan(x,y+.001), g=2.*H/r; sum+=(grains(g*(1.+S),r,f)+grains(g*(1.-S),r,f))/(r*r*max(S,.10))*dy; }
+  for(int i=0;i<22;i++){ float y=(float(i)+.5)*dy-half_, r=length(vec2(x,y)), q=top-r*r/(4.*H*H); r=max(r,1.2); if(q<=0.) continue; float S=sqrt(q), f=atan(y,x+.001), g=2.*H/r; sum+=(grains(g*(1.+S),r,f)+grains(g*(1.-S),r,f))/(r*r*max(S,.10))*dy; }
   float w=1.6+.11*z, jet=exp(-x*x/(w*w))*exp(-z/26.)*(1.+.35*n2(vec2(x/w*1.4+3.,z*.06-uTime*.03))); // the bright jet over the vent
   float v=1.-exp(-(sum*14.+1.0*jet)); return vec4(vec3(v),1.); }` },
   front: true,
