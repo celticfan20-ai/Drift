@@ -1,13 +1,15 @@
-"""Miranda, at the foot of Verona Rupes (18 S, 348 E). Voyager 2 saw the cliff only at about 300 yards a pixel; its height here, about 6 miles above you, is inside the published range. Everything smaller is imagined."""
+"""Miranda, at the foot of Verona Rupes (18 S, 348 E). Voyager 2 saw the cliff only at about 300 yards a pixel; its height here, about 6 miles above you, is inside the published range. It runs past you on the left to the horizon, in long straight faces scored from top to bottom, as in PIA00044. Everything smaller is imagined."""
 from regolith import *
 import core
-RAD = 235800.; SEE = (-22, 48); AZ = 36.; FRONT, BACK, SAMPLES = (4608, 2519), (6144, 2388), 26
+RAD = 235800.; SEE = (-22, 48); AZ = 36.; WALL = -28.; FRONT, BACK, SAMPLES = (4608, 2519), (6144, 2388), 26
 def build(S, quick):
-    a = np.radians(AZ); U, V = (lambda x, y: x * np.sin(a) + y * np.cos(a)), (lambda x, y: x * np.cos(a) - y * np.sin(a))
+    a = np.radians(WALL); U, V = (lambda x, y: x * np.sin(a) + y * np.cos(a)), (lambda x, y: x * np.cos(a) - y * np.sin(a))
     rg = lambda a_, b_, o, sd: 1 - np.abs(2 * fbm(a_, b_, o, sd, .5) - 1)
-    foot = lambda v: 7600 + .16 * v + .000012 * v * v + 2600 * (fbm(v / 9000 + 3, v * 0 + 2, 5, 11, .45) - .5); tallness = lambda v: 10800 * (.86 + .22 * fbm(v / 14000 + 5, v * 0, 4, 18))
-    def cliff(x, y, px): # only the slope of broken ice at the foot of the wall
-        u, v = U(x, y), V(x, y); t = np.clip((u - foot(v) + 1900) / 2600, 0, 1); return 900 * t ** 1.8 * (.35 + 2.2 * np.clip(fbm(v / 1500, v * 0 + 4, 4, 19) - .3, 0, .7)), np.clip(t * .2, 0, 1), t * 0 + .6
+    def foot(v): # where the wall meets the ground: straight faces a few miles long, each set back from the last
+        q = v / 8600 + .38 + .55 * (fbm(v / 21000 + 3, v * 0 + 2, 2, 11) - .5); f = q - np.floor(q); k = np.clip(f / .13, 0, 1); k = k * k * (3 - 2 * k); return 6700 + 1500 * (k - f) + 420 * (fbm(v / 5200, v * 0 + 7, 4, 12, .5) - .5)
+    tallness = lambda v: 10300 * (.93 + .16 * (fbm(v / 9000 + 5, v * 0, 5, 18, .5) - .5) * 2)
+    def cliff(x, y, px): # the slope of broken ice at the foot of the wall: cones below the chutes
+        u, v = U(x, y), V(x, y); t = np.clip((u - foot(v) + 2500) / 3300, 0, 1); return 1250 * t ** 1.9 * (.45 + 1.7 * np.clip(rg(v / 2300, v * 0 + 4, 4, 19) - .45, 0, .6)), np.clip(t * .2, 0, 1), t * 0 + .6
     def height(x, y, px):
         u, v = U(x, y), V(x, y); R = np.hypot(x, y); c, k, _ = cliff(x, y, px); z = dust(x, y, px, 5, 1.6) * (1 - np.clip(k * 3, 0, .8)) + c; z = z + (.016 * (fbm(x / .22, y / .22, 5, 91, .6, px=px / .22) - .5) + .10 * (fbm(x / 2.6, y / 2.6, 5, 92, .55, px=px / 2.6) - .5)) * np.clip(1.5 - R / 400, 0, 1); n = fbm(x / 7000 + 7, y / 7000, 6, 21, .5, px=px / 7000)
         return z + 900 * np.clip(n - .5, 0, 1) * np.clip((R - 2500) / 6000, 0, 1) * (k <= .02) + 45 * (np.abs(np.sin((x * .8 - y * .6) / 520 + 3 * fbm(x / 6000, y / 6000, 3, 23)))) * np.clip((R - 700) / 2000, 0, 1) * (k < .05)
@@ -21,15 +23,15 @@ def build(S, quick):
     sink_ = lambda x, y: (x * x + y * y) / (2 * RAD)
     def place(v, s): H = tallness(v); q = s / H; over = np.clip(q - 1, 0, 9); u = foot(v) + .42 * np.minimum(s, H) + H * 2.2 * over; return u * np.sin(a) + v * np.cos(a), u * np.cos(a) - v * np.sin(a), np.minimum(s, H + .05 * H * over) - z0 - 1.65, -np.sin(a), -np.cos(a)
     def relief(v, s):
-        w = 700 * (fbm(v / 1700, s / 1700, 4, 24) - .5); chute = rg((v + 1.4 * w) / 900, s / 9000, 5, 15); big = 1300 * (rg((v + 1.5 * w) / 3100, s / 16000, 4, 25) - .62) + 560 * (rg((v + .3 * s + w) / 1300, s / 4200, 4, 26) - .62) + 260 * (chute - .7)
-        gully = np.clip((.80 - chute) * 3, 0, 1); calm = np.clip(2.6 * fbm(v / 3800, s / 5200, 4, 33) - .85, 0, 1); high = np.clip(s / 9000, 0, 1) # quiet planes in places; finer breakage in the gullies and towards the top
-        A, B, C, D, E = slabs(v + .3 * w, s, 3300, 3, 3.6, 1.1, .20, .6, .10), slabs(v, s, 1150, 5, 2.4, 1.3, .22, .6), slabs(v, s, 400, 7, 1.8, 1.4), slabs(v, s, 140, 9, 1.5, 1.4), slabs(v, s, 52, 11, 1.3, 1.4)
-        scrape = (fbm(v / 70 + s / 900, s / 9000, 4, 35, .55) - .5) * (1 - gully) * np.clip(1.4 - 1.6 * calm, 0, 1); d = -950 + .55 * big + 3300 * .42 * A + 1150 * .36 * B + 400 * .42 * C * (.60 + .55 * calm) + 140 * .55 * D * np.clip(.42 + .6 * calm + .5 * gully, 0, 1) + 52 * .6 * E * np.clip(.34 + .5 * calm + .6 * gully + .3 * high, 0, 1) + 15 * scrape
-        return np.stack([d, gully * .5, np.clip(B, 0, 1), np.clip(C, 0, 1), chute])
-    def tint(v, s, d, gv, gs, c, n1, n2, ch):
-        streak = fbm(v / 420 + 1.4 * fbm(s / 2500, v / 2500, 3, 43), s / 6500, 6, 44, .55); g = .33 + .20 * np.clip((streak - .42) * 3.2, 0, 1) + .10 * (ch - .6) + .05 * (n1 - .5) + .05 * (n2 - .5) + .10 * (fbm(v / 90 + .37, s / 90 + 5.43, 6, 41) - .5) + .12 * np.clip(-gs - .3, 0, .6); g = np.clip(g * (1 - .25 * c), .1, .64); return np.stack([g, g * .99, g * .975], -1)
-    wall(place, relief, tint, material('cliff', oren=.7, grain=(.05, 3., .16)), (-24000, 24000), (-700, 13500), (2400, 1000) if quick or (core.SECTOR and not core.FULL) else (5600, 1900), drop=sink_)
+        w = 260 * (fbm(v / 2600, s / 7000, 3, 24) - .5); lean = v + .05 * s + w; gr = lambda width, sd, k=26.: rg(lean / width, s / (width * k), 4, sd) # grooves that run nearly straight down, as if the two sides had scraped past each other
+        G1, G2, G3, G4 = gr(2100, 25, 14.), gr(640, 26), gr(190, 27), gr(64, 28, 18.); step = lambda h_, d_: d_ * np.clip((s + 240 * (fbm(v / 900, v * 0 + d_, 5, 36) - .5) * 2 + .03 * v - h_) / 60, -1, 1) # ledges running along it
+        broken = np.clip(3.4 * fbm(v / 3300 + 4, s / 2600, 5, 33) - 1.55, 0, 1); top = np.clip((s - 7600) / 2600, 0, 1); C, D, E = slabs(v, s, 420, 7, 1.7, 1.4), slabs(v, s, 140, 9, 1.5, 1.4), slabs(v, s, 50, 11, 1.3, 1.4)
+        chute = np.clip((.66 - G2) * 3.2, 0, 1); d = -520 + 620 * G1 + 270 * G2 + 95 * G3 + 34 * G4 - step(6900, 60) - step(4100, 45) - step(8800, 38) - step(2300, 40) + (.18 + .82 * broken) * (170 * C + 62 * D + 22 * E) + 30 * top * (D + .5 * E)
+        return np.stack([d, chute * .6, broken, np.clip(C, 0, 1), G3])
+    def tint(v, s, d, gv, gs, c, br, n2, ch):
+        streak = fbm((v + .05 * s) / 330, s / 15000, 6, 44, .6); g = .40 + .26 * np.clip((streak - .44) * 3.4, 0, 1) - .10 * br + .10 * (ch - .6) + .05 * (n2 - .5) + .08 * (fbm(v / 90 + .37, s / 90 + 5.43, 6, 41) - .5) - .10 * np.clip(1 - s / 2600, 0, 1); g = np.clip(g * (1 - .30 * c), .1, .72); return np.stack([g, g * .99, g * .975], -1)
+    wall(place, relief, tint, material('cliff', oren=.7, grain=(.05, 3., .16)), lambda n: 6500 * np.tan(np.radians(np.linspace(-66, 84.5, n))), (-700, 12800), (2400, 1000) if quick or (core.SECTOR and not core.FULL) else (5600, 1900), drop=sink_)
     m = 90000; big = [rock(340 + i, material(f'b{i}', (.37 + .05 * (i % 4), .367 + .05 * (i % 4), .36 + .049 * (i % 4)), attr=False, oren=.7, grain=(.05, 1.2, .16)), detail=5 if quick else 6, flat=.8, rough=.10, facets=9, fine=.25) for i in range(9)]
-    v = np.r_[rng.uniform(-24000, 24000, 62000), rng.uniform(-24000, -3000, 28000)]; u = foot(v) - 1500 + 2300 * rng.random(m) ** .7; xb, yb = u * np.sin(a) + v * np.cos(a), u * np.cos(a) - v * np.sin(a); size = np.clip(12 * rng.pareto(1.35, m) + 9, 9, 190); ok = rng.random(m) < .8; xb, yb, size = xb[ok], yb[ok], size[ok]
+    v = np.r_[rng.uniform(-14000, 16000, 58000), rng.uniform(12000, 42000, 32000)]; u = foot(v) - 2300 + 2900 * rng.random(m) ** .7; xb, yb = u * np.sin(a) + v * np.cos(a), u * np.cos(a) - v * np.sin(a); size = np.clip(12 * rng.pareto(1.7, m) + 7, 7, 85); ok = rng.random(m) < .8; xb, yb, size = xb[ok], yb[ok], size[ok]
     h = height(xb[None], yb[None], np.full((1, len(xb)), 20.))[0] - z0 - 1.65 - sink_(xb, yb); scatter(big, np.c_[xb, yb, h], size, rng, tilt=.6, sink=.2)
     sun(169, 13.3, 3.0, angle=.06); world((.026, .029, .031)); return dict(front=((AZ - 75, AZ + 75), (-34, 48), 1.65, 0))

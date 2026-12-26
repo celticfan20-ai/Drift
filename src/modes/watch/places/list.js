@@ -77,10 +77,11 @@ const ALL = [
   },
   {
     id: 'io-plume', name: 'A volcano on Io', world: 'Io', card: 'A plume 40 miles high, with giant Jupiter behind it.', rate: 5, place: true, hum: 'io-plume', group: 'worlds',
-    load: () => import('./ioPlume.js'), credit: 'Colors of Io after the global mosaic by NASA/JPL/USGS (Galileo and Voyager). Jupiter: Cassini map PIA07782, NASA/JPL/Space Science Institute, its whites warmed to what the eye would see. Stars: Hipparcos, ESA.',
+    load: () => import('./ioPlume.js'), credit: 'Lava field after Galileo picture PIA02557, NASA/JPL/University of Arizona. Colors of Io after the global mosaic by NASA/JPL/USGS (Galileo and Voyager). Jupiter: Cassini map PIA07782, NASA/JPL/Space Science Institute, its whites warmed to what the eye would see. Stars: Hipparcos, ESA.',
     about: [
       ['Real', 'The place: 47.5° south, 65.3° west, about 150 miles from the volcano Masubi, whose plume was seen by Voyager 1, Galileo and New Horizons. Jupiter’s size, height above the ground and phase, the other moons, the planets and the stars are worked out for a real moment. The plume’s height and umbrella shape follow the spacecraft pictures, and it moves at its real speed.'],
-      ['Imagined', 'The shapes of the ground. The sharpest pictures of Io show things no smaller than about 20 feet, so the frost, cracks, stones, cliffs and mountains here are made up to fit them. No spacecraft has landed.'],
+      ['Borrowed', 'The plain below you, where dark lava runs over bright ridges of sulfur frost. Its pattern comes from Galileo’s close picture of another lava field on Io, Prometheus, and is drawn smaller than it is there.'],
+      ['Imagined', 'Everything finer: the lava beside you, the stones, and the cliffs and mountains. The sharpest pictures of Io show things no smaller than about 20 feet. No spacecraft has landed.'],
       ['Brightened', 'The plume, which is thin and faint, the shadows, and the stars, which sunlight on the ground would mostly drown out.'],
       ['Left out', 'The danger. Radiation from Jupiter would be deadly within a day or so.'],
       ['Invented', 'The sound. Io has almost no air, so it would be silent.'],
@@ -91,19 +92,20 @@ const ALL = [
     load: () => import('./titanShore.js'), credit: 'After pictures and measurements by Huygens (ESA/NASA/JPL/University of Arizona) and Cassini radar (NASA/JPL-Caltech/ASI/USGS).',
     about: [
       ['Real', 'Ligeia Mare is a real sea of methane and ethane near Titan’s north pole. The orange light, the rounded ice pebbles and the way the haze hides the Sun follow what the lander Huygens saw in 2005. The size and speed of the raindrops follow published calculations.'],
-      ['Imagined', 'This exact beach, its stones and the hills. Nobody has seen a shore on Titan from the ground. Huygens came down on a dry plain, far to the south.'],
+      ['Mapped', 'The headlands and islands across the water have the outlines that Cassini’s radar measured on this coast, about 1,000 feet to a dot.'],
+      ['Imagined', 'The beach itself, its stones, and how high the hills stand. Nobody has seen a shore on Titan from the ground. Huygens came down on a dry plain, far to the south.'],
       ['Brightened', 'Daylight here is about a thousand times weaker than a sunny day on Earth. Your eyes would adjust, much as they do at dusk.'],
       ['Invented', 'The sound of the rain. Titan’s air does carry sound, and drops this slow would land very softly.'],
     ],
   },
   {
     id: 'moon-eclipse', name: 'Eclipse from the Moon', world: 'The Moon', card: 'Earth covers the Sun and becomes a thin red ring.', rate: 5, place: true, hum: 'moon-eclipse', group: 'worlds', views: [{ id: 'stay', label: 'Stand there' }, { id: 'ring', label: 'The ring' }],
-    load: () => import('./moonEclipse.js'), credit: 'City lights: NASA Black Marble. Moon ground after Apollo photographs, NASA. Milky Way: NASA/Goddard Space Flight Center Scientific Visualization Studio, with Gaia data from ESA/Gaia/DPAC. Stars: Hipparcos, ESA.',
+    load: () => import('./moonEclipse.js'), credit: 'City lights: NASA Black Marble. Moon heights: LRO and Kaguya, NASA/JAXA/USGS. Small craters and stones after Apollo photographs, NASA. Milky Way: NASA/Goddard Space Flight Center Scientific Visualization Studio, with Gaia data from ESA/Gaia/DPAC. Stars: Hipparcos, ESA.',
     about: [
-      ['Real', 'The next total eclipse, at its true date and middle. Earth’s size, place in the sky and turning, the hidden Sun behind it, the stars and the planets are all worked out for that moment, seen from 17° north, 64° east on the Moon.'],
+      ['Real', 'The next total eclipse, at its true date and middle. Earth’s size, place in the sky and turning, the hidden Sun behind it, the stars and the planets are all worked out for that moment, seen from 17° north, 69° east on the Moon. The mountains and the plain have their true shapes, from height maps by NASA’s Lunar Reconnaissance Orbiter and Japan’s Kaguya, about 200 feet to a dot.'],
       ['Known, but never seen', 'Nobody has stood here for a total eclipse. The red ring is certain, because its light is what turns the Moon red. NASA’s Surveyor 3 filmed part of one from the ground in 1967.'],
       ['Brightened', 'The ring is drawn thicker than it is, or you could hardly see it. The ground and the city lights are brightened too.'],
-      ['Imagined', 'The exact hills, craters and stones, and the shape of the Sun’s corona, which changes from year to year.'],
+      ['Imagined', 'The craters and stones too small for those maps, and the shape of the Sun’s corona, which changes from year to year.'],
       ['Invented', 'The sound. There is no air on the Moon.'],
     ],
   },
@@ -125,7 +127,7 @@ const ALL = [
     about: [
       ['Real', 'The place, 50° south, 2° east, where Voyager 2 saw the plume Mahilani. Its height of about 5 miles, its sharp bend and its long drifting cloud follow the pictures. Neptune’s size, place and phase, the Sun and the stars are worked out for a real moment.'],
       ['Unknown', 'Whether this geyser is still active. Nobody has been back since 1989.'],
-      ['Imagined', 'The ice underfoot, the far hills, and Neptune’s clouds, which change all the time.'],
+      ['Imagined', 'The drifts, hollows and knobs of ice around you, the far hills, and Neptune’s clouds, which change all the time.'],
       ['Brightened', 'The stars and the thin haze. The plume is lit as the Sun would light it, but it is a little easier to see here.'],
       ['Invented', 'The sound. Triton’s air is 70,000 times thinner than ours.'],
     ],
@@ -136,7 +138,7 @@ const ALL = [
     about: [
       ['Real', 'Verona Rupes, at 18° south, 347° east. Uranus’s size, place and phase, the Sun and the stars are worked out for January 24, 1986, the day Voyager 2 flew past. It is still the only visit.'],
       ['Uncertain', 'How high the cliff is. Published estimates run from about 3 to 12 miles. Here it stands about 6 miles above you.'],
-      ['Imagined', 'Its gullies and rubble, and all the ground around you. Voyager’s sharpest pictures show nothing smaller than a few hundred yards.'],
+      ['Imagined', 'The grooves and ledges finer than Voyager saw, the rubble, and all the ground around you. The long straight faces, scored from top to bottom, follow its closest picture. Voyager’s sharpest pictures show nothing smaller than a few hundred yards.'],
       ['Why 1986?', 'Seasons here last 21 years. The cliff is in its long winter darkness now.'],
       ['Left out', 'Uranus’s rings: they are darker than coal and nearly edge-on from here.'],
       ['Invented', 'The sound. There is no air.'],
@@ -147,7 +149,7 @@ const ALL = [
     load: () => import('./marsRim.js'), credit: 'Heights: Mars Express HRSC and MOLA blend, ESA/DLR/FU Berlin, NASA/JPL/USGS. Relief: Mars Odyssey THEMIS, NASA/JPL-Caltech/Arizona State University.',
     about: [
       ['Real', 'The shape of the land: the rim, the canyon and the far wall are built from spacecraft height maps and infrared pictures of this very spot, 13.5° south, 62.9° west. They show things about 100 yards across and larger.'],
-      ['Imagined', 'The rock at your feet, the last steep step at the edge, and the small gullies, made to look like places rovers have driven.'],
+      ['Imagined', 'The stones and sand at your feet, the last steep step at the edge, and the small gullies, made to look like places rovers have driven.'],
       ['A clear day', 'Dust often hides the far wall. This is Mars on one of its clearest afternoons.'],
       ['Color', 'About what your eyes would see: tan sky, rusty dust and dark gray-brown lava.'],
       ['Invented', 'The music. The wind is made to be about as faint as it would be in such thin air.'],

@@ -17,7 +17,7 @@ vec3 back(vec3 h,vec3 c,inout float hide){ hide=1.; float d=acos(clamp(dot(h,SUN
   facts: [
     { name: 'The far wall', at: [8, -3], r: 90, fact: 'The canyon’s other side, in the haze. Valles Marineris is about 2,500 miles long: on Earth it would reach from New York to Los Angeles.' },
     { name: 'The canyon floor', at: [6, -13], r: 100, fact: 'More than 4 miles below you in places, about four times deeper than the Grand Canyon. It was mostly pulled open as the crust stretched, not cut by a river.' },
-    { name: 'Old lava', at: [5, -32], r: 110, fact: 'The high plains here are ancient lava, coated in rust-colored dust. In the canyon walls the same lava shows as stacked layers, several miles thick.' },
+    { name: 'Old lava', at: [5, -32], r: 110, fact: 'The high plains here are ancient lava, broken into stones and half buried in rust-colored sand and dust. In the canyon walls the same lava shows as stacked layers, several miles thick.' },
     { name: 'The Sun', at: [258, 17], r: 70, fact: 'Two thirds as wide as it looks from Earth. Fine dust makes the Martian sky tan by day, and cool blue-white around the Sun.' },
   ],
 })

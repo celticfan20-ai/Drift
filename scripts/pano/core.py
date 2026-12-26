@@ -69,7 +69,7 @@ def mesh(name, co, quads=None, tris=None, colour=None, smooth=True, mat=None, ro
     if colour is not None: a = me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT'); a.data.foreach_set('color', np.c_[colour, np.ones(len(colour)) if rough is None else rough].astype(np.float32).ravel())
     if mat: me.materials.append(mat)
     o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o); return o
-def material(name, colour=None, rough=.95, spec=.0, attr=True, oren=.5, emit=None, grain=None):
+def material(name, colour=None, rough=.95, spec=.0, attr=True, oren=.5, emit=None, grain=None, glow=None):
     """Plain matt ground. With attr the colour comes from the points of the mesh.
     grain: (waves per metre, height in metres, how much the colour varies): roughness finer than the mesh, worked out for every pixel."""
     m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); out = nt.nodes.new('ShaderNodeOutputMaterial'); d = nt.nodes.new('ShaderNodeBsdfDiffuse'); d.inputs['Roughness'].default_value = oren; sh = d.outputs[0]
@@ -90,6 +90,8 @@ def material(name, colour=None, rough=.95, spec=.0, attr=True, oren=.5, emit=Non
         nt.links.new(fr.outputs[0], mu.inputs[0]); nt.links.new(mu.outputs[0], x.inputs[0]); nt.links.new(sh, x.inputs[1]); nt.links.new(g.outputs[0], x.inputs[2]); sh = x.outputs[0]
     if emit is not None:
         e = nt.nodes.new('ShaderNodeEmission'); e.inputs['Color'].default_value = (*emit, 1); nt.links.new(e.outputs[0], out.inputs[0]); return m
+    if glow is not None: # light given off where the fourth row of colour() says so
+        e = nt.nodes.new('ShaderNodeEmission'); e.inputs['Color'].default_value = (*glow, 1); nt.links.new(a.outputs['Alpha'], e.inputs['Strength']); ad = nt.nodes.new('ShaderNodeAddShader'); nt.links.new(sh, ad.inputs[0]); nt.links.new(e.outputs[0], ad.inputs[1]); sh = ad.outputs[0]
     nt.links.new(sh, out.inputs['Surface']); return m
 SECTOR = None
 FULL = False # a crop at the final sharpness
@@ -111,7 +113,7 @@ def ground(height, colour, mat, eye=1.65, az=(-180, 180), naz=4096, near=1.2, fa
     if radius: zz = zz - R * R / (2 * radius)
     i = np.arange(nr * naz).reshape(nr, naz); q = np.stack([i[:-1, :-1], i[:-1, 1:], i[1:, 1:], i[1:, :-1]], -1).reshape(-1, 4)
     if keep is not None: k = keep(x, y).reshape(-1); q = q[k[q].any(1)]
-    o = mesh(name, np.stack([x, y, zz], -1).reshape(-1, 3), quads=q, colour=np.moveaxis(np.asarray(col), 0, -1).reshape(-1, 3) if np.asarray(col).shape[0] == 3 else col.reshape(-1, 3), mat=mat); return o, z0
+    col = np.asarray(col); c4 = col.ndim == 3 and col.shape[0] == 4; o = mesh(name, np.stack([x, y, zz], -1).reshape(-1, 3), quads=q, colour=np.moveaxis(col[:3], 0, -1).reshape(-1, 3) if col.ndim == 3 and col.shape[0] in (3, 4) else col.reshape(-1, 3), rough=col[3].ravel() if c4 else None, mat=mat); return o, z0
 def steep_rings(height, r0, r1, n, az, share=.7):
     """n distances from r0 to r1, packed close where cliffs stand (between the two directions az), so their faces are not one long smear."""
     r = np.geomspace(r0, r1, 3000); a = np.radians(np.linspace(*az, 700)); R, A = np.meshgrid(r, a, indexing='ij'); z = height(R * np.sin(A), R * np.cos(A), np.full(R.shape, 4.))
@@ -121,7 +123,7 @@ def range_(height, colour, mat, r0, r1, rows=1300, naz=4000, eye=1.65, radius=No
     t = np.linspace(0, 1, rows); rings = r0 + (r1 - r0) * (.45 * t + .55 * t * t); return ground(height, colour, mat, eye=eye, naz=naz, radius=radius, name='range', rings=rings)
 def wall(place, relief, colour, mat, v, s, shape, name='wall', drop=None):
     """A cliff with a fine, even grid of its own (rings round you would stretch into a curtain on it). v: along it, s: up it, both (from, to) in metres; place(v, s) gives x, y, z and the way out (nx, ny); relief(v, s): how far each point stands out, then anything of its own that colour() should be given."""
-    nv, ns = shape; V, Q = np.meshgrid(np.linspace(*v, nv), np.linspace(*s, ns)); x, y, z, nx, ny = place(V, Q); ex = spread(relief, V, Q); d = ex[0]; x, y = x + nx * d, y + ny * d; gv, gs = np.gradient(d, V[0], axis=1), np.gradient(d, Q[:, 0], axis=0); c = np.concatenate([spread(lambda *a: np.moveaxis(colour(*a), -1, 0), V[i:i + 600], Q[i:i + 600], d[i:i + 600], gv[i:i + 600], gs[i:i + 600], *ex[1:, i:i + 600]).reshape(3, -1).T for i in range(0, ns, 600)])
+    nv, ns = shape; V, Q = np.meshgrid(np.linspace(*v, nv) if isinstance(v, tuple) else v(nv), np.linspace(*s, ns)); x, y, z, nx, ny = place(V, Q); ex = spread(relief, V, Q); d = ex[0]; x, y = x + nx * d, y + ny * d; gv, gs = np.gradient(d, V[0], axis=1), np.gradient(d, Q[:, 0], axis=0); c = np.concatenate([spread(lambda *a: np.moveaxis(colour(*a), -1, 0), V[i:i + 600], Q[i:i + 600], d[i:i + 600], gv[i:i + 600], gs[i:i + 600], *ex[1:, i:i + 600]).reshape(3, -1).T for i in range(0, ns, 600)])
     i = np.arange(nv * ns).reshape(ns, nv); q = np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4); z = z - (drop(x, y) if drop else 0); return mesh(name, np.stack([x, y, z], -1).reshape(-1, 3), quads=q, colour=c.reshape(-1, 3), mat=mat)
 def blocks(x, y, size, px, seed=0, tip=.5, rise=.35, tall=1.6):
     """Jointed rock: blocks about `size` across, each standing out by its own amount and tilted its own way, with thin dark joints. Metres."""
@@ -142,6 +144,16 @@ def facets(x, y, size, seed=0, warp=.7):
     q = q * 1.1547; p = p - q * .5; i, j = np.floor(p).astype(np.int64), np.floor(q).astype(np.int64); u, v = p - i, q - j
     def h(a, b): n = (a * 374761393 + b * 668265263 + seed * 1274126177) & 0xFFFFFFFF; n = ((n ^ (n >> 13)) * 1274126177) & 0xFFFFFFFF; return ((n ^ (n >> 16)) & 0xFFFFFF) / 0xFFFFFF
     up = u + v < 1; lo = h(i, j) * (1 - u - v) + h(i + 1, j) * u + h(i, j + 1) * v; hi = h(i + 1, j + 1) * (u + v - 1) + h(i, j + 1) * (1 - u) + h(i + 1, j) * (1 - v); return np.where(up, lo, hi)
+def lobes(x, y, size, seed=0, along=2.2, soft=.16, keep=.75):
+    """Rounded tongues of lava or drifts lying over each other, longer along y. Heights in units of `size`, about 0..0.5, and where on its own tongue a point lies (along, across)."""
+    p, q = x / size, y / size / along; w = .22; p, q = p + w * (fbm(p * 1.3, q * 1.3, 3, seed + 90, .5) - .5) * 2, q + w * (fbm(p * 1.3 + 30, q * 1.3, 3, seed + 91, .5) - .5) * 2; i, j = np.floor(p).astype(np.int64), np.floor(q).astype(np.int64); top = np.full(x.shape, -1., np.float32); A = np.zeros(x.shape, np.float32); B = A.copy(); second = top.copy()
+    def h(a, b, k): n = (a * 374761393 + b * 668265263 + (seed * 23 + k) * 1274126177) & 0xFFFFFFFF; n = ((n ^ (n >> 13)) * 1274126177) & 0xFFFFFFFF; return (((n ^ (n >> 16)) & 0xFFFFFF) / 0xFFFFFF).astype(np.float32)
+    for a in (-1, 0, 1):
+        for b in (-1, 0, 1):
+            for k in (0, 1):
+                ci, cj = i + a, j + b; dx = (p - ci - h(ci, cj, 1 + 9 * k)).astype(np.float32); dy = (q - cj - h(ci, cj, 2 + 9 * k)).astype(np.float32); t = 1.1 * (h(ci, cj, 3 + 9 * k) - .5); c, s = np.cos(t), np.sin(t); u, v = c * dx - s * dy, s * dx + c * dy; ru, rv = .30 + .42 * h(ci, cj, 4 + 9 * k), .42 + .5 * h(ci, cj, 5 + 9 * k); d = (u / ru) ** 2 + (v / rv) ** 2
+                e = np.where(h(ci, cj, 6 + 9 * k) < keep, np.sqrt(np.maximum(1 - d, 0)) * ru * .55 + .30 * h(ci, cj, 7 + 9 * k) * np.clip((1 - d) * 3.5, 0, 1) - (d >= 1), -1.); m = e > top; second = np.where(m, top, np.maximum(second, e)); A = np.where(m, v / rv, A); B = np.where(m, u / ru, B); top = np.where(m, e, top)
+    top, second = np.maximum(top, 0), np.maximum(second, 0); return top, A, B, top - second
 def rock(seed, mat=None, detail=5, flat=.7, rough=.22, facets=9, cut=(.55, .95), fine=0):
     """One boulder about 1 m across: a ball cut by planes and worn down."""
     import bmesh
