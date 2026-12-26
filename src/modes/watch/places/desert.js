@@ -26,11 +26,12 @@ export default panoPlace({
   frame: (date) => { const h = horizonAt(date, VALLEY); return { north: h.north, up: h.up, east: mul(h.west, -1) } },
   points(s) { const o = new Astronomy.Observer(VALLEY.lat, VALLEY.lon, 1660); return [['Mercury', 0.8], ['Venus', 0.55], ['Mars', 1.45], ['Jupiter', 0.75], ['Saturn', 0.9]].map(([name, ci]) => { const q = Astronomy.Equator(name, s.when.date, o, false, true); return { name, ci, dir: s.local(dirOf(q.ra * 15, q.dec)), mag: Math.max(-1.6, Astronomy.Illumination(name, s.when.date).mag) } }) },
   uniforms: G.uniforms, textures: G.textures,
-  live(u) { u.uTint.value.set(0.29, 0.258, 0.25) },
+  live(u) { u.uTint.value.set(0.185, 0.172, 0.172) },
   back: true, land: true,
   glsl: `${G.glsl}vec3 back(vec3 h,vec3 c,inout float hide){ float z=max(h.z,.02); vec3 g=galaxy(normalize(uX*h.x+uY*h.y+uZ*h.z)); float l=dot(g,vec3(.3,.5,.2)); g=max(mix(vec3(l),g,1.25),0.)*7.5; g=pow(g,vec3(1.12))*exp(-vec3(.10,.13,.19)/(z+.03));
   float low=exp(-max(h.z,0.)*5.5); return g+vec3(.0024,.0033,.0056)+vec3(.0078,.0090,.0076)*low+vec3(.0090,.0078,.0062)*exp(-max(h.z,0.)*16.); }
-vec3 land(vec3 h,vec3 L,vec4 g){ float R=farOf(vec2(atan(h.x,h.y),asin(clamp(h.z,-1.,1.)))); float l=dot(L,vec3(.3,.5,.2)); L=mix(vec3(l)*vec3(.92,.98,1.12),L,.80); L*=mix(1.,1.7,smoothstep(500.,1400.,R)); return mix(L,vec3(.022,.0235,.026),(1.-exp(-R/42000.))*.9); }`,
+vec3 land(vec3 h,vec3 L,vec4 g){ float R=farOf(vec2(atan(h.x,h.y),asin(clamp(h.z,-1.,1.)))); float l=dot(L,vec3(.3,.5,.2)); L=mix(vec3(l)*vec3(.92,.98,1.12),L,.62); // by starlight the eye and the camera lose most of the red, and the land stays darker than the brightest of the sky
+  L*=mix(1.,1.25,smoothstep(500.,1400.,R)); return mix(L,vec3(.022,.0235,.026),(1.-exp(-R/42000.))*.9); }`,
   title: 'Monument Valley, Arizona and Utah', light: (s) => `Next seen like this ${s.when.day}, at ${s.when.clock} there`,
   line: (s) => { const f = s.cam && [dot(s.cam.f, s.E), dot(s.cam.f, s.N)]; return f ? `Facing ${compass((Math.atan2(f[0], f[1]) / D + 360) % 360)}` : 'The Milky Way rising' }, still: 'The middle of our galaxy, coming up over the desert. Tap it, the dark lanes or the rocks.',
   facts: [

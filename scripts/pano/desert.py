@@ -29,5 +29,5 @@ def build(S, quick):
     for i in np.argsort(R_): # room between them, as each bush drinks the water round it
         if R_[i] > 90 or not keep or (np.hypot(x[keep] - x[i], y[keep] - y[i]) > .95 * (s[keep] + s[i]) + .5).all(): keep.append(i)
     x, y, s = x[keep], y[keep], s[keep]; scatter(bush, np.c_[x, y, lvl(x, y)], s, rng, tilt=.08, sink=.10)
-    # the light of the sky: even, a little stronger toward the Milky Way in the south-east and along the horizon
-    H_, W_ = 128, 256; el = np.radians(90 - (np.arange(H_) + .5) / H_ * 180)[:, None]; az = np.radians((np.arange(W_) + .5) / W_ * 360)[None]; up = (el > -.02); b = up * (.55 + .5 * np.exp(-np.abs(el) * 5)); world(np.stack([b * .92, b * .98, b * 1.12], -1)); sun(150, 32, .55, angle=38, colour=(1, .93, .84)); return dict(front=((AZ - 75, AZ + 75), (-34, 30), 1.65, 0))
+    # the light of a moonless night: a dim, even glow all over, and most of it from the Milky Way standing in the south-east. So the sides turned from it, and the ground under the bushes, go dark
+    H_, W_ = 128, 256; el = np.radians(90 - (np.arange(H_) + .5) / H_ * 180)[:, None]; az = np.radians((np.arange(W_) + .5) / W_ * 360)[None]; up = (el > -.02); b = up * (.20 + .16 * np.exp(-np.abs(el) * 6)); world(np.stack([b * .84, b * .98, b * 1.20], -1)); sun(150, 26, 2.1, angle=30, colour=(1, .92, .80)); return dict(front=((AZ - 75, AZ + 75), (-34, 30), 1.65, 0))

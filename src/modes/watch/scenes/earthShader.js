@@ -94,13 +94,14 @@ void main(){
       float rise=max(0.,s1-here-.02)*1.5+max(0.,s2-here-.05)*1.1*smoothstep(.6,.1,el), relief=clamp(1.0-rise*mix(1.3,3.2,smoothstep(.75,.08,el)),.14,1.)+clamp((here-s1)*1.1,0.,.35)*smoothstep(.95,.2,el);
       vec3 ct=sunT(${K(1.5)}+top*hT,el); float raw=textureGrad(uCloud,cu,gx,gy).r, lum=.34+.66*smoothstep(.05,.85,raw*.75+here*.32+(nz(cu,210.).r-.5)*.30);
       cc=lum*(ct*max(el,0.)*1.02*relief+ct*.045*smoothstep(-.06,.05,el)+sky*1.05);
-      cc+=lum*uMoonE*vec3(.72,.86,1.12)*max(dot(pc,uMoon),0.)*clamp(1.-1.6*max(0.,cover(geo(normalize(pc+mH*.0012)),1.)-here),.35,1.)*sunT(.001,dot(pc,uMoon))+lum*uNight*vec3(.5,.75,.8);
+      cc+=lum*uMoonE*vec3(.72,.86,1.12)*max(dot(pc,uMoon),0.)*mix(.40,1.25,lum*lum)*clamp(1.-3.*max(0.,cover(geo(normalize(pc+mH*.0010)),1.)-here-.01)-1.4*max(0.,cover(geo(normalize(pc+mH*.0040)),1.)-here),.22,1.)*sunT(.001,dot(pc,uMoon))+lum*uNight*vec3(.5,.75,.8);
       cc+=lc*city(cu)*.10*uCity*dark; // towns glow up through thin cloud
       for(int i=0;i<4;i++) if(uBolt[i].w>0.){ float d=length(pc-uBolt[i].xyz)*${RE_KM}.; float n=nz(cu,120.).r; cc+=vec3(.62,.72,1.)*uBolt[i].w*(exp(-d*d/90.)*2.2+exp(-d/14.)*.55*(.3+1.4*n*here)); }
     }
     col=mix(g,cc,A); tEnd=mix(tG,tHit,A); cloudA=A;
   }
-  if(DT>0.){ float s=sqrt(DT), t0=max(0.,-b-s), t1=hit?tEnd:-b+s; vec3 L=air(ro,rd,c0,b,t0,t1,hit,uSun,jit,T); col=col*T+L; 
+  if(DT>0.){ float s=sqrt(DT), t0=max(0.,-b-s), t1=hit?tEnd:-b+s; vec3 L=air(ro,rd,c0,b,t0,t1,hit,uSun,jit,T); L.g=max(L.g,.97*sqrt(max(L.r*L.b,0.))); // three colours are too few for the long red path at dusk: the green between them is filled in, so red goes to blue through yellow and white, not purple
+    col=col*T+L; 
     vec3 T2; if(uMoonE>0.&&dot(pg,uSun)<.05) col+=air(ro,rd,c0,b,t0,t1,hit,uMoon,jit,T2)*uMoonE*.9; }
   // airglow: air 90 km up shining faintly green by itself, seen edge-on as a thin line
   { float ng=smoothstep(.02,-.20,nd); if(ng>0.&&uNight>0.){ float a=0.,r=0.; for(int i=0;i<4;i++){ float h=(87.+float(i)*4.+jit*4.)/${RE_KM}.; a+=max(0.,sqrt(max(0.,shell(c0,b,h+${K(4)})))-sqrt(max(0.,shell(c0,b,h)))); }
