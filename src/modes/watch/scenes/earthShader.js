@@ -110,9 +110,9 @@ void main(){
   if(uAur>0.) col+=aurora(ro,rd,c0,b,tG,jit);
   if(!hit){
     vec3 s=uToSky*rd; vec2 m=vec2(.5-atan(s.y,s.x)/(2.*PI), .5-asin(clamp(s.z,-1.,1.))/PI); vec2 ax=dFdx(m), ay=dFdy(m); ax.x-=round(ax.x); ay.x-=round(ay.x);
-    col+=pow(textureGrad(uMilky,m,ax,ay).rgb,vec3(1.35))*uNight*4.*T;
+    col+=pow(textureGrad(uMilky,m,ax,ay).rgb,vec3(1.35))*uNight*4.*T*(1.-smoothstep(-.56,-.43,dot(uUp,uSun))); // lost in the glare once the Sun nears the horizon
     float d=acos(clamp(dot(rd,uSun),-1.,1.)); col+=vec3(1.,.97,.92)*T*(smoothstep(.0052,.0042,d)*700.+.10*exp(-d*22.)+.9*exp(-d*140.));
-    float dm=acos(clamp(dot(rd,uMoon),-1.,1.)); if(dm<.0052){ vec3 mr=normalize(cross(uMoon,vec3(0.,0.,1.))), mu=cross(mr,uMoon); vec2 e=vec2(dot(rd,mr),dot(rd,mu))/.00452; float z=1.-dot(e,e); if(z>0.){ vec3 n=mr*e.x+mu*e.y-uMoon*sqrt(z); col+=T*max(dot(n,uSun),0.)*vec3(.95,.93,.88)*.55*smoothstep(0.,.12,z); } }
+    float dm=acos(clamp(dot(rd,uMoon),-1.,1.)); if(dm<.0052){ vec3 mr=normalize(cross(uMoon,vec3(0.,0.,1.))), mu=cross(mr,uMoon); vec2 e=vec2(dot(rd,mr),dot(rd,mu))/.00452; float z=1.-dot(e,e); if(z>0.){ vec3 n=mr*e.x+mu*e.y-uMoon*sqrt(z); col+=T*1.8*max(dot(n,uSun),0.)/(max(dot(n,uSun),0.)+sqrt(z)+.02)*vec3(.95,.93,.88)*.55*smoothstep(0.,.12,z); } }
   }
   o=vec4(max(col,vec3(0.)),hit?tEnd:0.);
 }`

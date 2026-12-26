@@ -14,7 +14,7 @@ export const dirAt = (az, el) => [Math.sin(az * D) * Math.cos(el * D), Math.cos(
  * c.look: [yaw, pitch, fov], c.low / c.high: how far down and up you can look (at zoom 1), c.maxZoom
  * c.frame(date): { east, north, up } of the ground in star coordinates (J2000), c.when(now): { date, note? } which moment to show
  * c.glsl + flags back / front / land / over: this place's own light. c.soft: { glsl, scale, every }. c.uniforms(three): its own values, c.tick(u, state)
- * c.disc: { tex, k, dark, air, at(state): { dir, radius, sun, map } } in local directions. c.points(state): planets, [{ dir, mag, ci }]
+ * c.disc: { tex, k, dark, air, bare (no air: lit like the Moon, flat to its edge), at(state): { dir, radius, sun, map } } in local directions. c.points(state): planets, [{ dir, mag, ci }]
  * c.facts: [{ name, at: [az, el] | (state) => [az, el] | null, fact, r }], c.dirs: named places in the sky
  */
 export function panoPlace(c) {

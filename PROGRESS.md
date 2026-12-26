@@ -1,5 +1,14 @@
 # Progress
 
+## 2026-12-26: Light that comes from the sky you see (v0.32.1)
+- Desert: baked again. Most of the light now comes from the Milky Way in the south-east, so buttes stand dark against it and the sand has lit and shaded sides; the land is darker and less pink than before.
+- Northern lights: the aurora is the lamp. Turned from it, snow and trees are dimmer and bluer (they used to be lifted to the same brightness all round). The Moon brightens the sides that face it.
+- Your sky: dusk glows only where the Sun went down (it was equally blue all round).
+- Station: moonlit clouds have shape and shadow; the line at sunrise goes red, gold, white, blue (it was purple); the Milky Way fades near sunrise (it showed as brown smoke).
+- The Moon, and Charon, are as bright at the edge as in the middle, as bare dusty worlds are. Gale and Jezero: the blue glow round the Sun belongs to a low Sun; by day it is nearly white (the shade behind the title still greys the top of Gale's sky).
+- Checked and left: every other Watch place's ground is lit from the same side as its sky.
+- Not done: no Moon shadows on the snow (the Moon moves, the ground picture does not). Not checked on a real iPhone. No independent review this time.
+
 ## 2026-12-26: The weakest new places, rebuilt (v0.32.0)
 - New grounds: Io (sulfur plains and lava, patterned on Galileo's PIA02557, a true ballistic umbrella plume), Triton (drifts and hollows), the Mars rim (sand and broken rock), Titan (rounded pebbles, headlands from Cassini radar), Miranda (a wall that bends round you and runs on behind), the eclipse from the Moon (now east of Mare Crisium on LOLA and Kaguya heights), Lapland (pointed pines, softer shore). The desert is brighter by shader only.
 - Data: `scripts/pano/fetch-usgs.py moon|titan`, sources in `docs/PLACES.md`.

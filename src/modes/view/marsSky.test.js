@@ -20,6 +20,11 @@ describe('Mars dust sky', () => {
     expect(mid[0]).toBeGreaterThan(mid[2])          // already tan 20+ degrees away
     expect(far[0]).toBeGreaterThan(far[2])
   })
+  it('by day the glow round the Sun is pale, not blue, and brighter than the sky beside it', () => {
+    const s = buildSky(30), near = skyAt(s, 30, 0.03), side = skyAt(s, 30, 0.5)
+    expect(near[2]).toBeLessThan(near[0])
+    expect(lum(near)).toBeGreaterThan(lum(side))
+  })
   it('night sits at the dark floor and stars can be seen', () => {
     const s = buildSky(-30)
     const c = skyAt(s, 45, 1.0)

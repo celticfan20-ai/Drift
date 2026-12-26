@@ -173,7 +173,7 @@ export function buildSky(sunAltDeg, opts = {}) {
       const o = (i * LUT_W + j) * 3
       const cosT = Math.cos(el) * Math.cos(lutPhi(j)) * s[0] + Math.sin(el) * s[1]
       const th = Math.acos(Math.min(1, Math.max(-1, cosT))) * (180 / PI)
-      const h = Math.exp(-((th / (halo * 1.25)) ** 1.25)) * (0.8 + 0.2 * (1 - low)) + 0.12 * low * Math.exp(-((th / 34) ** 2))
+      const h = Math.exp(-((th / (halo * 1.25)) ** 1.25)) * (0.26 + 0.54 * low) /* by day the glow is nearly white: only a low Sun shines through enough dust to turn it blue */ + 0.12 * low * Math.exp(-((th / 34) ** 2))
       // the model's red forward lobe is broad; real Mars skies fall off faster, so tighten the brightness a little
       const l = lum([raw[o], raw[o + 1], raw[o + 2]]) * (0.5 + 0.5 * Math.exp(-((th / 16) ** 1.3)))
       for (let c = 0; c < 3; c++) raw[o + c] = l * (tanN[c] * (1 - h) + haloN[c] * h)

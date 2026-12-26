@@ -45,14 +45,14 @@ export default panoPlace({
   stars: { air: 1, twinkle: 0.16, cut: 6.4, gain: 0.62 },
   when() { const k = laplandNight(appNow()), clock = k.date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', timeZone: 'Europe/Stockholm' }), day = k.date.toLocaleDateString([], { month: 'long', day: 'numeric', timeZone: 'Europe/Stockholm' }); return { ...k, clock, day } },
   frame: (date) => { const h = horizonAt(date, SALTO); return { north: h.north, up: h.up, east: mul(h.west, -1) } },
-  disc: { tex: '/watch/moon/disc.webp', k: 3.2, dark: 0.006, at(s) {
+  disc: { tex: '/watch/moon/disc.webp', k: 3.2, dark: 0.006, bare: true, at(s) {
     const o = new Astronomy.Observer(SALTO.lat, SALTO.lon, 0), J = (b) => { const q = Astronomy.Equator(b, s.when.date, o, false, true); return dirOf(q.ra * 15, q.dec) }, m = J('Moon'), dir = s.local(m); s.moonAt = dir; s.moonLit = Astronomy.Illumination('Moon', s.when.date).phase_fraction
     if (dir[2] < -0.01) return null; const F = sceneFrame('moon', s.when.date), col = [s.E, s.N, s.Z].map((v) => { const b = F(v); return [b[0], -b[2], b[1]] })
     return { dir, radius: 0.259 * D, sun: s.local(J('Sun')), map: [0, 1, 2].map((r) => col.map((c) => c[r])) }
   } },
   points(s) { const o = new Astronomy.Observer(SALTO.lat, SALTO.lon, 0); return (s.planets = [['Mercury', 0.8], ['Venus', 0.55], ['Mars', 1.45], ['Jupiter', 0.75], ['Saturn', 0.9]].map(([name, ci]) => { const q = Astronomy.Equator(name, s.when.date, o, false, true); return { name, ci, dir: s.local(dirOf(q.ra * 15, q.dec)), mag: Astronomy.Illumination(name, s.when.date).mag } })) },
   uniforms: (T) => ({ uMoonL: { value: 0 }, uMoonD: { value: new T.Vector3(0, 0, 1) }, uBeat: { value: 1 } }),
-  tick(u, s) { const m = s.moonAt; if (m) { u.uMoonL.value = m[2] > 0 ? s.moonLit ** 2.5 * Math.min(1, m[2] * 4) : 0; u.uMoonD.value.set(...m) } },
+  tick(u, s) { const m = s.moonAt; if (m) { u.uMoonL.value = m[2] > 0 ? s.moonLit ** 2.5 * Math.min(1, m[2] * 4) : 0; u.uMoonD.value.set(...m); u.uDiscDark.value = 0.006 + 0.24 * u.uMoonL.value /* the bright air in front of its dark side */ } },
   live(u, s) { const b = u.uBeat.value = 0.85 + 0.15 * Math.sin(s.t * 0.05) * Math.sin(s.t * 0.031 + 1); const m = u.uMoonL.value; u.uTint.value.set(0.052 * b + 0.056 * m, 0.122 * b + 0.068 * m, 0.108 * b + 0.096 * m) },
   soft: { scale: 0.42, every: 3, glsl: `${AURORA} vec4 soft(vec3 h){ ivec2 p=ivec2(gl_FragCoord.xy)&1; float j=float((p.x*2)^(p.y*3))*.25+.125; return vec4(aurora(h,int(mix(104.,54.,smoothstep(.06,.45,h.z))),j),1.); }` },
   back: true, land: true,
