@@ -5,7 +5,7 @@ from PIL import Image
 S, name, quick = sys.argv[1], sys.argv[2], len(sys.argv) > 3
 OUT = f'{os.path.dirname(os.path.abspath(__file__))}/../../public/watch/places/{name}'; os.makedirs(OUT, exist_ok=True)
 OPT = {'lapland': dict(gain=1.15, a0=-75, a1=75, el=(-34, 30), lake=True, even=.55, relief=.35), 'io-plume': dict(gain=.74, even=.6, relief=.4, sun=294, a0=-4, a1=146, el=(-34, 34)), 'titan-shore': dict(gain=1.5, q=90, a0=-55, a1=95, el=(-34, 30)),
-       'moon-eclipse': dict(gain=5, a0=189, a1=339, el=(-34, 30), soft=True, even=.5, relief=.45), 'pluto': dict(sun=330, gain=.70, even=.6, relief=.35, a0=18, a1=168, el=(-34, 30)), 'triton': dict(sun=255, gain=.74, even=.85, relief=.5, a0=277, a1=427, el=(-34, 30)), 'miranda': dict(sun=169, gain=.95, even=.45, relief=.5, a0=-39, a1=111, el=(-34, 48)),
+       'moon-eclipse': dict(gain=3.7, a0=189, a1=339, el=(-34, 30), soft=True, even=.8, relief=.45, sun=264), 'pluto': dict(sun=330, gain=.70, even=.6, relief=.35, a0=18, a1=168, el=(-34, 30)), 'triton': dict(sun=255, gain=.74, even=.85, relief=.5, a0=277, a1=427, el=(-34, 30)), 'miranda': dict(sun=169, gain=.95, even=.45, relief=.5, a0=-39, a1=111, el=(-34, 48)),
        'desert': dict(gain=1.2, a0=53, a1=203, el=(-34, 30)), 'apollo': dict(gain=1.2, a0=275, a1=375, el=(-34, 30), q=90, even=.85, relief=.35), 'comet': dict(gain=1.35, even=.8, relief=.3, sun=322, a0=-45, a1=105, el=(-34, 48)), 'mars-rim': dict(gain=1.75, even=.6, relief=.35, sun=258, a0=-70, a1=80, el=(-42, 18))}[name]
 def enc(c): c = np.clip(c, 0, 1); return np.where(c <= .0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - .055)
 def load(k): return np.load(f'{S}/pano/{name}-{k}.npy')
@@ -60,5 +60,5 @@ D = np.where(infront[None], pick(rows(f), uf, cv2.INTER_NEAREST), pick(rows(b), 
 r = cv2.GaussianBlur(cv2.erode(r.astype(np.float32), np.ones((3, 3))), (0, 0), 1.2); m = np.zeros((H, W), np.float32)
 if OPT.get('lake'): # dark ice: dark, and exactly where a level surface at the lake's height would be
     down = np.sin(np.radians(el[1] - (np.arange(H) + .5) / H * (el[1] - el[0])))[:, None]; hgt = lambda D: D * down; thr = .16 if OPT['lake'] is True else OPT['lake']; dk = lambda a: (lum(a) < thr).astype(np.float32); K = np.where(infront[None], pick(dk(f), uf, cv2.INTER_LINEAR), pick(dk(b), ub, cv2.INTER_LINEAR) )
-    lev = np.median(hgt(D)[(K > .9) & (down < -.004) & (D > 60) & (D < 3000)]); print('lake surface', lev); flat = (abs(hgt(D) - lev) < np.maximum(.22, D * .004)) & (down < 0); m = cv2.GaussianBlur(cv2.dilate(flat.astype(np.float32), np.ones((3, 5))) , (0, 0), .8)
+    lev = np.median(hgt(D)[(K > .9) & (down < -.004) & (D > 60) & (D < 3000)]); print('lake surface', lev); flat = (abs(hgt(D) - lev) < np.maximum(.10, D * .003)) & (down < 0); m = cv2.GaussianBlur(cv2.dilate(flat.astype(np.float32), np.ones((3, 3))), (0, 0), .8)
 Image.fromarray((np.dstack([r, m, m * 0]) * 255).round().astype(np.uint8)).save(f'{OUT}/depth.webp', lossless=True); print('depth', os.path.getsize(f'{OUT}/depth.webp') // 1024, 'kB')

@@ -19,7 +19,7 @@ def build(S, quick):
     def height(x, y, px):
         R = np.hypot(x, y); z = dem(x, y) - base; far = np.clip((R - 60) / 500, 0, 1); z = z * far; hill = np.clip((np.abs(z) - 60) / 500, 0, 1) * np.clip((R - 2500) / 2500, 0, 1)
         z = z + pits(x, y, px) + 3.2 * (fbm(x / 95, y / 95, 4, 5, .42, px=px / 95) - .5) * np.clip(R / 40, .1, 1) + .10 * (fbm(x / 3.4, y / 3.4, 5, 6, .55, px=px / 3.4) - .5) + .022 * (fbm(x / .28, y / .28, 6, 7, .66, px=px / .28) - .5) # clods and dust
-        return z + hill * (70 * (rg(fbm(x / 900, y / 900, 7, 74, .54, px=px / 900)) - .62) + 26 * (fbm(x / 190, y / 190, 6, 75, .56, px=px / 190) - .5)) # between the real points: gullies and benches finer than the map
+        return z + hill * (18 * (rg(fbm(x / 900, y / 900, 7, 74, .54, px=px / 900)) - .62) + sum(craters(x + 7 * q, y - 3 * q, 3, q, 80 + i, .13, .03) * np.clip(1.6 - px / (q * .05), 0, 1) for i, q in enumerate((2300., 1100., 520.))) + 20 * (fbm(x / 190, y / 190, 6, 75, .56, px=px / 190) - .5)) # between the real points: craters worn soft, finer than the map
     def colour(x, y, z, px, slope):
         n1 = fbm(x / 60, y / 60, 6, 41, px=px / 60); n2 = fbm(x / .4, y / .4, 4, 42, px=px / .4); g = (.30 + .16 * (n1 - .5) + .12 * (fbm(x / 1400, y / 1400, 6, 45, .6, px=px / 1400) - .5) + .10 * (n2 - .5)) * (1 + .75 * np.clip((slope - .22) / .35, 0, 1)); u, v = U(x, y), V(x, y)
         for cv, cu, q in fresh: d = np.hypot(u - cu, v - cv) / q; g = g * (1 + .30 * np.exp(-np.maximum(d - .4, 0) * 1.0) * (.3 + 1.4 * fbm(np.arctan2(v - cv, u - cu) * 5, d * .4, 4, 53))) # bright dust thrown out

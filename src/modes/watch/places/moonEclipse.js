@@ -11,7 +11,7 @@ let memo = null
 export function nextTotal(now) { if (memo && memo.date > now) return memo; let e = Astronomy.SearchLunarEclipse(now); while (e.kind !== 'total') e = Astronomy.NextLunarEclipse(e.peak); return memo = { date: e.peak.date, minutes: Math.round(e.sd_total * 2) } }
 export default panoPlace({
   ground: { front: `${P}front.webp`, back: `${P}back.webp`, depth: `${P}depth.webp`, sizes: [[6656, 2840], [6144, 1864]], box: [189, 339, -34, 30] },
-  look: [261, 9, 52], high: 85, maxZoom: 9, views: [{ id: 'stay', look: [261, 9, 52] }, { id: 'ring', look: [264, 20, 6] }], milky: 0, uniforms: G.uniforms, textures: G.textures, reach: 0.12, glow: 0.05, stars: { gain: 0.8 }, frame: W.frame, when: () => nextTotal(appNow()),
+  look: [269, 10, 54], high: 85, maxZoom: 9, views: [{ id: 'stay', look: [269, 10, 54] }, { id: 'ring', look: [264, 20, 6] }], milky: 0, uniforms: G.uniforms, textures: G.textures, reach: 0.12, glow: 0.05, stars: { gain: 0.8 }, frame: W.frame, when: () => nextTotal(appNow()),
   disc: { tex: '/watch/earth/night-base.webp', k: 0, dark: 0.5, at: (s) => W.disc(s) }, points: (s) => W.points(s),
   back: true, front: true, land: true,
   glsl: `${G.glsl}vec3 back(vec3 h,vec3 c,inout float hide){ if(h.z<-.12) return c; vec3 g=galaxy(normalize(uX*h.x+uY*h.y+uZ*h.z)); return pow(g*2.7,vec3(1.15))*smoothstep(1.,9.,length(h-uDiscP.xyz)/max(uDiscP.w,1e-4)*.5+1.)*clamp(uPx/2e-4,.2,1.); }
@@ -19,10 +19,10 @@ export default panoPlace({
 vec3 front(vec3 h,vec3 c,inout float hide){ float R=uDiscP.w; if(R<=0.) return c; vec3 q=h-uDiscP.xyz*dot(h,uDiscP.xyz), w=uDiscS-uDiscP.xyz*dot(uDiscS,uDiscP.xyz); float r=length(q)/R, off=length(w)/R; if(r>14.||dot(h,uDiscP.xyz)<0.) return c; float side=dot(normalize(q+1e-7),normalize(w+1e-7)), px=uPx/R;
   float rs=length(h-uDiscS)/R; if(r<1.) c*=vec3(.74,.55,.34); float a=atan(dot(q,cross(uDiscP.xyz,normalize(w+1e-7))),dot(q,normalize(w+1e-7))); float cor=.05*pow(max(rs,.3),-2.6)*(1.+.18*sin(a*3.+1.)+.12*sin(a*7.+2.)); c+=vec3(.95,.96,1.)*cor*smoothstep(1.-px,1.+px,r);
   float bright=exp(1.9*off*(side-1.)*1.6)*.80+.20, cl=max(.12,.62+.34*sin(a*3.+.8)*sin(a*7.+2.)+.30*sin(a*17.+1.)*sin(a*5.+.4)+.12*sin(a*41.)), s=max(.010,px*.75), x=(r-1.004)/s; float ring=exp(-x*x)*min(1.,.010/s*1.6); vec3 hue=mix(vec3(1.,.16,.035),vec3(1.,.46,.16),smoothstep(-.8,.7,x)); hue=mix(hue,vec3(.55,.62,.85),.5*smoothstep(.9,2.,x)); c+=hue*ring*bright*cl*3.4; float t=(r-1.)/.05; c+=vec3(1.,.24,.06)*bright*(.26*exp(-abs(t))+.045*exp(-abs(r-1.)*2.2)); return c; }
-vec3 land(vec3 h,vec3 L,vec4 g){ float l=dot(L,vec3(.33)), t=smoothstep(.12,.75,l), k=pow(l,1.7)/(1.+.55*l); return L/max(l,1e-4)*k*mix(vec3(.23,.034,.015),vec3(.40,.105,.046),t)+L*vec3(.012,.0042,.0036); }`,
+vec3 land(vec3 h,vec3 L,vec4 g){ float l=dot(L,vec3(.33)), t=smoothstep(.12,.75,l), k=1.22*pow(l,1.6)/(1.+.55*l); return L/max(l,1e-4)*k*mix(vec3(.23,.034,.015),vec3(.40,.105,.046),t)+L*vec3(.012,.0042,.0036); }`,
   title: 'By the Sea of Crises, the Moon', light: (s) => `As it will be on ${s.when.date.toLocaleDateString([], { month: 'long', day: 'numeric', year: 'numeric' })}`, line: 'Earth covers the Sun', still: 'Pinch in on Earth to see the ring. Tap Earth, the ground or the stars.',
   facts: [
-    { name: 'Red ground', at: [258, -14], r: 110, fact: 'The only light left is the red ring, spread over the whole plain. People on Earth, looking up at the same moment, see a “blood moon”.' },
+    { name: 'Red ground', at: [268, -14], r: 110, fact: 'The only light left is the red ring, spread over the whole plain. People on Earth, looking up at the same moment, see a “blood moon”.' },
     { name: 'Mountains', at: [251, 6], r: 90, fact: 'A real mountain, in its true shape from height measurements: about a mile and a half high and 8 miles away. Peaks like this ring the Sea of Crises. Billions of years of tiny impacts have rounded them.' },
     { name: 'The cold', at: [240, -10], r: 90, fact: 'When Earth takes the Sun away, the ground here can cool by several hundred degrees Fahrenheit in a couple of hours, since there is no air to hold the warmth.' },
   ],
