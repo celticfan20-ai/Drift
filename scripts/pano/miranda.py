@@ -16,7 +16,7 @@ def build(S, quick):
     def colour(x, y, z, px, slope):
         c, k, ch = cliff(x, y, px); u, v = U(x, y), V(x, y); n = fbm(x / 90, y / 90, 6, 41, px=px / 90); n2 = fbm(x / .5, y / .5, 4, 42, px=px / .5); g = .42 + .16 * (n - .5) + .12 * (n2 - .5); face = np.clip((k - .16) * 9, 0, 1); streak = fbm(v / 420 + 1.4 * fbm(u / 2500, v / 2500, 3, 43), c / 6500, 6, 44, .55, px=px / 420)
         g = g * (1 - face) + face * (.30 + .20 * np.clip((streak - .42) * 3.2, 0, 1) + .10 * (ch - .6) + .10 * (n - .5)); g = np.clip(g, .12, .62); return np.stack([g * 1.0, g * .99, g * .975], -1).reshape(-1, 3)
-    o, z0 = ground(height, colour, material('ice', oren=.7, grain=(16., .009, .13)), eye=1.65, naz=2400 if quick else 6000, nr=900 if quick else 1600, near=1.25, far=42000, radius=RAD)
+    o, z0 = ground(height, colour, material('ice', oren=.7, grain=(16., .009, .13)), eye=1.65, naz=2400 if quick else 5400, nr=900 if quick else 1600, near=1.25, far=42000, radius=RAD)
     rng = np.random.default_rng(14); prot = [rock(170 + i, material(f'm{i}', (.40 + .035 * (i % 4), .397 + .035 * (i % 4), .39 + .034 * (i % 4)), attr=False, oren=.6, grain=(8., .02, .10)), detail=4 if quick else 5, flat=.78, rough=.2, facets=10) for i in range(8)]
     x, y, s = stones(rng, 8000 if quick else 24000, 1.6, 2600, .015, 4.2, .62, lambda x, y: (fbm(x / 40, y / 40, 4, 77) + .32 * rng.random(len(x))) > .60); h = height(x[None], y[None], np.full((1, len(x)), .04))[0] - z0 - 1.65 - (x * x + y * y) / (2 * RAD); scatter(prot, np.c_[x, y, h], s, rng, sink=.14)
     # the face: a wall of ice cut by joints, with long chutes down it (the streaks Voyager saw) and blocks of every size
@@ -30,7 +30,7 @@ def build(S, quick):
         return np.stack([d, chute * .6, broken, np.clip(C, 0, 1), G3])
     def tint(v, s, d, gv, gs, c, br, n2, ch):
         streak = fbm((v + .05 * s) / 330, s / 15000, 6, 44, .6); g = .40 + .26 * np.clip((streak - .44) * 3.0, 0, 1) * .5 - .12 * br + .08 * (ch - .6) + .05 * (n2 - .5) + .08 * (fbm(v / 90 + .37, s / 90 + 5.43, 6, 41) - .5) - .10 * np.clip(1 - s / 2600, 0, 1); g = np.clip(g * (1 - .30 * c), .1, .72); return np.stack([g, g * .99, g * .975], -1)
-    wall(place, relief, tint, material('cliff', oren=.7, grain=(.05, 3., .16)), lambda n: 6500 * np.tan(np.radians(np.linspace(-81, 84.5, n))), (-700, 12800), (2400, 1000) if quick or (core.SECTOR and not core.FULL) else (6200, 1900), drop=sink_)
+    wall(place, relief, tint, material('cliff', oren=.7, grain=(.05, 3., .16)), lambda n: 6500 * np.tan(np.radians(np.linspace(-81, 84.5, n))), (-700, 12800), (2400, 1000) if quick or (core.SECTOR and not core.FULL) else (5600, 1750), drop=sink_)
     m = 90000; big = [rock(340 + i, material(f'b{i}', (.37 + .05 * (i % 4), .367 + .05 * (i % 4), .36 + .049 * (i % 4)), attr=False, oren=.7, grain=(.05, 1.2, .16)), detail=5 if quick else 6, flat=.8, rough=.10, facets=9, fine=.25) for i in range(9)]
     v = np.r_[rng.uniform(-26000, 16000, 58000), rng.uniform(12000, 42000, 32000)]; u = foot(v) - 2300 + 2900 * rng.random(m) ** .7; xb, yb = u * np.sin(a) + v * np.cos(a), u * np.cos(a) - v * np.sin(a); size = np.clip(12 * rng.pareto(1.5, m) + 7, 7, 130); ok = rng.random(m) < .8; xb, yb, size = xb[ok], yb[ok], size[ok]
     h = height(xb[None], yb[None], np.full((1, len(xb)), 20.))[0] - z0 - 1.65 - sink_(xb, yb); scatter(big, np.c_[xb, yb, h], size, rng, tilt=.6, sink=.2)
